@@ -10,12 +10,12 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/hostsecrets"
+	"go.vipengele.org/infra/internal/hostsecrets"
 	"golang.org/x/crypto/ssh"
 )
 
 // TestDecryptSecretsBlobRoundTrip encrypts a hostsecrets.Blob to a host SSH key
-// the way inforge will, then decrypts it through DecryptSecretsBlob — proving
+// the way vipengele-infra will, then decrypts it through DecryptSecretsBlob — proving
 // the host-key age path the agent relies on (ADR-0035).
 func TestDecryptSecretsBlobRoundTrip(t *testing.T) {
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)

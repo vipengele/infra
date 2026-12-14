@@ -3,7 +3,7 @@ package nginx
 import (
 	"fmt"
 
-	"github.com/wardnet/inforge/internal/aptlock"
+	"go.vipengele.org/infra/internal/aptlock"
 )
 
 // InstallScript returns the host install script for the nginx ingress proxy: it
@@ -65,11 +65,11 @@ sudo install -d -m 0700 -o nginx -g nginx %[2]s
 # is a total edge outage until a human intervenes.
 #
 # We do not own that unit file (an apt upgrade would overwrite it), so the policy goes in a
-# drop-in. Same three directives, and for the same reasons, as every unit inforge writes
+# drop-in. Same three directives, and for the same reasons, as every unit vipengele-infra writes
 # itself — see .agents/rules/daemon-units-restart-on-any-exit.md.
 sudo install -d -m 0755 /etc/systemd/system/nginx.service.d
 sudo tee /etc/systemd/system/nginx.service.d/10-restart.conf >/dev/null <<'UNIT'
-# Managed by inforge — a daemon has no correct exit.
+# Managed by vipengele-infra — a daemon has no correct exit.
 [Unit]
 StartLimitIntervalSec=0
 

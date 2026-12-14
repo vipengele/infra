@@ -4,7 +4,7 @@ host: bridge
 type: raw
 user: tunneller
 pki: wardnet-mesh
-# A private-only service (ADR-0029): no ingress, no routes. inforge opens these
+# A private-only service (ADR-0029): no ingress, no routes. vipengele-infra opens these
 # ports on the host's private-network CIDR only — never the public internet, no
 # nginx. The inter-node mesh-mTLS listener (tcp/9444) and a peer link (udp/51820)
 # must reach siblings on the same regional private network. tcp/9444 and udp/51820

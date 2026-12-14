@@ -1,7 +1,7 @@
 // Package backupstore is the CLI-side reader over the per-database Postgres
 // backup bucket (ADR-0036). Backups are written on the cluster host
 // (`pg_dump -Fc | gzip` → R2) and pruned on the host; this package only *lists*
-// the archives for `inforge db list-backups` and for `inforge db restore` to
+// the archives for `vipengele-infra db list-backups` and for `vipengele-infra db restore` to
 // resolve the newest key. It is deliberately separate from internal/release
 // (the release-artifact store): a different bucket, a different key scheme
 // (`<env>/<region>/<cluster>/<database>/<ts>.dump.gz`, no SHA/manifest), and a
@@ -16,7 +16,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/wardnet/inforge/internal/r2"
+	"go.vipengele.org/infra/internal/r2"
 )
 
 // s3API is the subset of the S3 client the store uses. A fake implements it in
@@ -59,7 +59,7 @@ type Object struct {
 
 // List returns every object under prefix, sorted by key. Because the backup key
 // ends in an ISO-8601 UTC timestamp, key order is chronological — so the last
-// element is the newest backup (what `inforge db restore` defaults to).
+// element is the newest backup (what `vipengele-infra db restore` defaults to).
 func (s *Store) List(ctx context.Context, prefix string) ([]Object, error) {
 	var objs []Object
 	var token *string
@@ -91,6 +91,6 @@ func (s *Store) List(ctx context.Context, prefix string) ([]Object, error) {
 	// it across continuation pages, so appending page-by-page already yields a
 	// globally ordered slice. Because a backup key ends in a fixed-width ISO-8601 UTC
 	// timestamp, that lexical order is chronological — so the last element is the
-	// newest backup (what `inforge db restore` defaults to).
+	// newest backup (what `vipengele-infra db restore` defaults to).
 	return objs, nil
 }

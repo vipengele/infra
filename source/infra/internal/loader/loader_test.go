@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/types"
-	"github.com/wardnet/inforge/internal/yamldoc"
+	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/internal/yamldoc"
 )
 
 // testdataDir reuses the validate package's fixture environments.
@@ -28,14 +28,14 @@ func TestVariablesLiteralKeepsPatterns(t *testing.T) {
 // The whole-file resolved decode: the deploy program's path. Every leaf goes
 // through the chain, so a missing value is reported before anything is created.
 func TestVariablesResolvesEveryLeaf(t *testing.T) {
-	dir := writeVariablesYAML(t, `base_domain: env:INFORGE_TEST_DOMAIN
+	dir := writeVariablesYAML(t, `base_domain: env:VIPENGELE_INFRA_TEST_DOMAIN
 ssh:
-  authorizedKeys: env:INFORGE_TEST_KEYS
+  authorizedKeys: env:VIPENGELE_INFRA_TEST_KEYS
 `)
 	chain := yamldoc.Chain[string]{yamldoc.EnvFrom(func(k string) (string, bool) {
 		return map[string]string{
-			"INFORGE_TEST_DOMAIN": "example.com",
-			"INFORGE_TEST_KEYS":   "ssh-ed25519 AAAA",
+			"VIPENGELE_INFRA_TEST_DOMAIN": "example.com",
+			"VIPENGELE_INFRA_TEST_KEYS":   "ssh-ed25519 AAAA",
 		}[k], true
 	})}
 
@@ -47,7 +47,7 @@ ssh:
 
 // THE REGRESSION TEST. A consumer that reads ONE leaf cannot be failed by a
 // pattern in a leaf it never reads. Under the old eager loader the whole document
-// was expanded on load, so `inforge pki renew` and `inforge releases deploy` died
+// was expanded on load, so `vipengele-infra pki renew` and `vipengele-infra releases deploy` died
 // with "missing required env var: SSH_AUTHORIZED_KEYS" while minting a leaf — a
 // code path that reads base_domain and nothing else. Only tunneller broke, because
 // mtls_files: is what makes a release mint a leaf at all.
@@ -216,7 +216,7 @@ func writeRegionsYAML(t *testing.T) string {
     slug: use1
     providers:
       hetzner:
-        apiToken: env:INFORGE_TEST_HCLOUD_TOKEN
+        apiToken: env:VIPENGELE_INFRA_TEST_HCLOUD_TOKEN
 `
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "prd", "regions.yaml"), []byte(doc), 0o644))
 	return dir
@@ -248,7 +248,7 @@ func TestRegionsMissingCredentialErrors(t *testing.T) {
 func TestRegionsLiteralKeepsCredentialAsWritten(t *testing.T) {
 	rt, _, err := RegionsLiteral("prd", writeRegionsYAML(t))
 	require.NoError(t, err)
-	assert.Equal(t, "env:INFORGE_TEST_HCLOUD_TOKEN", rt["us-east-1"].Providers["hetzner"]["apiToken"])
+	assert.Equal(t, "env:VIPENGELE_INFRA_TEST_HCLOUD_TOKEN", rt["us-east-1"].Providers["hetzner"]["apiToken"])
 }
 
 // TestLoadSizeTableFromFile exercises the on-disk size table: a YAML list of

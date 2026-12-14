@@ -6,9 +6,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wardnet/inforge/internal/agent"
-	"github.com/wardnet/inforge/internal/meshcert"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/agent"
+	"go.vipengele.org/infra/internal/meshcert"
+	"go.vipengele.org/infra/internal/types"
 )
 
 func TestRenderDescriptorMeshFiles(t *testing.T) {

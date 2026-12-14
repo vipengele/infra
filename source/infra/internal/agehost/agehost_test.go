@@ -12,12 +12,12 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/ssh"
 
-	"github.com/wardnet/inforge/internal/agehost"
-	"github.com/wardnet/inforge/internal/agent"
-	"github.com/wardnet/inforge/internal/hostsecrets"
+	"go.vipengele.org/infra/internal/agehost"
+	"go.vipengele.org/infra/internal/agent"
+	"go.vipengele.org/infra/internal/hostsecrets"
 )
 
-// hostKeyPair returns an SSH host key pair as the two on-disk artifacts inforge
+// hostKeyPair returns an SSH host key pair as the two on-disk artifacts vipengele-infra
 // works with: the public half in authorized_keys form (the contents of a .pub
 // file) and the private half as an OpenSSH PEM (the contents of
 // /etc/ssh/ssh_host_ed25519_key).
@@ -72,7 +72,7 @@ func TestInteropProgramEncryptAgentDecrypt(t *testing.T) {
 	pubLine, privPEM := hostKeyPair(t)
 	blob := hostsecrets.Blob{Env: map[string]string{"client_id": "svc-id", "client_secret": "svc-secret"}}
 
-	// Producer (inforge program): encrypt to the host public key.
+	// Producer (vipengele-infra program): encrypt to the host public key.
 	ct, err := hostsecrets.EncryptBlob(blob, pubLine)
 	require.NoError(t, err)
 
@@ -83,7 +83,7 @@ func TestInteropProgramEncryptAgentDecrypt(t *testing.T) {
 	require.NoError(t, os.WriteFile(secretsPath, ct, 0o600))
 	require.NoError(t, os.WriteFile(keyPath, privPEM, 0o600))
 
-	// Consumer (inforge-agent): decrypt with the host private key.
+	// Consumer (vipengele-infra-agent): decrypt with the host private key.
 	got, err := agent.DecryptSecretsBlob(secretsPath, keyPath)
 	require.NoError(t, err)
 	assert.Equal(t, blob, got)

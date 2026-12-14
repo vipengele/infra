@@ -5,9 +5,9 @@ import (
 
 	hcloud "github.com/pulumi/pulumi-hcloud/sdk/go/hcloud"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/tags"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/naming"
+	"go.vipengele.org/infra/internal/tags"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // hetznerMinVolumeGB is Hetzner Cloud's minimum block-volume size. A smaller request
@@ -52,7 +52,7 @@ func (h *HetznerCompute) CreateVolume(ctx *pulumi.Context, req types.StorageRequ
 	}
 
 	// Attach as a separate resource gated on the cloud-init readiness gate; Automount
-	// off because inforge owns the mkfs/mount lifecycle on-host.
+	// off because vipengele-infra owns the mkfs/mount lifecycle on-host.
 	attach, err := hcloud.NewVolumeAttachment(ctx, volName+"-attach", &hcloud.VolumeAttachmentArgs{
 		VolumeId:  idToInt(vol.ID()),
 		ServerId:  idToInt(sh.server.ID()),

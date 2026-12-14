@@ -11,13 +11,13 @@ import (
 
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 
-	"github.com/wardnet/inforge/internal/grafana"
-	"github.com/wardnet/inforge/internal/grafanaalert"
-	"github.com/wardnet/inforge/internal/grafanadash"
-	"github.com/wardnet/inforge/internal/loader"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/regions"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/grafana"
+	"go.vipengele.org/infra/internal/grafanaalert"
+	"go.vipengele.org/infra/internal/grafanadash"
+	"go.vipengele.org/infra/internal/loader"
+	"go.vipengele.org/infra/internal/naming"
+	"go.vipengele.org/infra/internal/regions"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // realizeGrafana pushes this env's dashboards, alert rules, and contact points to
@@ -27,7 +27,7 @@ import (
 // observability/grafana_token (grafana.TokenKey), decrypted like the OTLP credential; a
 // URL set with no token is a hard misconfiguration (fail at up, skipped in preview).
 // Everything is env-prefixed (folder + dashboard/contact-point/alert names) so multiple
-// inforge envs share one Grafana org cleanly. Built-in dashboards and built-in alerts
+// vipengele-infra envs share one Grafana org cleanly. Built-in dashboards and built-in alerts
 // are each opt-out per env (obs.DashboardsEnabled / obs.AlertsEnabled); routing uses
 // per-rule notification settings, so no org-singleton notification policy is touched.
 func realizeGrafana(ctx *pulumi.Context, dir, srcEnv, env string, obs types.ObservabilityConfig, hasDatabase, hasCrowdsec, dryRun bool, services []grafanaalert.ServiceScope) error {
@@ -40,7 +40,7 @@ func realizeGrafana(ctx *pulumi.Context, dir, srcEnv, env string, obs types.Obse
 		return err
 	}
 	if tokenRaw == "" && !dryRun {
-		return fmt.Errorf("observability: grafana_url is set but secrets.enc.yaml is missing or has no %s/%s token — run `inforge secret set %s %s %s --reserved` and commit the store", grafana.ReservedNamespace, grafana.TokenKey, srcEnv, grafana.ReservedNamespace, grafana.TokenKey)
+		return fmt.Errorf("observability: grafana_url is set but secrets.enc.yaml is missing or has no %s/%s token — run `vipengele-infra secret set %s %s %s --reserved` and commit the store", grafana.ReservedNamespace, grafana.TokenKey, srcEnv, grafana.ReservedNamespace, grafana.TokenKey)
 	}
 
 	prov, err := grafanasdk.NewProvider(ctx, "grafana", &grafanasdk.ProviderArgs{
@@ -70,7 +70,7 @@ func realizeGrafana(ctx *pulumi.Context, dir, srcEnv, env string, obs types.Obse
 		return nil
 	}
 
-	// Built-in dashboards, generated from the metrics inforge owns (opt-out per env).
+	// Built-in dashboards, generated from the metrics vipengele-infra owns (opt-out per env).
 	if obs.DashboardsEnabled() {
 		builtins := []struct {
 			kind   string
@@ -231,7 +231,7 @@ func contactPointArgs(name string, cp types.ContactPoint, dir, srcEnv string, dr
 			return nil, err
 		}
 		if url == "" && !dryRun {
-			return nil, fmt.Errorf("observability: contact point %q needs the reserved secret %s/%s — run `inforge secret set %s %s %s --reserved` and commit the store", name, grafana.ReservedNamespace, cp.OnCall.URLSecret, srcEnv, grafana.ReservedNamespace, cp.OnCall.URLSecret)
+			return nil, fmt.Errorf("observability: contact point %q needs the reserved secret %s/%s — run `vipengele-infra secret set %s %s %s --reserved` and commit the store", name, grafana.ReservedNamespace, cp.OnCall.URLSecret, srcEnv, grafana.ReservedNamespace, cp.OnCall.URLSecret)
 		}
 		args.Oncalls = alerting.ContactPointOncallArray{
 			alerting.ContactPointOncallArgs{
@@ -318,7 +318,7 @@ func toRuleArgs(alerts []grafanaalert.Alert, obs types.ObservabilityConfig, noti
 }
 
 // serviceScopes derives each service's alert eligibility from its manifest — never from an
-// authored field. inforge already knows all of this, so a `telemetry:` block on the spec
+// authored field. vipengele-infra already knows all of this, so a `telemetry:` block on the spec
 // could only be a second source of truth that drifts: set wrong, it yields either dead alert
 // rules or a silently unmonitored service. Same idiom as gateway routes being derived from
 // `public_paths` rather than authored.

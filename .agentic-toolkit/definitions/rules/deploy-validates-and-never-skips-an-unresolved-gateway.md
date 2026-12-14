@@ -2,7 +2,7 @@
 
 Two coupled invariants, both learned from one production outage.
 
-## 1. `inforge deploy` validates before it touches state
+## 1. `vipengele-infra deploy` validates before it touches state
 
 `runDeploy` runs `validate.ValidateResources` on the tree it is about to apply, **before**
 the stack lock check, the stack upsert, and the engine run. Do not remove it, do not make
@@ -29,7 +29,7 @@ add a fifth place that decides what to do about an unresolved gateway.
 
 ## Applies to
 
-`source/infra/cmd/inforge/deploy.go` (`runDeploy`), `source/infra/program/program.go` (`checkGatewayFKs`,
+`source/infra/cmd/vipengele-infra/deploy.go` (`runDeploy`), `source/infra/program/program.go` (`checkGatewayFKs`,
 `createInfra`, `resolveGateways` and its consumers), `source/infra/program/gateway_fk_test.go`.
 
 ## Why

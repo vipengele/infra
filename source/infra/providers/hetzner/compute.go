@@ -11,10 +11,10 @@ import (
 
 	hcloud "github.com/pulumi/pulumi-hcloud/sdk/go/hcloud"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"github.com/wardnet/inforge/internal/cloudinit"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/tags"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/cloudinit"
+	"go.vipengele.org/infra/internal/naming"
+	"go.vipengele.org/infra/internal/tags"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // SSHKeyCache deduplicates env-scoped SSH key creation across every
@@ -97,7 +97,7 @@ type serverHandle struct {
 	subnetID pulumi.StringOutput
 }
 
-// NewCompute creates a HetznerCompute provider. project is the inforge project
+// NewCompute creates a HetznerCompute provider. project is the vipengele-infra project
 // name used to label cloud resources. slug is the region slug used for resource
 // naming. eph carries the ADR-0028 ephemeral-env labels (zero value for a static
 // env). regionOverrides is the output of ExtractRegionConfigs (the per-region
@@ -239,7 +239,7 @@ func (h *HetznerCompute) Create(
 		}
 		args.UserData = pulumi.StringPtr(userData)
 	case deployUserName != "":
-		// No project cloud_init, but a deploy_user is declared: inforge must still
+		// No project cloud_init, but a deploy_user is declared: vipengele-infra must still
 		// provision it (create the user + install the deploy public key) so it can
 		// SSH in to realize host-level resources. Hetzner injects the SSH keys into
 		// root only, so without this the deploy_user never exists and every

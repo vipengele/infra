@@ -1,4 +1,4 @@
-module github.com/wardnet/inforge
+module go.vipengele.org/infra
 
 go 1.25.11
 

@@ -3,10 +3,10 @@ package program
 import (
 	"fmt"
 
-	"github.com/wardnet/inforge/internal/dbbackup"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/regions"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/dbbackup"
+	"go.vipengele.org/infra/internal/naming"
+	"go.vipengele.org/infra/internal/regions"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // dbDefaultSSHUser mirrors the service/app/mesh deploy descriptors' fallback:
@@ -16,7 +16,7 @@ const dbDefaultSSHUser = "deploy"
 // buildDBDeployDescriptor derives the `dbDeployDescriptor` stack output: one
 // target per logical database, across every region plus the global scope (the
 // database sibling of the service/app/mesh deploy descriptors). It is the
-// contract the `inforge db backup | list-backups | restore` commands resolve a
+// contract the `vipengele-infra db backup | list-backups | restore` commands resolve a
 // database's cluster host, SSH user, TCP port, and R2 region segment from.
 //
 // The port is NOT re-derived here: it reuses clusterPortsByHost — the same

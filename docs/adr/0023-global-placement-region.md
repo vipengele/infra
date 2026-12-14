@@ -30,7 +30,7 @@ using a hard-coded fallback or the first available region — both implicit and 
   retain region-less names — `wardnet-<env>-<type>-<name>`, no slug. The slug from
   `placementRegion` is used internally to find the right provider credentials and realization
   block, not to construct resource names.
-- **`inforge validate` reports an error if `placementRegion` is absent from a `global:` block**
+- **`vipengele-infra validate` reports an error if `placementRegion` is absent from a `global:` block**
   or if its value is not a key declared under `regions:`.
 - **An absent `global:` block** means the environment has no global resources and is not
   affected by this change.
@@ -71,7 +71,7 @@ service) was therefore undeployable.
   unit + mesh leaf) — driven by a single "scopes" list whose first entry is the global slice
   (empty slug) followed by each region. Global is realized first so a regional
   `ref:database/global/<name>` still resolves against the already-populated global outputs.
-- **`inforge validate` rejects a global slice that needs DNS but has no authority.** A global
+- **`vipengele-infra validate` rejects a global slice that needs DNS but has no authority.** A global
   slice with **any compute** realizes a `<compute>.vm.<env>` host record (plus service/app
   records), so if the `placementRegion` declares no `dns:` block, validation fails with an
   actionable error rather than silently deploying nothing. `program.Run` re-checks the same

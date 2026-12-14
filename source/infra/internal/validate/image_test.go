@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/schemas"
+	"go.vipengele.org/infra/schemas"
 )
 
 // computeImageEnum reads the accepted canonical images straight out of

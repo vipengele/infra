@@ -13,7 +13,7 @@ already exists) rather than `upsertStack`. This is an intentional, load-bearing 
 
 ## Applies to
 
-`source/infra/cmd/inforge/ephemeral_up.go` (`runEphemeralUp`) and `source/infra/cmd/inforge/stack.go` (`createStack`).
+`source/infra/cmd/vipengele-infra/ephemeral_up.go` (`runEphemeralUp`) and `source/infra/cmd/vipengele-infra/stack.go` (`createStack`).
 
 ## Why
 

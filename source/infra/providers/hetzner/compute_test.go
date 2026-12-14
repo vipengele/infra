@@ -9,8 +9,8 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/tags"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/tags"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // useEast1 is a complete Hetzner realization for the us-east-1 abstract region,
@@ -87,7 +87,7 @@ func TestEnsureFirewallIdempotency(t *testing.T) {
 			t.Error("ensureFirewall returned the same object for different keys")
 		}
 		return nil
-	}, pulumi.WithMocks("inforge", "test", &computeMocks{}))
+	}, pulumi.WithMocks("vipengele-infra", "test", &computeMocks{}))
 
 	require.NoError(t, err)
 }
@@ -125,7 +125,7 @@ func TestEnsureFirewallSourceScoping(t *testing.T) {
 			PrivateSourceCIDR: "10.0.0.0/16",
 		})
 		return err
-	}, pulumi.WithMocks("inforge", "test", mocks))
+	}, pulumi.WithMocks("vipengele-infra", "test", mocks))
 	require.NoError(t, err)
 
 	// Collect (port -> sourceIps) for every inbound rule.
@@ -165,7 +165,7 @@ func TestEnsureFirewallExposedPorts(t *testing.T) {
 			PrivateSourceCIDR: "10.0.0.0/16",
 		})
 		return err
-	}, pulumi.WithMocks("inforge", "test", mocks))
+	}, pulumi.WithMocks("vipengele-infra", "test", mocks))
 	require.NoError(t, err)
 
 	// Collect (proto/port -> sourceIps) for every inbound rule.
@@ -215,7 +215,7 @@ func TestEnsureFirewallCustomRules(t *testing.T) {
 			t.Error("expected non-nil firewall")
 		}
 		return nil
-	}, pulumi.WithMocks("inforge", "test", &computeMocks{}))
+	}, pulumi.WithMocks("vipengele-infra", "test", &computeMocks{}))
 
 	require.NoError(t, err)
 }
@@ -248,7 +248,7 @@ func TestComputeCreateWithCustomFirewall(t *testing.T) {
 		}
 		_ = out.PublicIP
 		return nil
-	}, pulumi.WithMocks("inforge", "test", &computeMocks{}))
+	}, pulumi.WithMocks("vipengele-infra", "test", &computeMocks{}))
 
 	require.NoError(t, err)
 }
@@ -281,7 +281,7 @@ func TestEnsureSshKeysIdempotency(t *testing.T) {
 			t.Error("ensureSshKeys returned the same objects for different envs")
 		}
 		return nil
-	}, pulumi.WithMocks("inforge", "test", &computeMocks{}))
+	}, pulumi.WithMocks("vipengele-infra", "test", &computeMocks{}))
 
 	require.NoError(t, err)
 }
@@ -312,7 +312,7 @@ func TestEnsureSshKeysSharedAcrossInstances(t *testing.T) {
 			t.Error("shared SSHKeyCache must return the same key objects across instances (keys registered twice)")
 		}
 		return nil
-	}, pulumi.WithMocks("inforge", "test", &computeMocks{}))
+	}, pulumi.WithMocks("vipengele-infra", "test", &computeMocks{}))
 
 	require.NoError(t, err)
 }
@@ -347,7 +347,7 @@ func TestComputeCreateReturnsPublicIP(t *testing.T) {
 		}
 		_ = out.PublicIP // output is a Pulumi apply chain; just verify it's non-zero
 		return nil
-	}, pulumi.WithMocks("inforge", "test", &computeMocks{}))
+	}, pulumi.WithMocks("vipengele-infra", "test", &computeMocks{}))
 
 	require.NoError(t, err)
 }
@@ -376,7 +376,7 @@ func TestComputeCreateInstanceCounterIncrement(t *testing.T) {
 		}
 		_, err = h.Create(ctx, spec, net, "prod", "us-east-1", "bridge.use1.example.com", "", types.FirewallPorts{})
 		return err
-	}, pulumi.WithMocks("inforge", "test", &computeMocks{}))
+	}, pulumi.WithMocks("vipengele-infra", "test", &computeMocks{}))
 
 	require.NoError(t, err)
 }
@@ -466,7 +466,7 @@ func TestComputeCreateUsesRealization(t *testing.T) {
 		}
 		_, err := h.Create(ctx, spec, net, "prod", "us-east-1", "bridge.use1.example.com", "", types.FirewallPorts{})
 		return err
-	}, pulumi.WithMocks("inforge", "test", mocks))
+	}, pulumi.WithMocks("vipengele-infra", "test", mocks))
 	require.NoError(t, err)
 	assert.Equal(t, []string{"cx23"}, mocks.serverTypes)
 	assert.Equal(t, []string{"ubuntu-24.04"}, mocks.images)
@@ -487,7 +487,7 @@ func TestComputeCreateUnknownRegionReturnsError(t *testing.T) {
 			assert.Contains(t, err.Error(), "no region realization")
 		}
 		return nil
-	}, pulumi.WithMocks("inforge", "test", &computeMocks{}))
+	}, pulumi.WithMocks("vipengele-infra", "test", &computeMocks{}))
 
 	require.NoError(t, err)
 }
@@ -507,7 +507,7 @@ func TestComputeCreateUnknownSizeReturnsError(t *testing.T) {
 			assert.Contains(t, err.Error(), "no server type for size")
 		}
 		return nil
-	}, pulumi.WithMocks("inforge", "test", &computeMocks{}))
+	}, pulumi.WithMocks("vipengele-infra", "test", &computeMocks{}))
 
 	require.NoError(t, err)
 }
@@ -527,7 +527,7 @@ func TestComputeCreateUnknownImageReturnsError(t *testing.T) {
 			assert.Contains(t, err.Error(), "no image for")
 		}
 		return nil
-	}, pulumi.WithMocks("inforge", "test", &computeMocks{}))
+	}, pulumi.WithMocks("vipengele-infra", "test", &computeMocks{}))
 
 	require.NoError(t, err)
 }
@@ -565,7 +565,7 @@ func TestComputeCreateProvisionsDeployUserWithoutCloudInit(t *testing.T) {
 		}
 		_, err := h.Create(ctx, spec, computeNet(), "prod", "us-east-1", "edge.use1.example.com", "", types.FirewallPorts{})
 		return err
-	}, pulumi.WithMocks("inforge", "test", mocks))
+	}, pulumi.WithMocks("vipengele-infra", "test", mocks))
 	require.NoError(t, err)
 
 	in := mocks.serverInputs("vm-edge")
@@ -574,7 +574,7 @@ func TestComputeCreateProvisionsDeployUserWithoutCloudInit(t *testing.T) {
 	require.True(t, ud.HasValue(), "server has no userData; the deploy user would never be created")
 	udStr := ud.StringValue()
 	assert.Contains(t, udStr, "#!/bin/bash", "user-data must be a script cloud-init executes")
-	assert.Contains(t, udStr, "inforge user provisioning")
+	assert.Contains(t, udStr, "vipengele-infra user provisioning")
 	assert.Contains(t, udStr, "DEPLOY_USER='deploy'")
 	assert.Contains(t, udStr, "ssh-ed25519 deploy", "the deploy public key must be installed for the deploy user")
 }
@@ -599,7 +599,7 @@ func TestComputeCreateNoUserDataWithoutDeployUserOrCloudInit(t *testing.T) {
 		}
 		_, err := h.Create(ctx, spec, computeNet(), "prod", "us-east-1", "plain.use1.example.com", "", types.FirewallPorts{})
 		return err
-	}, pulumi.WithMocks("inforge", "test", mocks))
+	}, pulumi.WithMocks("vipengele-infra", "test", mocks))
 	require.NoError(t, err)
 
 	in := mocks.serverInputs("vm-plain")
@@ -629,7 +629,7 @@ func TestComputeCreateDeployUserRequiresDeployPublicKey(t *testing.T) {
 		}
 		_, err := h.Create(ctx, spec, computeNet(), "prod", "us-east-1", "edge.use1.example.com", "", types.FirewallPorts{})
 		return err
-	}, pulumi.WithMocks("inforge", "test", &capturingMocks{}))
+	}, pulumi.WithMocks("vipengele-infra", "test", &capturingMocks{}))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "ssh.deployPublicKey is empty")
 }
@@ -652,7 +652,7 @@ func TestComputeCreateDoesNotAttachNetworkInline(t *testing.T) {
 		}
 		_, err := h.Create(ctx, spec, computeNet(), "prod", "us-east-1", "bridge.use1.example.com", "", types.FirewallPorts{})
 		return err
-	}, pulumi.WithMocks("inforge", "test", mocks))
+	}, pulumi.WithMocks("vipengele-infra", "test", mocks))
 	require.NoError(t, err)
 
 	in := mocks.serverInputs("vm-bridge")
@@ -677,7 +677,7 @@ func TestComputeAttachNetworkCreatesServerNetwork(t *testing.T) {
 		}
 		_, err := h.AttachNetwork(ctx, spec, 1, nil)
 		return err
-	}, pulumi.WithMocks("inforge", "test", mocks))
+	}, pulumi.WithMocks("vipengele-infra", "test", mocks))
 	require.NoError(t, err)
 
 	require.Len(t, mocks.serverNetworks, 1, "AttachNetwork must create exactly one ServerNetwork")
@@ -696,7 +696,7 @@ func TestComputeAttachNetworkUnknownServerErrors(t *testing.T) {
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "was not created")
 		return nil
-	}, pulumi.WithMocks("inforge", "test", &capturingMocks{}))
+	}, pulumi.WithMocks("vipengele-infra", "test", &capturingMocks{}))
 	require.NoError(t, err)
 }
 
@@ -713,7 +713,7 @@ func TestComputeCreateAssignsSpreadPlacementGroup(t *testing.T) {
 		}
 		_, err := h.Create(ctx, spec, computeNet(), "prod", "us-east-1", "bridge.use1.example.com", "", types.FirewallPorts{})
 		return err
-	}, pulumi.WithMocks("inforge", "test", mocks))
+	}, pulumi.WithMocks("vipengele-infra", "test", mocks))
 	require.NoError(t, err)
 
 	require.Len(t, mocks.placementGroups, 1, "exactly one spread placement group must be created")
@@ -742,7 +742,7 @@ func TestComputeCreateBinPacksPlacementGroupsAtTen(t *testing.T) {
 			}
 		}
 		return nil
-	}, pulumi.WithMocks("inforge", "test", mocks))
+	}, pulumi.WithMocks("vipengele-infra", "test", mocks))
 	require.NoError(t, err)
 	assert.Len(t, mocks.placementGroups, 2, "11 servers must bin-pack into 2 spread groups (10-server cap)")
 }

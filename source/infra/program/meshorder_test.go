@@ -8,10 +8,10 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/registry"
-	"github.com/wardnet/inforge/internal/tags"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/naming"
+	"go.vipengele.org/infra/internal/registry"
+	"go.vipengele.org/infra/internal/tags"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // TestServiceRestartWaitsForEveryMeshReload is the regression guard for #226.

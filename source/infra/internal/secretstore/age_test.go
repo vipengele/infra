@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wardnet/inforge/internal/secretstore"
+	"go.vipengele.org/infra/internal/secretstore"
 )
 
 func TestEncryptDecryptRoundTrip(t *testing.T) {

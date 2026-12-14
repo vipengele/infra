@@ -12,7 +12,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	smithy "github.com/aws/smithy-go"
-	"github.com/wardnet/inforge/internal/yamldoc"
+	"go.vipengele.org/infra/internal/yamldoc"
 	"gopkg.in/yaml.v3"
 )
 

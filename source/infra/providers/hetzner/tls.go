@@ -6,10 +6,10 @@ import (
 
 	"github.com/pulumi/pulumi-command/sdk/go/command/remote"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/nginx"
-	iremote "github.com/wardnet/inforge/internal/remote"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/naming"
+	"go.vipengele.org/infra/internal/nginx"
+	iremote "go.vipengele.org/infra/internal/remote"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // HetznerTLS implements types.IngressProvider for Hetzner Cloud. It
@@ -29,7 +29,7 @@ type HetznerTLS struct {
 }
 
 // NewTLS creates a HetznerTLS provider. slug is the region slug used to name the
-// Pulumi command resources; deployPrivateKey is the SSH key inforge connects
+// Pulumi command resources; deployPrivateKey is the SSH key vipengele-infra connects
 // with. When deployPrivateKey is empty (e.g. preview), Realize skips the remote
 // connection rather than attempting an unauthenticated one.
 func NewTLS(deployPrivateKey, slug string) *HetznerTLS {
@@ -70,10 +70,10 @@ func (h *HetznerTLS) Realize(
 	// deploy_user is only needed to connect, and is validated up front (an ingress
 	// host must declare one), so it stays an up-time check.
 	if h.deployPrivateKey == "" {
-		return fmt.Errorf("ingress %q: no deploy private key configured (set the deploy_private_key stack config or INFORGE_DEPLOY_PRIVATE_KEY)", hostKey)
+		return fmt.Errorf("ingress %q: no deploy private key configured (set the deploy_private_key stack config or VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY)", hostKey)
 	}
 	if !ctx.DryRun() && deployUser == "" {
-		return fmt.Errorf("ingress %q: host has no deploy_user; inforge needs one to SSH and realize the ingress proxy", hostKey)
+		return fmt.Errorf("ingress %q: host has no deploy_user; vipengele-infra needs one to SSH and realize the ingress proxy", hostKey)
 	}
 
 	writeScript, err := h.renderWriteScript(hostKey, routes, apps, health, healthPort, gateways, gatewayRoutes, backendIPs, gatewayIPs, host.PrivateIP)

@@ -1,34 +1,34 @@
-name: Install inforge
-description: Download and install the inforge binary, the Pulumi CLI, and Pulumi provider plugins
+name: Install vipengele-infra
+description: Download and install the vipengele-infra binary, the Pulumi CLI, and Pulumi provider plugins
 
 inputs:
   version:
-    description: inforge version to install (omit or set to "latest" for the latest release)
+    description: vipengele-infra version to install (omit or set to "latest" for the latest release)
     default: latest
   pulumi-version:
     description: >-
-      Pulumi CLI version to install. inforge drives the CLI through the Automation
+      Pulumi CLI version to install. vipengele-infra drives the CLI through the Automation
       API, so this pins the engine that writes stack state. Override only to test a
-      new CLI — the default is the version inforge is validated against.
+      new CLI — the default is the version vipengele-infra is validated against.
     default: "3.253.0"
 
 runs:
   using: composite
   steps:
-    # inforge is NOT a pure-Go-SDK consumer of Pulumi: `auto.NewLocalWorkspace`
-    # (source/infra/cmd/inforge/stack.go) is the Automation API, which SHELLS OUT to a `pulumi`
+    # vipengele-infra is NOT a pure-Go-SDK consumer of Pulumi: `auto.NewLocalWorkspace`
+    # (source/infra/cmd/vipengele-infra/stack.go) is the Automation API, which SHELLS OUT to a `pulumi`
     # binary on PATH. That dependency was previously implicit — nothing here
     # installed a CLI, so every consumer silently ran on whatever version its
     # runner image happened to ship, and a GitHub runner-image roll could change
-    # the deploy engine underneath a pinned inforge release with no diff anywhere.
+    # the deploy engine underneath a pinned vipengele-infra release with no diff anywhere.
     #
     # That is exactly how prd broke: image ubuntu24/20260810.271 moved the
     # preinstalled CLI 3.253.0 -> 3.256.0, and 3.256.0 fails to write the R2
     # checkpoint with `InvalidDigest: The checksum or Content-MD5 you specified is
-    # not valid` (S3 PutObject 400). The same inforge v6.1.3 binary succeeded on
+    # not valid` (S3 PutObject 400). The same vipengele-infra v6.1.3 binary succeeded on
     # the older image the day before.
     #
-    # We install from wardnet/toolchain-mirror, not from Pulumi, and verify the
+    # We install from vipengele/infra-toolchain-mirror, not from Pulumi, and verify the
     # download against the SHA256SUMS that mirror published. Pinning alone stops
     # drift but still leaves a third-party host in the deploy path; mirroring means
     # the bytes are ours and a pinned version cannot change or vanish. The digest
@@ -47,10 +47,10 @@ runs:
           Linux/x86_64)   PLATFORM=linux-x64 ;;
           Linux/aarch64)  PLATFORM=linux-arm64 ;;
           Darwin/arm64)   PLATFORM=darwin-arm64 ;;
-          *) echo "::error::no mirrored Pulumi CLI for $(uname -s)/$(uname -m). The mirror carries only the platforms we run; add it in wardnet/toolchain-mirror if this is a real target."; exit 1 ;;
+          *) echo "::error::no mirrored Pulumi CLI for $(uname -s)/$(uname -m). The mirror carries only the platforms we run; add it in vipengele/infra-toolchain-mirror if this is a real target."; exit 1 ;;
         esac
 
-        MIRROR="https://github.com/wardnet/toolchain-mirror/releases/download/pulumi-v${PULUMI_VERSION}"
+        MIRROR="https://github.com/vipengele/infra-toolchain-mirror/releases/download/pulumi-v${PULUMI_VERSION}"
         ARCHIVE="pulumi-v${PULUMI_VERSION}-${PLATFORM}.tar.gz"
         DEST="${RUNNER_TEMP}/pulumi-cli"
         mkdir -p "${DEST}"
@@ -84,13 +84,13 @@ runs:
         fi
         echo "pulumi ${got} (mirrored, verified)"
 
-    - name: Install inforge
+    - name: Install vipengele-infra
       shell: bash
       env:
         VERSION: ${{ inputs.version }}
       run: |
-        # install.sh is always fetched from the latest release; INFORGE_VERSION
-        # pins which inforge binary it installs. install.sh is fetched to a file
+        # install.sh is always fetched from the latest release; VIPENGELE_INFRA_VERSION
+        # pins which vipengele-infra binary it installs. install.sh is fetched to a file
         # and executed as a separate step, not piped straight from curl into sh,
         # so the whole script is on disk before any of it runs — a response that
         # is truncated or altered mid-flight can't execute the prefix that did
@@ -107,13 +107,13 @@ runs:
           exit 1
         fi
         if [[ "${VERSION}" != "latest" ]]; then
-          export INFORGE_VERSION="${VERSION}"
+          export VIPENGELE_INFRA_VERSION="${VERSION}"
         fi
-        export INFORGE_INSTALL_DIR="${RUNNER_TEMP}/inforge-bin"
-        curl -fsSL -o "${RUNNER_TEMP}/inforge-install.sh" https://github.com/wardnet/inforge/releases/latest/download/install.sh
-        sh "${RUNNER_TEMP}/inforge-install.sh"
-        echo "${INFORGE_INSTALL_DIR}" >> "$GITHUB_PATH"
+        export VIPENGELE_INFRA_INSTALL_DIR="${RUNNER_TEMP}/vipengele-infra-bin"
+        curl -fsSL -o "${RUNNER_TEMP}/vipengele-infra-install.sh" https://github.com/vipengele/infra/releases/latest/download/install.sh
+        sh "${RUNNER_TEMP}/vipengele-infra-install.sh"
+        echo "${VIPENGELE_INFRA_INSTALL_DIR}" >> "$GITHUB_PATH"
 
     - name: Install provider plugins
       shell: bash
-      run: inforge plugins install
+      run: vipengele-infra plugins install

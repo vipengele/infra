@@ -12,7 +12,7 @@ func b(name, expr, cond, forDur, severity, summary, noData string) Alert {
 	return Alert{Rule: r, Severity: severity}
 }
 
-// BuiltIns returns inforge's generated HOST and DATABASE alert rules for one env
+// BuiltIns returns vipengele-infra's generated HOST and DATABASE alert rules for one env
 // (ADR-0038 slice 3), derived from the host metrics (ADR-0031, system_*) and — when
 // includeDatabase is true — the Postgres metrics (ADR-0037, postgresql_*). Per-service
 // alerts are ServiceBuiltIns, in service.go.

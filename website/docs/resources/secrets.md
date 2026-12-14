@@ -5,7 +5,7 @@ sidebar_position: 5
 # Secrets
 
 Secrets are **not a standalone resource**. A service declares the runtime values it needs in its
-`environment.yaml` sidecar — an `ENV_VAR_NAME: <source>` map — and inforge injects each as an
+`environment.yaml` sidecar — an `ENV_VAR_NAME: <source>` map — and vipengele-infra injects each as an
 environment variable when the service starts. This page covers the source DSL, the git-encrypted store
 behind `vault:`, and how a resolved value reaches a running service. Secret values are never baked
 into an artifact.
@@ -18,7 +18,7 @@ LOG_LEVEL: info                                 # a literal (non-secret config) 
 ```
 
 Environment variables are **service-scoped**: they belong to the service that declares them, and the
-[`inforge secret`](/cli/secret) CLI keys the encrypted store by `(service, KEY)`. Two services sharing
+[`vipengele-infra secret`](/cli/secret) CLI keys the encrypted store by `(service, KEY)`. Two services sharing
 a `container` share no secrets — if both need the same value, each holds its own entry and each is
 rotated independently.
 
@@ -73,18 +73,18 @@ DATABASE_URL: vault:PROD_DB_URL        # store key decoupled from the env-var na
 ```
 
 The store key is independent of the env-var name, so `DATABASE_URL: vault:PROD_DB_URL` is valid. Values
-are written with the [`inforge secret`](/cli/secret) CLI — the only writer of the store — and encrypted
+are written with the [`vipengele-infra secret`](/cli/secret) CLI — the only writer of the store — and encrypted
 to the store's committed public **recipient**, so **anyone with commit access can add or replace a
-secret value without any private key** (and cannot decrypt what they wrote). At deploy, inforge decrypts
-the values in CI with the master identity from the `INFORGE_SECRETS_KEY` environment variable and folds
+secret value without any private key** (and cannot decrypt what they wrote). At deploy, vipengele-infra decrypts
+the values in CI with the master identity from the `VIPENGELE_INFRA_SECRETS_KEY` environment variable and folds
 the plaintext into the same resolved map as the other source kinds, delivered to each host as
 `secrets.age`.
 
 `vault:` is the right default for app secrets that should live in git (API keys, signing keys, tokens).
 A host's `secrets.age` is a *derived cache*: it is written only by the deploy, never by the CLI, so it
 always reflects the last deployed git state (see
-[ADR-0017](https://github.com/wardnet/inforge/blob/main/docs/adr/0017-git-native-encrypted-secret-store.md)).
-`inforge validate` fails if a `vault:` secret has no matching ciphertext entry in the env's store, so a
+[ADR-0017](https://github.com/vipengele/infra/blob/main/docs/adr/0017-git-native-encrypted-secret-store.md)).
+`vipengele-infra validate` fails if a `vault:` secret has no matching ciphertext entry in the env's store, so a
 missing value is caught before any deploy.
 
 See **[Creating a secret](#creating-a-secret)** below for the full workflow.
@@ -111,7 +111,7 @@ A `vault:` value lives in the env's committed, age-encrypted store. The full lif
 1. **Initialise the store once per environment** (see [Initialising the store](#initialising-the-store)):
 
    ```sh
-   inforge secret init prd
+   vipengele-infra secret init prd
    ```
 
 2. **Declare the secret on the consuming service** in its `environment.yaml`:
@@ -120,35 +120,35 @@ A `vault:` value lives in the env's committed, age-encrypted store. The full lif
    API_KEY: vault:API_KEY
    ```
 
-3. **Write the value** with the [`inforge secret`](/cli/secret) CLI (the `<service>` argument is the
+3. **Write the value** with the [`vipengele-infra secret`](/cli/secret) CLI (the `<service>` argument is the
    store key; the value is read from stdin, or `--generate` mints a random one):
 
    ```sh
-   pbpaste | inforge secret set prd api API_KEY     # value from stdin
-   inforge secret set prd api SESSION_KEY --generate # random 32-byte value
+   pbpaste | vipengele-infra secret set prd api API_KEY     # value from stdin
+   vipengele-infra secret set prd api SESSION_KEY --generate # random 32-byte value
    ```
 
-4. **Commit and merge** the updated `secrets.enc.yaml`. `inforge deploy` resolves and pushes the value
+4. **Commit and merge** the updated `secrets.enc.yaml`. `vipengele-infra deploy` resolves and pushes the value
    to the consumer's host on merge — **never the CLI** — so a deploy from `main` can never roll back a
    value already delivered.
 
-5. **No separate restart needed.** The push is hash-gated: `inforge deploy` reload-or-restarts the
+5. **No separate restart needed.** The push is hash-gated: `vipengele-infra deploy` reload-or-restarts the
    consumer automatically whenever the resolved value actually changes.
 
 Adding the 2nd…Nth secret never touches your workflow — only step 1 (the one-time
-`INFORGE_SECRETS_KEY`) does.
+`VIPENGELE_INFRA_SECRETS_KEY`) does.
 
 ## Initialising the store
 
-A repository uses the encrypted store once you run `inforge secret init <env>` for an environment. It
+A repository uses the encrypted store once you run `vipengele-infra secret init <env>` for an environment. It
 creates `resources/<env>/secrets.enc.yaml`, generates a fresh age key pair, writes the **public
 recipient** into the store, and prints the **master identity** (`AGE-SECRET-KEY-…`) once:
 
 ```sh
-inforge secret init prd
+vipengele-infra secret init prd
 ```
 
-- Save the printed identity as the **`INFORGE_SECRETS_KEY`** GitHub Actions secret **in the consumer
+- Save the printed identity as the **`VIPENGELE_INFRA_SECRETS_KEY`** GitHub Actions secret **in the consumer
   repo** — the deploy decrypts with it (see the [deploy starter](/github-actions/overview)).
 - Keep an out-of-band backup: losing it means re-setting every secret in the environment.
 - Commit the generated `secrets.enc.yaml`. Anyone with commit access can add values against the public
@@ -156,29 +156,29 @@ inforge secret init prd
   committed.
 
 Full subcommand reference (`set`, `ls`, `rm`, `rotate`) and incident-response runbooks are on the
-[`inforge secret`](/cli/secret) page.
+[`vipengele-infra secret`](/cli/secret) page.
 
 ## How secrets reach a service
 
-inforge does not bake secret values into any artifact, and there is no runtime secrets backend to
-configure or operate. At deploy time, for each service that declares secrets, inforge:
+vipengele-infra does not bake secret values into any artifact, and there is no runtime secrets backend to
+configure or operate. At deploy time, for each service that declares secrets, vipengele-infra:
 
 1. Resolves every `environment.yaml` entry (`ref:` from stack outputs, `vault:` by decrypting the
    store, `env:` from the deploy environment, literals verbatim, plus any `grants:` outputs) into one
    plaintext env/file map.
 2. Age-encrypts that map directly to the target host's own SSH host public key (read live over the
-   same SSH connection inforge already uses to provision the host).
+   same SSH connection vipengele-infra already uses to provision the host).
 3. Writes two files onto the host under `/etc/wardnet/services/<service>/`:
    - `descriptor.yaml` — a secret-free document naming which env var or file each value belongs to.
    - `secrets.age` — the age-encrypted plaintext map above (mode 0600).
 
-At service start, `inforge-agent` (the systemd `ExecStart` for every service) decrypts `secrets.age`
+At service start, `vipengele-infra-agent` (the systemd `ExecStart` for every service) decrypts `secrets.age`
 (and, for a mesh member, its renew-owned `leaf.age`) with the host's own SSH host key, injects the
 values as environment variables, drops privilege to the service's `user`, and execs the real binary.
 Secret *values* live only in memory and the service process's environment — never on disk in
 plaintext, in the journal, or in argv. A service that declares no secrets gets a descriptor with no
 `secrets.age` at all and starts with no decrypt step.
 
-A secret rotation takes effect the next time `inforge deploy` (or `inforge pki renew`, for mesh/mtls
+A secret rotation takes effect the next time `vipengele-infra deploy` (or `vipengele-infra pki renew`, for mesh/mtls
 leaves) runs and reload-or-restarts the affected service — there is nothing to configure per region
-and no `secretsStore` key in `inforge.yaml`.
+and no `secretsStore` key in `vipengele-infra.yaml`.

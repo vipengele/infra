@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/regions"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/regions"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // TestBuildDeployDescriptor: each app expands into one target per region, with the

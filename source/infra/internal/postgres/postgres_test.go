@@ -284,7 +284,7 @@ func TestMintRoleScript(t *testing.T) {
 		`CREATE ROLE "svc" LOGIN INHERIT PASSWORD 's3cr3t'`,
 		`GRANT USAGE, CREATE ON SCHEMA public TO "svc"`,
 		`ALTER DEFAULT PRIVILEGES FOR ROLE "svc" IN SCHEMA public GRANT SELECT ON TABLES TO "tunneller_ro"`,
-		"<<'INFORGE_PGSQL'",
+		"<<'VIPENGELE_INFRA_PGSQL'",
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("MintRoleScript missing %q in:\n%s", want, s)

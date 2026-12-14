@@ -10,13 +10,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/meshpaths"
-	"github.com/wardnet/inforge/internal/nginx"
-	"github.com/wardnet/inforge/internal/pgrole"
-	"github.com/wardnet/inforge/internal/regions"
-	"github.com/wardnet/inforge/internal/secretstore"
-	"github.com/wardnet/inforge/internal/sizes"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/meshpaths"
+	"go.vipengele.org/infra/internal/nginx"
+	"go.vipengele.org/infra/internal/pgrole"
+	"go.vipengele.org/infra/internal/regions"
+	"go.vipengele.org/infra/internal/secretstore"
+	"go.vipengele.org/infra/internal/sizes"
+	"go.vipengele.org/infra/internal/types"
 )
 
 const testdataDir = "testdata"
@@ -198,14 +198,14 @@ func TestCheckSecretStoreEntries(t *testing.T) {
 	assert.Contains(t, out, "services.web.API_TOKEN")
 	assert.NotContains(t, out, "services.api.API_TOKEN", "a correctly-placed entry must not be flagged")
 
-	// The advice must be RUNNABLE. `inforge secret rm` calls requireService, so it
+	// The advice must be RUNNABLE. `vipengele-infra secret rm` calls requireService, so it
 	// refuses an undeclared service — offering it for the "bridge" orphan would
 	// send the operator to a command that exits 1. That entry is a hand edit; only
 	// the "web" orphan (a real service) may be pointed at `secret rm`.
 	bridgeLine := lineContaining(out, `no service named "bridge"`)
-	assert.NotContains(t, bridgeLine, "inforge secret rm", "the CLI cannot remove an entry for an undeclared service")
+	assert.NotContains(t, bridgeLine, "vipengele-infra secret rm", "the CLI cannot remove an entry for an undeclared service")
 	assert.Contains(t, bridgeLine, "by hand")
-	assert.Contains(t, lineContaining(out, "services.web.API_TOKEN"), "inforge secret rm",
+	assert.Contains(t, lineContaining(out, "services.web.API_TOKEN"), "vipengele-infra secret rm",
 		"web IS declared, so the CLI can remove its orphaned key")
 }
 
@@ -213,7 +213,7 @@ func TestCheckSecretStoreEntries(t *testing.T) {
 // read (corrupt, or still carrying a pre-ADR-0040 `containers:` block) must not
 // be reported as absent. The store-level error is printed once against its own
 // path; telling the operator per `vault:` ref that the file "does not exist —
-// run `inforge secret init`" would be false, would bury the one real error, and
+// run `vipengele-infra secret init`" would be false, would bury the one real error, and
 // names the single command that must NOT be run against a live store.
 func TestSecretStoreStateUnreadableIsNotAbsent(t *testing.T) {
 	// Absent: no conclusion is possible, but the "not initialized" advice is right.
@@ -247,7 +247,7 @@ func TestValidateResourcesEncryptedMissingKey(t *testing.T) {
 }
 
 // TestValidateResourcesEncryptedNoStore: a `vault:KEY` secret with no
-// secrets.enc.yaml must fail and point at `inforge secret init`.
+// secrets.enc.yaml must fail and point at `vipengele-infra secret init`.
 func TestValidateResourcesEncryptedNoStore(t *testing.T) {
 	err := ValidateResources("encrypted-nostore", testdataDir, types.ProviderDefaults{})
 	require.Error(t, err, "an encrypted source without a store file should fail validation")
@@ -596,13 +596,13 @@ func TestCheckServiceDatabaseRefRejected(t *testing.T) {
 }
 
 // TestCheckSecretsRejectsReservedEnvName: a secret key (which becomes the
-// service's env var name) must not claim the reserved INFORGE_* namespace.
+// service's env var name) must not claim the reserved VIPENGELE_INFRA_* namespace.
 func TestCheckSecretsRejectsReservedEnvName(t *testing.T) {
 	ctx := baseCtx()
 	ctx.available = nil
 	errs, _ := checkService(types.ServiceSpec{
 		Host: "bridge", Type: "raw", User: "svc", Container: "ghost",
-		Environment: map[string]string{"INFORGE_DEPLOYMENT_REGION": "env:SOME_SECRET"},
+		Environment: map[string]string{"VIPENGELE_INFRA_DEPLOYMENT_REGION": "env:SOME_SECRET"},
 	}, ctx)
 	require.NotEmpty(t, errs)
 	assert.Contains(t, strings.Join(errs, "\n"), "reserved")
@@ -1446,7 +1446,7 @@ func TestCheckServiceIngressRules(t *testing.T) {
 	ctx.portUsersByHost["bridge-01"] = map[int][]string{443: {"svc"}, 853: {"svc"}}
 	ctx.tlsTermIngressByHost["bridge-01"] = true
 	errs, _ := checkService(svc(
-		types.RouteSpec{Type: types.IngressTypeTLSTermination, Listen: 443, Target: 8080, Vanity: []string{"key-broker.inforge.example.com"}},
+		types.RouteSpec{Type: types.IngressTypeTLSTermination, Listen: 443, Target: 8080, Vanity: []string{"portal.example.com"}},
 		types.RouteSpec{Type: types.IngressTypeForward, Listen: 853, Target: 5353},
 	), ctx)
 	assert.Empty(t, errs)
@@ -1914,7 +1914,7 @@ func TestCheckDatabaseRejectsOwnerCollidingWithGroupRole(t *testing.T) {
 
 // Postgres silently truncates identifiers at 63 bytes, so a long database: name yields
 // a physical database — and derived <db>_ro/<db>_rw group roles — under a name the
-// deployment never uses. `inforge validate` must reject it credential-free, at PR time.
+// deployment never uses. `vipengele-infra validate` must reject it credential-free, at PR time.
 func TestCheckDatabaseRejectsTruncatedIdentifiers(t *testing.T) {
 	ctx := regionContext{clusterNames: map[string]bool{"pg": true}}
 	disabled := false

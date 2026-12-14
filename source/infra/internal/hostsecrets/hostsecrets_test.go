@@ -10,11 +10,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/ssh"
 
-	"github.com/wardnet/inforge/internal/hostsecrets"
+	"go.vipengele.org/infra/internal/hostsecrets"
 )
 
 // hostKeyPair mirrors internal/agehost's test helper: an SSH host key pair as
-// the two on-disk artifacts inforge works with, the public half in
+// the two on-disk artifacts vipengele-infra works with, the public half in
 // authorized_keys form and the private half as an OpenSSH PEM.
 func hostKeyPair(t *testing.T) (pubLine string, privPEM []byte) {
 	t.Helper()

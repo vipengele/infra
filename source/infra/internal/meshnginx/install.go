@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/wardnet/inforge/internal/hostpaths"
-	"github.com/wardnet/inforge/internal/meshpaths"
+	"go.vipengele.org/infra/internal/hostpaths"
+	"go.vipengele.org/infra/internal/meshpaths"
 )
 
 // The mesh proxy runs as a SECOND nginx instance (unit meshpaths.UnitName),
@@ -31,12 +31,12 @@ const (
 // UnitFile returns the systemd unit for the mesh nginx. It is Type=forking (nginx
 // daemonizes and writes meshpaths.PIDPath, matching the config's `pid` directive).
 // Before starting, the unit (1) locally decrypts + projects whatever real mesh
-// material already sits in the persistent AgentDir/leaf.age (`inforge-agent
+// material already sits in the persistent AgentDir/leaf.age (`vipengele-infra-agent
 // mesh-project`, `-`-prefixed so an absent/corrupt leaf.age never blocks the
 // proxy from starting — ADR-0035; this is also how a reboot's cleared tmpfs
 // RuntimeDir re-seeds real leaves, with no network involved at all), (2)
 // re-seeds placeholder material for anything still absent (SeedScriptPath —
-// first boot, before `inforge pki renew`'s SSH push has landed a leaf.age),
+// first boot, before `vipengele-infra pki renew`'s SSH push has landed a leaf.age),
 // and (3) validates the config — so a start never races an empty RuntimeDir
 // or a bad config. It declares NO systemd RuntimeDirectory= — that would let
 // systemd wipe the tmpfs cert dir when the unit stops; the local project +
@@ -101,11 +101,11 @@ func SeedScript(services []string) string {
 	fmt.Fprintf(&b, "install -d -m 0700 -o nginx -g nginx %s\n", meshpaths.RuntimeDir)
 	// A single self-signed placeholder CA stands in for the trust bundle; nginx
 	// loads it as the client-cert verification anchor (ssl_client_certificate).
-	b.WriteString(genPlaceholder(meshpaths.BundlePath, "", "inforge-mesh-placeholder-ca"))
+	b.WriteString(genPlaceholder(meshpaths.BundlePath, "", "vipengele-infra-mesh-placeholder-ca"))
 	for _, svc := range names {
 		dir := meshpaths.RuntimeDir + "/" + svc
 		fmt.Fprintf(&b, "install -d -m 0700 -o nginx -g nginx %s\n", dir)
-		b.WriteString(genPlaceholder(meshpaths.LeafCertPath(svc), meshpaths.LeafKeyPath(svc), "inforge-mesh-placeholder"))
+		b.WriteString(genPlaceholder(meshpaths.LeafCertPath(svc), meshpaths.LeafKeyPath(svc), "vipengele-infra-mesh-placeholder"))
 	}
 	return b.String()
 }

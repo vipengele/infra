@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/wardnet/inforge/internal/grafanaalert"
-	"github.com/wardnet/inforge/internal/loader"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/grafanaalert"
+	"go.vipengele.org/infra/internal/loader"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // checkObservability validates the env's alert + notification authoring

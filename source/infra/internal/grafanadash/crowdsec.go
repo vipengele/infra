@@ -75,5 +75,5 @@ func Crowdsec(env, uid string) (string, error) {
 			"reqps"),
 	}
 
-	return dashboard("CrowdSec Monitoring", uid, []string{"inforge", "otel", "crowdsec"}, vars, panels)
+	return dashboard("CrowdSec Monitoring", uid, []string{"vipengele-infra", "otel", "crowdsec"}, vars, panels)
 }

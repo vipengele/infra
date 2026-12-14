@@ -1,29 +1,29 @@
 ---
 name: bump-version
 description: |
-  Use this skill when the user asks to cut/release/bump a new inforge
+  Use this skill when the user asks to cut/release/bump a new vipengele-infra
   version (e.g. "cut a new version", "release with the recent fixes",
   "tag a release"). Covers picking the semver bump, tagging the release
   (which fires .github/workflows/release.yml → goreleaser), moving the
   floating major-alias tag (vN), and verifying the published release.
 ---
 
-# Cut an inforge release
+# Cut an vipengele-infra release
 
 Releases are **tag-driven**: pushing an annotated `vX.Y.Z` tag to a commit
 on `main` triggers `.github/workflows/release.yml` (build & test →
 goreleaser), which publishes the GitHub release with the two
-statically-linked binaries (`inforge`, `inforge-agent`), `checksums.txt`,
+statically-linked binaries (`vipengele-infra`, `vipengele-infra-agent`), `checksums.txt`,
 and `install.sh`. There are **no** `pulumi-resource-*` plugin assets —
 ADR-0036 and ADR-0035 retired the bundled Neon and Infisical plugins, and
-`inforge plugins install` pulls the standard published plugins from their
+`vipengele-infra plugins install` pulls the standard published plugins from their
 own upstream releases.
 
 Two tags move per release and **both are mandatory**:
 
 1. the immutable `vX.Y.Z` release tag (the workflow trigger), and
 2. the floating `vN` major-alias tag (e.g. `v2`), force-moved to the same
-   commit. Consumers pin `uses: wardnet/inforge@v2`, so the alias **must**
+   commit. Consumers pin `uses: vipengele/infra@v2`, so the alias **must**
    track the latest release of that major. This is convention, not
    optional — a release where `v2` still points at the previous commit is
    an incomplete release.
@@ -43,8 +43,8 @@ Two tags move per release and **both are mandatory**:
 Find the current latest and what has landed since it:
 
 ```bash
-gh release list --repo wardnet/inforge --limit 5
-git log --oneline "$(gh release view --repo wardnet/inforge --json tagName -q .tagName)"..origin/main
+gh release list --repo vipengele/infra --limit 5
+git log --oneline "$(gh release view --repo vipengele/infra --json tagName -q .tagName)"..origin/main
 ```
 
 Choose the bump by the **highest-impact change to the shipped binaries**
@@ -94,10 +94,10 @@ expected; this step is required, so request it if blocked. Do not skip it.
 ## 4. Verify
 
 ```bash
-gh run watch "$(gh run list --repo wardnet/inforge --workflow release.yml \
+gh run watch "$(gh run list --repo vipengele/infra --workflow release.yml \
   --limit 1 --json databaseId -q '.[0].databaseId')" \
-  --repo wardnet/inforge --exit-status
-gh release view "$VER" --repo wardnet/inforge \
+  --repo vipengele/infra --exit-status
+gh release view "$VER" --repo vipengele/infra \
   --json tagName,isDraft,isPrerelease,assets \
   -q '{tag:.tagName, draft:.isDraft, prerelease:.isPrerelease, assets:[.assets[].name]}'
 git ls-remote origin "refs/tags/$MAJOR"   # must equal $SHA
@@ -107,28 +107,28 @@ Confirm: workflow **success**; the release is **not draft / not prerelease**
 and shows as **Latest** in `gh release list` (goreleaser sets no
 `prerelease`/`make_latest: false`, so the highest semver is auto-Latest);
 the `$MAJOR` remote tag now points at `$SHA`; and the asset list is exactly
-these **10** (per `.goreleaser.yml` — the `inforge` archive, the `raw`
+these **10** (per `.goreleaser.yml` — the `vipengele-infra` archive, the `raw`
 binary archive, checksums, and the `install.sh` extra_file):
 
 ```
 checksums.txt
 install.sh
-inforge_<v>_{linux_amd64,linux_arm64,darwin_arm64}          # raw binaries
-inforge_<v>_{linux_amd64,linux_arm64,darwin_arm64}.tar.gz   # CLI archives
-inforge-agent_<v>_{linux_amd64,linux_arm64}                 # raw binaries
+vipengele-infra_<v>_{linux_amd64,linux_arm64,darwin_arm64}          # raw binaries
+vipengele-infra_<v>_{linux_amd64,linux_arm64,darwin_arm64}.tar.gz   # CLI archives
+vipengele-infra-agent_<v>_{linux_amd64,linux_arm64}                 # raw binaries
 ```
 
-Two asymmetries are **correct, not missing assets**: `inforge-agent` has no
+Two asymmetries are **correct, not missing assets**: `vipengele-infra-agent` has no
 `darwin_*` build (it is the on-host Linux runtime agent, and `.goreleaser.yml`
 gives it `goos: [linux]` only), and it ships raw-only — the `.tar.gz` archive
-covers the CLI alone, since `inforge deploy` pulls the agent from the raw
-archive. `inforge` also has no `darwin_amd64` (explicitly `ignore`d).
+covers the CLI alone, since `vipengele-infra deploy` pulls the agent from the raw
+archive. `vipengele-infra` also has no `darwin_amd64` (explicitly `ignore`d).
 
 ## How consumers pick it up
 
 `action.yml` defaults `version: latest` and installs from
 `releases/latest/download/install.sh`, so any repo using
-`uses: wardnet/inforge@<major>` with no `version:` pin gets the new release
+`uses: vipengele/infra@<major>` with no `version:` pin gets the new release
 on its next CI run as soon as it is marked Latest. The `vN` alias keeps the
 **action.yml code** consumers resolve current — which is why step 3 is not
 optional even though delivery flows through `releases/latest`.

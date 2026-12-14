@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/wardnet/inforge/internal/pgrole"
+	"go.vipengele.org/infra/internal/pgrole"
 )
 
 // psqlDelimiter is the heredoc marker for piping SQL into psql. It is single-quoted
 // in the rendered shell so the body is passed verbatim — critical because role SQL
 // contains `$$` (DO blocks) and generated-password literals the shell must not touch.
-const psqlDelimiter = "INFORGE_PGSQL"
+const psqlDelimiter = "VIPENGELE_INFRA_PGSQL"
 
 // psqlScript renders a `sudo -u postgres psql` invocation (local peer auth, no
 // password) that runs the given statements against database (or the default database

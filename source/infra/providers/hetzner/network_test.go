@@ -7,8 +7,8 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/tags"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/tags"
+	"go.vipengele.org/infra/internal/types"
 	"gopkg.in/yaml.v3"
 )
 
@@ -183,7 +183,7 @@ func TestEnsureContainerCIDRMismatch(t *testing.T) {
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "must declare the same cidr")
 		return nil
-	}, pulumi.WithMocks("inforge", "test", &testMocks{}))
+	}, pulumi.WithMocks("vipengele-infra", "test", &testMocks{}))
 
 	require.NoError(t, err)
 }
@@ -209,7 +209,7 @@ func TestCreateRejectsDuplicateSubnetName(t *testing.T) {
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), `already declared by network "corenet"`)
 		return nil
-	}, pulumi.WithMocks("inforge", "test", &numericIDMocks{}))
+	}, pulumi.WithMocks("vipengele-infra", "test", &numericIDMocks{}))
 
 	require.NoError(t, err)
 }
@@ -239,7 +239,7 @@ func TestEnsureContainerIdempotency(t *testing.T) {
 			t.Error("ensureContainer returned the same object for different keys")
 		}
 		return nil
-	}, pulumi.WithMocks("inforge", "test", &testMocks{}))
+	}, pulumi.WithMocks("vipengele-infra", "test", &testMocks{}))
 
 	require.NoError(t, err)
 }

@@ -5,11 +5,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/agent"
-	"github.com/wardnet/inforge/internal/meshpaths"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/service"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/agent"
+	"go.vipengele.org/infra/internal/meshpaths"
+	"go.vipengele.org/infra/internal/naming"
+	"go.vipengele.org/infra/internal/service"
+	"go.vipengele.org/infra/internal/types"
 )
 
 func TestDeployUsersByHost(t *testing.T) {
@@ -104,8 +104,8 @@ func TestIngressRoutesByHostTerminatePlusForward(t *testing.T) {
 		Service: []types.ServiceSpec{
 			{Name: "bridge", Host: "bridge-01", Ingress: "web", Routes: []types.RouteSpec{
 				{Type: types.IngressTypeTLSTermination, Listen: 443, Target: 8080, Vanity: []string{
-					"key-broker.{BASE_DOMAIN}",
-					"key-broker.inforge.wardnet.network",
+					"portal.{BASE_DOMAIN}",
+					"portal.edge.wardnet.network",
 				}},
 				{Type: types.IngressTypeForward, Listen: 853, Target: 5353},
 			}},
@@ -122,8 +122,8 @@ func TestIngressRoutesByHostTerminatePlusForward(t *testing.T) {
 	assert.Equal(t, 8080, term.Target)
 	assert.Equal(t, []string{
 		"bridge.svc.prd.use1.wardnet.network",
-		"key-broker.inforge.wardnet.network",
-		"key-broker.wardnet.network",
+		"portal.edge.wardnet.network",
+		"portal.wardnet.network",
 	}, term.FQDNs, "auto + vanity FQDNs, sorted")
 
 	fwd := routes[1]
@@ -165,8 +165,8 @@ func TestDerivedRecordsBridge(t *testing.T) {
 		Service: []types.ServiceSpec{
 			{Name: "bridge", Container: "bridge", Host: "bridge-01", Ingress: "web", Routes: []types.RouteSpec{
 				{Type: types.IngressTypeTLSTermination, Listen: 443, Target: 8080, Vanity: []string{
-					"key-broker.{BASE_DOMAIN}",
-					"key-broker.inforge.wardnet.network",
+					"portal.{BASE_DOMAIN}",
+					"portal.edge.wardnet.network",
 				}},
 				{Type: types.IngressTypeForward, Listen: 853, Target: 5353},
 			}},
@@ -183,8 +183,8 @@ func TestDerivedRecordsBridge(t *testing.T) {
 	assert.Equal(t, []rn{
 		{"bridge-vm-prd-use1", "bridge.vm.prd.use1", "bridge-01"},
 		{"bridge-svc-prd-use1", "bridge.svc.prd.use1", "bridge-01"},
-		{"key-broker", "key-broker", "bridge-01"}, // key-broker.{BASE_DOMAIN} -> key-broker.wardnet.network
-		{"key-broker-inforge", "key-broker.inforge", "bridge-01"},
+		{"portal", "portal", "bridge-01"}, // portal.{BASE_DOMAIN} -> portal.wardnet.network
+		{"portal-edge", "portal.edge", "bridge-01"},
 		// The scope's ingress host record: `ingress.<slug>.<base>` for a region,
 		// pointing at the ingress's host.
 		{"ingress-use1", "ingress.use1", "bridge-01"},
@@ -528,7 +528,7 @@ func TestAppProvisionScript(t *testing.T) {
 // it cannot fail a deploy that a reboot would not also have failed.
 //
 // Enable-only was actively harmful: this script is also the CREATE half of a REPLACE
-// (its Triggers cover the agent version, so every inforge release replaces the
+// (its Triggers cover the agent version, so every vipengele-infra release replaces the
 // resource) whose DELETE half runs `disable --now`. Enabling without starting left a
 // previously-RUNNING service stopped — and it could not be rescued by the delivery
 // command's restart, because when only the agent version changes the descriptor is
@@ -554,7 +554,7 @@ func TestServiceProvisionScriptNoUser(t *testing.T) {
 }
 
 // TestServiceProvisionScriptDownloadsAgent guards that provisioning
-// downloads the inforge-agent binary, pinned to the inforge version, with
+// downloads the vipengele-infra-agent binary, pinned to the vipengele-infra version, with
 // host-side arch detection and the version quoted (injection-safe).
 func TestServiceProvisionScriptDownloadsAgent(t *testing.T) {
 	script := serviceProvisionScript(types.ServiceSpec{Name: "api", User: "svc"}, "1.2.3")
@@ -564,7 +564,7 @@ func TestServiceProvisionScriptDownloadsAgent(t *testing.T) {
 	assert.Contains(t, script, "arch=$(uname -m)")
 	assert.Contains(t, script, "x86_64) arch=amd64")
 	assert.Contains(t, script, "aarch64) arch=arm64")
-	assert.Contains(t, script, "asset=\"inforge-agent_${ver}_linux_${arch}\"")
+	assert.Contains(t, script, "asset=\"vipengele-infra-agent_${ver}_linux_${arch}\"")
 	assert.Contains(t, script, "releases/download/v${ver}")
 	assert.Contains(t, script, "curl -fsSL")
 	// The download must be checksum-verified before it is installed as root.
@@ -572,14 +572,14 @@ func TestServiceProvisionScriptDownloadsAgent(t *testing.T) {
 	assert.Contains(t, script, "sha256sum")
 	assert.Contains(t, script, "checksum mismatch")
 	assert.Contains(t, script, "trap 'rm -f \"$tmp\" \"$sums\"' EXIT", "temp files cleaned on any exit")
-	assert.Contains(t, script, "install -m 0755 \"$tmp\" '/usr/local/bin/inforge-agent'")
-	// The raw inforge version must never be interpolated unquoted into the shell.
-	assert.NotContains(t, script, "inforge-agent_1.2.3_linux")
+	assert.Contains(t, script, "install -m 0755 \"$tmp\" '/usr/local/bin/vipengele-infra-agent'")
+	// The raw vipengele-infra version must never be interpolated unquoted into the shell.
+	assert.NotContains(t, script, "vipengele-infra-agent_1.2.3_linux")
 }
 
-// TestRenderDescriptorRoundTrips proves the descriptor inforge writes parses
+// TestRenderDescriptorRoundTrips proves the descriptor vipengele-infra writes parses
 // back through the agent's own validator — the producer (this program)
-// and consumer (inforge-agent) cannot drift because both use the same
+// and consumer (vipengele-infra-agent) cannot drift because both use the same
 // Descriptor struct and SupportedVersion constant.
 func TestRenderDescriptorRoundTrips(t *testing.T) {
 	svc := types.ServiceSpec{Name: "ghost", Container: "ghost", User: "ghost"}
@@ -620,7 +620,7 @@ func TestRenderDescriptorRoundTrips(t *testing.T) {
 }
 
 // TestRenderDescriptorGlobalScopeIsRegionLess: a global service is region-less, so
-// its descriptor's Deployment.Region (INFORGE_DEPLOYMENT_REGION) must be empty — the
+// its descriptor's Deployment.Region (VIPENGELE_INFRA_DEPLOYMENT_REGION) must be empty — the
 // globalScope output-map key must not leak through as a fake region — matching the
 // already-empty RegionSlug and the region-less FQDN/HostID.
 func TestRenderDescriptorGlobalScopeIsRegionLess(t *testing.T) {

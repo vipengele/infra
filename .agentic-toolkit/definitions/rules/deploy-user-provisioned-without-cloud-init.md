@@ -46,9 +46,9 @@ instead of silently reintroducing the gap.
 
 ## Why
 
-`deploy_user` is an inforge-managed concern: inforge SSHes in as that account to realize every
+`deploy_user` is an vipengele-infra-managed concern: vipengele-infra SSHes in as that account to realize every
 host-level resource (service units, ingress nginx, the observability collector). Coupling its creation
 to the presence of an optional, project-authored `cloud_init` template means a perfectly valid manifest
 (`deploy_user` set, no template) silently produces an unreachable host that fails deep in the deploy
-after the servers are already billed. `inforge validate` requires a `deploy_user` for service hosts but
+after the servers are already billed. `vipengele-infra validate` requires a `deploy_user` for service hosts but
 cannot see this gap — the contract is only honoured if `Create` always provisions a declared deploy user.

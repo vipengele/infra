@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/regions"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/regions"
+	"go.vipengele.org/infra/internal/types"
 )
 
 func TestUnit(t *testing.T) {
@@ -16,7 +16,7 @@ func TestUnit(t *testing.T) {
 	// ExecStart is the agent pointed at the service's descriptor dir, not
 	// the service binary directly — the agent execs that after dropping
 	// privilege.
-	assert.Contains(t, unit, "ExecStart=/usr/local/bin/inforge-agent /etc/wardnet/services/api")
+	assert.Contains(t, unit, "ExecStart=/usr/local/bin/vipengele-infra-agent /etc/wardnet/services/api")
 	assert.Contains(t, unit, "StartLimitIntervalSec=0", "unlimited restarts so a service recovers once a failing dependency returns")
 	assert.Contains(t, unit, "Restart=always")
 	assert.Contains(t, unit, "WantedBy=multi-user.target")
@@ -45,7 +45,7 @@ func TestUnitRestartsOnAnyExit(t *testing.T) {
 // without this condition, a freshly provisioned host's first boot
 // auto-starts every enabled unit regardless of whether any payload was ever
 // delivered, crash-looping forever (StartLimitIntervalSec=0 disables the
-// rate limit) until someone runs `inforge releases deploy`. A failed
+// rate limit) until someone runs `vipengele-infra releases deploy`. A failed
 // Condition is not a failure exit, so Restart= never engages — systemd just
 // skips the start silently until ExecPath exists.
 func TestUnitConditionPathExists(t *testing.T) {
@@ -122,9 +122,9 @@ func TestBuildDeployDescriptor(t *testing.T) {
 
 // TestBuildDeployDescriptorGlobal guards the bug this function was fixed for:
 // a container: global service (e.g. tenants) must land in the descriptor
-// exactly once, with a region-less host DNS — `inforge releases push/deploy`
+// exactly once, with a region-less host DNS — `vipengele-infra releases push/deploy`
 // resolves a service purely from this descriptor, so a global service missing
-// here means it's undeployable via that path even though `inforge deploy`
+// here means it's undeployable via that path even though `vipengele-infra deploy`
 // fully realizes it.
 func TestBuildDeployDescriptorGlobal(t *testing.T) {
 	global := types.Resources{

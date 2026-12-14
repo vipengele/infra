@@ -1,7 +1,7 @@
 package validate
 
 import (
-	"github.com/wardnet/inforge/internal/yamldoc"
+	"go.vipengele.org/infra/internal/yamldoc"
 )
 
 // SourceKind distinguishes the forms of a secrets source.

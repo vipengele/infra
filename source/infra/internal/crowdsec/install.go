@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/wardnet/inforge/internal/aptlock"
+	"go.vipengele.org/infra/internal/aptlock"
 )
 
 // InstallScript adds the CrowdSec packagecloud apt repository (a pinned signed-by
@@ -58,11 +58,11 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -
 
 # A dead security daemon silently stops enforcing (a crashed bouncer = no bans applied).
 # The packaged units may carry no restart policy, so guarantee one via a drop-in — the same
-# policy inforge writes for every unit it owns (.agents/rules/daemon-units-restart-on-any-exit.md).
+# policy vipengele-infra writes for every unit it owns (.agents/rules/daemon-units-restart-on-any-exit.md).
 for unit in %[7]s %[8]s; do
   sudo install -d -m 0755 "/etc/systemd/system/${unit}.service.d"
   sudo tee "/etc/systemd/system/${unit}.service.d/10-restart.conf" >/dev/null <<'UNIT'
-# Managed by inforge — a daemon has no correct exit.
+# Managed by vipengele-infra — a daemon has no correct exit.
 [Unit]
 StartLimitIntervalSec=0
 
@@ -109,14 +109,14 @@ for candidate in "${VERSION_CODENAME}" "$fallback"; do
     suite="$candidate"
     break
   fi
-  echo "inforge: CrowdSec publishes no '${candidate}' apt suite for ${ID}" >&2
+  echo "vipengele-infra: CrowdSec publishes no '${candidate}' apt suite for ${ID}" >&2
 done
 if [ -z "$suite" ]; then
-  echo "inforge: CrowdSec has no published apt suite for ${ID} ${VERSION_CODENAME} — set security.crowdsec.enabled: false, or add a fallback to internal/crowdsec.FallbackSuites once packagecloud publishes one" >&2
+  echo "vipengele-infra: CrowdSec has no published apt suite for ${ID} ${VERSION_CODENAME} — set security.crowdsec.enabled: false, or add a fallback to internal/crowdsec.FallbackSuites once packagecloud publishes one" >&2
   exit 1
 fi
 if [ "$suite" != "${VERSION_CODENAME}" ]; then
-  echo "inforge: CrowdSec has no '${VERSION_CODENAME}' suite; using '${suite}' (packages are suite-generic)" >&2
+  echo "vipengele-infra: CrowdSec has no '${VERSION_CODENAME}' suite; using '${suite}' (packages are suite-generic)" >&2
 fi`)
 	return b.String()
 }
@@ -143,7 +143,7 @@ func ConfigScript() string {
 	}, "\n")
 }
 
-// BouncerScript registers the inforge-owned bouncer key with the local API and writes the
+// BouncerScript registers the vipengele-infra-owned bouncer key with the local API and writes the
 // bouncer's `.local` overlay (nftables mode, the LAPI URL, the api_key, DROP action, and
 // its loopback prometheus endpoint), then restarts the bouncer. apiKey must be
 // YAML-safe (alphanumeric) — the program mints it with random.RandomPassword(special=off)
@@ -170,13 +170,13 @@ func BouncerScript(apiKey string) string {
 func EnrollScript(token string) string {
 	return strings.Join([]string{
 		"set -e",
-		fmt.Sprintf(`sudo cscli console enroll %s || echo "inforge: cscli console enroll failed (already enrolled, or a bad/expired token) — verify with 'cscli console status'" >&2`, shQuote(token)),
+		fmt.Sprintf(`sudo cscli console enroll %s || echo "vipengele-infra: cscli console enroll failed (already enrolled, or a bad/expired token) — verify with 'cscli console status'" >&2`, shQuote(token)),
 		fmt.Sprintf("sudo systemctl restart %s", AgentService),
 	}, "\n")
 }
 
 // AssertScript fails the deploy when CrowdSec did not come up: the agent's local API must
-// answer, and the inforge bouncer must be registered with it. It is the deploy-time
+// answer, and the vipengele-infra bouncer must be registered with it. It is the deploy-time
 // liveness gate (CrowdSec otherwise fails silently — ADR-0043).
 func AssertScript() string {
 	return strings.Join([]string{
@@ -192,7 +192,7 @@ func AssertScript() string {
 // agentPrometheusLocal is the agent config.yaml overlay enabling the loopback prometheus
 // endpoint the host collector scrapes.
 func agentPrometheusLocal() string {
-	return fmt.Sprintf(`# Managed by inforge (ADR-0043) — CrowdSec agent prometheus overlay.
+	return fmt.Sprintf(`# Managed by vipengele-infra (ADR-0043) — CrowdSec agent prometheus overlay.
 prometheus:
   enabled: true
   level: full
@@ -203,7 +203,7 @@ prometheus:
 
 // nginxAcquis is the acquisition drop-in pointing CrowdSec at the ingress nginx logs.
 func nginxAcquis() string {
-	return `# Managed by inforge (ADR-0043) — CrowdSec nginx log acquisition.
+	return `# Managed by vipengele-infra (ADR-0043) — CrowdSec nginx log acquisition.
 source: file
 filenames:
   - /var/log/nginx/access.log
@@ -216,7 +216,7 @@ labels:
 // bouncerLocal is the firewall bouncer's config overlay. apiKey is written unquoted, so
 // the caller must supply a YAML-safe (alphanumeric) key.
 func bouncerLocal(apiKey string) string {
-	return fmt.Sprintf(`# Managed by inforge (ADR-0043) — CrowdSec firewall bouncer overlay.
+	return fmt.Sprintf(`# Managed by vipengele-infra (ADR-0043) — CrowdSec firewall bouncer overlay.
 mode: nftables
 api_url: %s
 api_key: %s

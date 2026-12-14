@@ -9,11 +9,11 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/regions"
-	"github.com/wardnet/inforge/internal/registry"
-	"github.com/wardnet/inforge/internal/tags"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/naming"
+	"go.vipengele.org/infra/internal/regions"
+	"go.vipengele.org/infra/internal/registry"
+	"go.vipengele.org/infra/internal/tags"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // infraMocks records every registered resource's logical name and returns a
@@ -119,7 +119,7 @@ func TestCreateInfraGlobalScope(t *testing.T) {
 
 // TestCreateInfraResolvesProviderDefaults reproduces the production preview
 // failure `hetzner provider received spec with provider=""`: a network/compute/
-// database spec that OMITS `provider:` (relying on inforge.yaml providerDefaults)
+// database spec that OMITS `provider:` (relying on vipengele-infra.yaml providerDefaults)
 // must still realize. createInfra resolved the provider to SELECT the registry
 // entry but handed the provider the raw spec whose Provider was still empty, and
 // the provider's own guard rejected it — so the dispatch must stamp the resolved
@@ -143,7 +143,7 @@ func TestCreateInfraResolvesProviderDefaults(t *testing.T) {
 		reg := registry.BuildRegistry(ctx, config, nil, types.SSHConfig{}, regions.Table{}, "proj", "prd", globalScope, tags.Ephemeral{}, nil)
 
 		// Every spec OMITS Provider — exactly the consumer's manifests after moving
-		// the provider to inforge.yaml providerDefaults.
+		// the provider to vipengele-infra.yaml providerDefaults.
 		res := types.Resources{
 			Network: []types.NetworkSpec{{
 				Name: "corenet", Container: "core",
@@ -262,8 +262,8 @@ func TestGlobalServiceRealizesRegionLess(t *testing.T) {
 }
 
 // An out-of-zone vanity FQDN must never reach the DNS provider. The validate-time
-// guard (checkVanityZone) does not run on the `inforge deploy`/`preview` path — only
-// `inforge validate` calls it — so the realization path carries the same guard:
+// guard (checkVanityZone) does not run on the `vipengele-infra deploy`/`preview` path — only
+// `vipengele-infra validate` calls it — so the realization path carries the same guard:
 // records are created ZONE-RELATIVE inside the authority's zone, so "shop.other.net"
 // is not a record on other.net, it deploys as shop.other.net.<base_domain>, a wrong
 // hostname whose ACME cert can never issue. Fail before any record is written.

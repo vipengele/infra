@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/wardnet/inforge/internal/hostpaths"
-	"github.com/wardnet/inforge/internal/meshpaths"
+	"go.vipengele.org/infra/internal/hostpaths"
+	"go.vipengele.org/infra/internal/meshpaths"
 )
 
 func TestUnitFile(t *testing.T) {

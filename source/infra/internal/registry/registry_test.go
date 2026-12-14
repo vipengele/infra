@@ -10,11 +10,11 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/regions"
-	"github.com/wardnet/inforge/internal/tags"
-	"github.com/wardnet/inforge/internal/types"
-	cfprovider "github.com/wardnet/inforge/providers/cloudflare"
-	"github.com/wardnet/inforge/providers/hetzner"
+	"go.vipengele.org/infra/internal/regions"
+	"go.vipengele.org/infra/internal/tags"
+	"go.vipengele.org/infra/internal/types"
+	cfprovider "go.vipengele.org/infra/providers/cloudflare"
+	"go.vipengele.org/infra/providers/hetzner"
 )
 
 // provMocks records the (typeToken, name) of every resource registered through it.
@@ -42,7 +42,7 @@ func (m *provMocks) NewResource(args pulumi.MockResourceArgs) (string, resource.
 }
 
 // TestProviderResourceNamesAreScopePerRegistry guards against the duplicate-URN
-// regression that broke `inforge preview` once a config realized Hetzner +
+// regression that broke `vipengele-infra preview` once a config realized Hetzner +
 // Cloudflare resources in more than one scope. program.Run builds one registry per
 // scope — one per region plus the region-less global slice — all over the SAME
 // Pulumi context. Each registry lazily registers its own hcloud/cloudflare

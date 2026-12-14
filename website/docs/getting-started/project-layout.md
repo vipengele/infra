@@ -4,14 +4,14 @@ sidebar_position: 4
 
 # Project Layout
 
-An inforge project has a fixed directory structure. Every path is relative to the repository root.
+An vipengele-infra project has a fixed directory structure. Every path is relative to the repository root.
 
 ## Top-level files
 
 | File | Purpose |
 |------|---------|
-| `inforge.yaml` | Project config: name, backend, optional provider defaults |
-| `inforge.<env>.yaml` | Per-environment stack config (one file per environment) |
+| `vipengele-infra.yaml` | Project config: name, backend, optional provider defaults |
+| `vipengele-infra.<env>.yaml` | Per-environment stack config (one file per environment) |
 
 ## resources/
 
@@ -55,20 +55,20 @@ manifest. The folder name and the `name:` field in the manifest should agree by 
 
 ## deployments/ (service repos only)
 
-Service repos — not infra repos — contain a `deployments/` directory used by `inforge releases`:
+Service repos — not infra repos — contain a `deployments/` directory used by `vipengele-infra releases`:
 
 ```
 deployments/
-├── inforge.yaml             # platform repo + service list
+├── vipengele-infra.yaml             # platform repo + service list
 └── <service>.yaml           # per-environment artifact path for each service
 ```
 
-`inforge releases` reads these files to find the artifact and then resolves the target host,
+`vipengele-infra releases` reads these files to find the artifact and then resolves the target host,
 folder, and systemd unit live from the Pulumi stack at release time.
 
 ## .pulumi/ (or state backend)
 
-Pulumi state directory. Location depends on the `backend.type` in `inforge.yaml`:
+Pulumi state directory. Location depends on the `backend.type` in `vipengele-infra.yaml`:
 
 - `file` → `.pulumi/` in the repo root (or the configured URL path)
 - `git-branch` → `.pulumi-state/` (temporarily, pushed to a dedicated branch)

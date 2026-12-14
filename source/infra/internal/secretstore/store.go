@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/wardnet/inforge/internal/yamldoc"
+	"go.vipengele.org/infra/internal/yamldoc"
 	"gopkg.in/yaml.v3"
 )
 
@@ -18,7 +18,7 @@ const FileName = "secrets.enc.yaml"
 
 // header is prepended to every saved store file. The store is machine-managed:
 // hand-edits cannot produce valid ciphertext and would only corrupt entries.
-const header = "# managed by `inforge secret` — do not edit by hand\n"
+const header = "# managed by `vipengele-infra secret` — do not edit by hand\n"
 
 // ErrNotFound reports that the store file does not exist for the environment.
 var ErrNotFound = errors.New("secret store not found")
@@ -30,7 +30,7 @@ var ErrNotFound = errors.New("secret store not found")
 type Store struct {
 	// Recipient is the committed X25519 public key (age1…) every value in this
 	// store is encrypted to. The matching private identity is the deploy-side
-	// INFORGE_SECRETS_KEY.
+	// VIPENGELE_INFRA_SECRETS_KEY.
 	Recipient string `yaml:"recipient"`
 	// Services maps service -> KEY -> armored age ciphertext (ADR-0040). The key
 	// is the SERVICE, not its container: the blast radius of a secret is the unit
@@ -38,7 +38,7 @@ type Store struct {
 	// entry. Per-value ciphertext (not a whole-file blob) keeps diffs reviewable
 	// and lets one key rotate without touching its neighbours.
 	Services map[string]map[string]string `yaml:"services,omitempty"`
-	// Reserved holds inforge-internal, env-level secrets that are NOT service
+	// Reserved holds vipengele-infra-internal, env-level secrets that are NOT service
 	// secrets — they are referenced by no service and consumed directly by the
 	// deploy (e.g. the observability OTLP credential, ADR-0031). Keeping them in
 	// their own namespace (keyed by reserved-namespace -> KEY) means a user
@@ -83,7 +83,7 @@ func Load(path string) (*Store, error) {
 		return nil, fmt.Errorf("parse secret store: %w", err)
 	}
 	if s.Recipient == "" {
-		return nil, fmt.Errorf("secret store %s has no recipient — the file is corrupt or was not created by `inforge secret init`", path)
+		return nil, fmt.Errorf("secret store %s has no recipient — the file is corrupt or was not created by `vipengele-infra secret init`", path)
 	}
 	// A store still carrying the pre-ADR-0040 `containers:` block has not been
 	// migrated. Fail here rather than in one caller, so validate, the CLI and the

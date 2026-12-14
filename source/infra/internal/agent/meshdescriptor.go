@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/wardnet/inforge/internal/meshpaths"
-	"github.com/wardnet/inforge/internal/yamldoc"
+	"go.vipengele.org/infra/internal/meshpaths"
+	"go.vipengele.org/infra/internal/yamldoc"
 )
 
 // MeshSupportedVersion is the mesh descriptor schema version this agent
@@ -20,8 +20,8 @@ const MeshSupportedVersion = 2
 
 // MeshDescriptor is the on-host contract naming which co-located mesh
 // services' leaves (plus the shared trust bundle) the mesh proxy expects in
-// its decrypted leaf.age (ADR-0035). inforge deploy writes it, secret-free,
-// to meshpaths.AgentDir; `inforge pki renew` separately SSH-pushes the actual
+// its decrypted leaf.age (ADR-0035). vipengele-infra deploy writes it, secret-free,
+// to meshpaths.AgentDir; `vipengele-infra pki renew` separately SSH-pushes the actual
 // leaf.age content it describes.
 type MeshDescriptor struct {
 	Version int `yaml:"version"`

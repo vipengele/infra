@@ -7,9 +7,9 @@ import (
 
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 
-	"github.com/wardnet/inforge/internal/grant"
-	"github.com/wardnet/inforge/internal/pki"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/grant"
+	"go.vipengele.org/infra/internal/pki"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // The two grantable resource-type tokens (grant.For). A database grant publishes
@@ -44,7 +44,7 @@ func pkiGrantScope(resourceName, region string) string {
 // some service actually grants, once per deploy (ADR-0025 slice C). It collects
 // the pki/* grant targets across the regional and global service specs, loads the
 // environment's committed store (resources/<env>/pki.enc.yaml), and decrypts each
-// PKI's root signing key with the INFORGE_SECRETS_KEY master identity — a
+// PKI's root signing key with the VIPENGELE_INFRA_SECRETS_KEY master identity — a
 // root-only root key is encrypted to the CI recipient precisely so the deploy can
 // deliver it to an online issuer (pki.Store.RootKeyRecipient).
 //
@@ -54,7 +54,7 @@ func pkiGrantScope(resourceName, region string) string {
 // grant — so an environment that grants no PKI never needs the store or the key.
 // On a keyless dry run the key is a placeholder; a real up without the key fails.
 //
-// A granted PKI that is absent from the store is a hard error. `inforge validate`
+// A granted PKI that is absent from the store is a hard error. `vipengele-infra validate`
 // rejects it too, but this is the deploy's own last gate: silently skipping it
 // would write a descriptor missing the grant's env vars, and the service would
 // crash-loop at startup on a required variable that no longer exists.
@@ -79,7 +79,7 @@ func decryptPKIGrantMaterial(res, globalRes types.Resources, dir, env string, dr
 	store, err := pki.Load(storePath)
 	if err != nil {
 		if errors.Is(err, pki.ErrNotFound) {
-			return nil, fmt.Errorf("environment %q declares a pki/* grant but %s does not exist — create the PKI with `inforge pki add %s <name> --topology root-only` and commit the store", env, storePath, env)
+			return nil, fmt.Errorf("environment %q declares a pki/* grant but %s does not exist — create the PKI with `vipengele-infra pki add %s <name> --topology root-only` and commit the store", env, storePath, env)
 		}
 		return nil, err
 	}
@@ -93,7 +93,7 @@ func decryptPKIGrantMaterial(res, globalRes types.Resources, dir, env string, dr
 	for _, name := range sortedKeys(wanted) {
 		p, ok := store.Get(name)
 		if !ok {
-			return nil, fmt.Errorf("pki grant target %q has no material in %s — the PKI resource is declared but was never generated; run `inforge pki add %s %s --topology root-only` and commit the store", name, storePath, env, name)
+			return nil, fmt.Errorf("pki grant target %q has no material in %s — the PKI resource is declared but was never generated; run `vipengele-infra pki add %s %s --topology root-only` and commit the store", name, storePath, env, name)
 		}
 		// A grant target must be root-only: a two-tier root key is encrypted to the
 		// OFFLINE root recipient, so CI could not decrypt it here even if the shape

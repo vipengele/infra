@@ -6,9 +6,9 @@ import (
 
 	hcloud "github.com/pulumi/pulumi-hcloud/sdk/go/hcloud"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/tags"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/naming"
+	"go.vipengele.org/infra/internal/tags"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // HetznerNetwork implements types.NetworkProvider for Hetzner Cloud. One
@@ -34,7 +34,7 @@ type HetznerNetwork struct {
 	regions map[string]RegionConfig
 }
 
-// New creates a HetznerNetwork provider. project is the inforge project name
+// New creates a HetznerNetwork provider. project is the vipengele-infra project name
 // used to label cloud resources. slug is the region slug used for resource
 // naming. eph carries the ADR-0028 ephemeral-env labels (zero value for a static
 // env). regionOverrides is the output of ExtractRegionConfigs (the per-region

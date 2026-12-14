@@ -1,6 +1,6 @@
 # Go build output
-/source/infra/inforge
-/source/infra/inforge-agent
+/source/infra/vipengele-infra
+/source/infra/vipengele-infra-agent
 *.exe
 *.test
 *.out

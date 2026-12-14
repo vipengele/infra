@@ -1,21 +1,21 @@
-# inforge-internal secrets live in the store's reserved namespace, not a service
+# vipengele-infra-internal secrets live in the store's reserved namespace, not a service
 
 The secret store (`source/infra/internal/secretstore.Store`) has two disjoint two-level maps:
 
 - **`Services`** (`services:` in `secrets.enc.yaml`) — service secrets, keyed by
   (service, KEY), reached via `Get`/`Set`/`Delete`/`Keys` and resolved through a service's
   `vault:<KEY>` source at deploy (`program.decryptEncryptedSecrets`).
-- **`Reserved`** (`reserved:`) — inforge-internal, **env-level** secrets referenced by no service
+- **`Reserved`** (`reserved:`) — vipengele-infra-internal, **env-level** secrets referenced by no service
   and read directly by the deploy, keyed by (namespace, KEY), reached via
   `GetReserved`/`SetReserved`/`DeleteReserved`/`ReservedKeys` and
   `program.decryptReservedSecret`.
 
-An env-level credential that inforge itself consumes (today: the observability OTLP Basic-auth
+An env-level credential that vipengele-infra itself consumes (today: the observability OTLP Basic-auth
 credential, `otelcol.AuthSecretNamespace`/`AuthSecretKey` = `observability`/`otlp_auth`, ADR-0031;
 the Grafana token, ADR-0038; the R2 backup keys, ADR-0036) is a **reserved** secret. It must **not**
 be modelled as a service:
 
-- it is written with `inforge secret set <env> <namespace> <KEY> --reserved` (the `--reserved`
+- it is written with `vipengele-infra secret set <env> <namespace> <KEY> --reserved` (the `--reserved`
   flag bypasses `requireService`, which requires a declared service);
 - it is read with `decryptReservedSecret`, **independent of the `vault:` wanted-set** — routing it
   through `decryptEncryptedSecrets` would never surface it, since that returns `nil` when no
@@ -26,8 +26,8 @@ be modelled as a service:
   operator-named (e.g. a Grafana contact-point secret, ADR-0038), so there is no closed set to check
   them against. `secret set --reserved` warns against `knownReservedSecrets` instead.
 
-Do NOT re-introduce an env-level inforge secret as a magic service name (a blocklist stealing a
-plausible user name) or via a name-mangling sentinel (`inforge::…` breaks the moment a name reaches
+Do NOT re-introduce an env-level vipengele-infra secret as a magic service name (a blocklist stealing a
+plausible user name) or via a name-mangling sentinel (`vipengele-infra::…` breaks the moment a name reaches
 `workspaceName`/`naming.Resource`, whose charset forbids `:`). Add it to the `reserved` namespace.
 
 **`container:` is not a secret namespace, and must never become one again.** Until ADR-0040 the
@@ -46,16 +46,16 @@ here.
 ## Applies to
 
 `source/infra/internal/secretstore/store.go` (the `Services`/`Reserved` split + the `ns*` shared helpers),
-`source/infra/cmd/inforge/secret.go` (the `--reserved` flag on `set`/`ls`/`rm`),
+`source/infra/cmd/vipengele-infra/secret.go` (the `--reserved` flag on `set`/`ls`/`rm`),
 `source/infra/program/encrypted.go` (`decryptEncryptedSecrets`, `decryptReservedSecret`),
 `source/infra/program/secretresolve.go` (`resolveRef`), `source/infra/program/program.go` (the observability read),
 `source/infra/internal/validate/validate.go` (`checkSecretStoreEntries`), `source/infra/internal/otelcol/paths.go`
-(`AuthSecretNamespace`). Any future env-level inforge secret is a new `reserved` namespace — never a
+(`AuthSecretNamespace`). Any future env-level vipengele-infra secret is a new `reserved` namespace — never a
 service, and never a container.
 
 ## Why
 
-An env-level credential inforge reads for itself isn't a service's secret, and shoehorning it into
+An env-level credential vipengele-infra reads for itself isn't a service's secret, and shoehorning it into
 the service namespace (as the observability credential originally was, against the then-container
 namespace) both stole a plausible name from users and coupled the read to a `vault:` reference that
 doesn't exist — so the credential was unwritable via the CLI and unreadable at deploy. A separate

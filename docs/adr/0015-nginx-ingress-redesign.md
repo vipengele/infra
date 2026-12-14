@@ -55,7 +55,7 @@ loopback included), so the service cannot also bind `127.0.0.1:<listen>`.
 
 The old `port` field is renamed to `target`; `tls`, `catchall`, and `proxy_protocol` are removed.
 `vanity` remains, valid only on `tls-termination` (a forward has no SNI). The bridge's sophisticated SNI
-passthrough / catch-all is the **bridge daemon's** job, not inforge's proxy, so inforge's nginx needs no
+passthrough / catch-all is the **bridge daemon's** job, not vipengele-infra's proxy, so vipengele-infra's nginx needs no
 `ssl_preread` and no catch-all route.
 
 ## No host-level resource: realization is driven by ingress
@@ -64,7 +64,7 @@ The `tls-termination` resource type is removed (no `tls-termination/` directory,
 validation). `program.realizeIngress` iterates the hosts that have ingress routes (from `routesByHost`)
 and asks each host's **compute provider** to realize nginx — services carry no provider, so the proxy
 runs with the host's. An ingress host must declare a `deploy_user` (already required for any service, so
-inforge can SSH to provision it). The provider interface is invoked per host (`Realize(hostKey, host,
+vipengele-infra can SSH to provision it). The provider interface is invoked per host (`Realize(hostKey, host,
 deployUser, routes, …)`), not per resource.
 
 ## ACME via the native nginx-acme module (HTTP-01 only)
@@ -74,7 +74,7 @@ mainline apt repo** (the module ships there from nginx ≥ 1.29.1). The rendered
 `resolver` (a public resolver, since stock images run no local DNS on `:53`), an `acme_issuer` (Let's
 Encrypt production directory) with a `state_path`, an `acme_shared_zone`, and per-service servers
 referencing `ssl_certificate $acme_certificate`. A `:80` server answers the **HTTP-01** challenge (the
-only challenge inforge uses) and redirects everything else to HTTPS; the module intercepts
+only challenge vipengele-infra uses) and redirects everything else to HTTPS; the module intercepts
 `/.well-known/acme-challenge/` before location matching, so the catch-all `return 301` does not swallow
 challenges. certbot is the documented fallback only.
 
@@ -104,7 +104,7 @@ Servers are sorted by listen port then service; `http{}` (with the `:80` ACME/re
 only when the host terminates TLS, `stream{}` only when it has a forward route. Realization writes the
 file, runs `nginx -t`, and reloads — so a bad render fails the deploy loudly rather than reloading into a
 broken state. wardnet's `resources/prd` has no service ingress yet, so there is no existing rendered
-config to diff against — the regression guarantee lives in inforge's own golden tests (`source/infra/internal/nginx`).
+config to diff against — the regression guarantee lives in vipengele-infra's own golden tests (`source/infra/internal/nginx`).
 
 ## Considered options
 

@@ -21,8 +21,8 @@ re-project on every host at once.
 1. **Re-mint the intermediate (offline):**
 
    ```bash
-   export INFORGE_PKI_ROOT_KEY="AGE-SECRET-KEY-…"   # the offline root identity
-   inforge pki recover-intermediate <env> <mesh-name> <scope>     # e.g. … prd wardnet-mesh us-east-1
+   export VIPENGELE_INFRA_PKI_ROOT_KEY="AGE-SECRET-KEY-…"   # the offline root identity
+   vipengele-infra pki recover-intermediate <env> <mesh-name> <scope>     # e.g. … prd wardnet-mesh us-east-1
    ```
 
    A fresh intermediate key replaces the compromised one, signed by the cold root and re-encrypted to
@@ -33,8 +33,8 @@ re-project on every host at once.
 3. **Re-mint and push leaves immediately (CI):**
 
    ```bash
-   export INFORGE_SECRETS_KEY="AGE-SECRET-KEY-…"   # the CI master identity
-   inforge pki renew <env>
+   export VIPENGELE_INFRA_SECRETS_KEY="AGE-SECRET-KEY-…"   # the CI master identity
+   vipengele-infra pki renew <env>
    ```
 
    This SSH-pushes the fresh `leaf.age` to every mesh host in the scope (the proxy's leaves + bundle)
@@ -52,7 +52,7 @@ global (i.e. all of them), so treat a global-scope compromise as the widest inci
 
 ## Notes
 
-- This command is the same crypto as `inforge pki rotate --intermediate`; it exists separately to make
+- This command is the same crypto as `vipengele-infra pki rotate --intermediate`; it exists separately to make
   the incident posture explicit (no overlap, immediate renew + forced re-projection) and auditable.
 - It is **refused during a [root overlap](/runbooks/pki-rotate-root)** — finalize the root rotation
   first. (A compromise during a root overlap is a coordinate-with-the-root-custodian situation, not a

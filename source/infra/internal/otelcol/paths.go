@@ -1,7 +1,7 @@
 // Package otelcol renders the host VM-metrics collector's config and the
 // idempotent shell that installs the off-the-shelf OpenTelemetry Collector Contrib
 // .deb on a VM (ADR-0031). It is deploy-side only (never imported by
-// inforge-agent) and holds no provider/Pulumi dependencies — the program wires
+// vipengele-infra-agent) and holds no provider/Pulumi dependencies — the program wires
 // it to hosts, exactly as internal/nginx is wired to ingress hosts.
 package otelcol
 
@@ -33,12 +33,12 @@ const (
 )
 
 // AuthSecretNamespace / AuthSecretKey locate the OTLP Basic-auth credential in the
-// env's secrets.enc.yaml. It is an inforge RESERVED secret (ADR-0031), not a
+// env's secrets.enc.yaml. It is an vipengele-infra RESERVED secret (ADR-0031), not a
 // service container secret: it lives under the store's `reserved:` namespace,
 // referenced by no service and read directly by the deploy — so a user service
 // may use the container name "observability" without colliding. The stored value
 // is the raw "instanceID:token" Grafana Cloud hands out for OTLP Basic auth;
-// inforge base64-encodes it at deploy and writes the result to CredentialPath.
+// vipengele-infra base64-encodes it at deploy and writes the result to CredentialPath.
 const (
 	AuthSecretNamespace = "observability"
 	AuthSecretKey       = "otlp_auth" // #nosec G101 -- a lookup key name, not a credential value
@@ -47,7 +47,7 @@ const (
 // MonitorPasswordPath is the on-host file holding a Postgres cluster's monitoring
 // role password (ADR-0037), read by that cluster's postgresql receiver via the
 // collector's ${file:…} provider. Written 0600 owned by User, one per cluster (a
-// host may run several). cluster is an inforge-derived name, safe in a path.
+// host may run several). cluster is an vipengele-infra-derived name, safe in a path.
 func MonitorPasswordPath(cluster string) string {
 	return "/etc/otelcol-contrib/pg-" + cluster
 }

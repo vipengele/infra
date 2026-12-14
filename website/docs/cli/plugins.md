@@ -2,23 +2,23 @@
 sidebar_position: 5
 ---
 
-# inforge plugins
+# vipengele-infra plugins
 
 Manage Pulumi provider plugin binaries.
 
-## inforge plugins install
+## vipengele-infra plugins install
 
 Download and install the provider plugins for the current release.
 
 ```bash
-inforge plugins install [--version <tag>]
+vipengele-infra plugins install [--version <tag>]
 ```
 
 ### Flags
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--version` | (current inforge version) | Plugin release tag to download |
+| `--version` | (current vipengele-infra version) | Plugin release tag to download |
 
 ### What it installs
 
@@ -29,14 +29,14 @@ downloaded from their published releases. Self-hosted PostgreSQL (ADR-0036) ship
 ### Example
 
 ```bash
-# Install plugins matching the current inforge version
-inforge plugins install
+# Install plugins matching the current vipengele-infra version
+vipengele-infra plugins install
 
 # Install a specific version
-inforge plugins install --version v1.2.0
+vipengele-infra plugins install --version v1.2.0
 ```
 
 ### In GitHub Actions
 
-The [install action](/github-actions/overview#the-install-action) runs `inforge plugins install`
+The [install action](/github-actions/overview#the-install-action) runs `vipengele-infra plugins install`
 automatically after downloading the binary.

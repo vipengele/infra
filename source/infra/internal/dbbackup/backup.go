@@ -82,7 +82,7 @@ func BackupScript(c BackupConfig) (string, error) {
 		fmt.Sprintf(`  [ "${n:-0}" -gt %d ] || return 0`, c.Keep),
 		fmt.Sprintf(`  del=$(( n - %d ))`, c.Keep),
 		// One batched delete-objects (≤1000 keys/call) instead of a process per key. Our
-		// keys are inforge-controlled (env/region/cluster/database/timestamp), so they
+		// keys are vipengele-infra-controlled (env/region/cluster/database/timestamp), so they
 		// contain no characters needing JSON escaping.
 		`  payload=$(printf '%s\n' "$keys" | head -n "$del" | awk 'BEGIN{printf "{\"Objects\":["} {printf "%s{\"Key\":\"%s\"}", sep, $0; sep=","} END{printf "],\"Quiet\":true}"}')`,
 		`  aws --endpoint-url "$endpoint" s3api delete-objects --bucket "$bucket" --delete "$payload" >/dev/null`,
@@ -99,7 +99,7 @@ func BackupScript(c BackupConfig) (string, error) {
 func UnitFile(c BackupConfig) string {
 	return strings.Join([]string{
 		"[Unit]",
-		fmt.Sprintf("Description=wardnet backup for %s/%s (inforge, ADR-0036)", c.Cluster, c.Database),
+		fmt.Sprintf("Description=wardnet backup for %s/%s (vipengele-infra, ADR-0036)", c.Cluster, c.Database),
 		"After=network-online.target " + c.ClusterUnit,
 		"Wants=network-online.target",
 		"",
@@ -131,7 +131,7 @@ func TimerFile(c BackupConfig) string {
 	}
 	return strings.Join([]string{
 		"[Unit]",
-		fmt.Sprintf("Description=wardnet backup timer for %s/%s (inforge, ADR-0036)", c.Cluster, c.Database),
+		fmt.Sprintf("Description=wardnet backup timer for %s/%s (vipengele-infra, ADR-0036)", c.Cluster, c.Database),
 		"",
 		"[Timer]",
 		fmt.Sprintf("OnBootSec=%ds", boot),

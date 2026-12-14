@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/nginx"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/nginx"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // gatewayPathsRes is the shared fixture for the ADR-0034/0045 derivations: a

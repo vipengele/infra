@@ -88,7 +88,7 @@ func TestOnlyLivenessAlertsAreCritical(t *testing.T) {
 
 // The mesh alert pages, and only because #226 is fixed.
 //
-// Before it, inforge's own deploy-ordering race produced a burst of mesh 403s on EVERY
+// Before it, vipengele-infra's own deploy-ordering race produced a burst of mesh 403s on EVERY
 // deploy, so this had to be a 15m Warning or it would have paged on every ship and been
 // muted within a week. With the race gone, a sustained mesh failure has no benign cause left:
 // a rejected identity, a stale allow-map, a broken trust chain and an unroutable peer all
@@ -177,7 +177,7 @@ func TestLivenessUsesAbsentOverTimeNotACount(t *testing.T) {
 }
 
 // The gate that stops a declared-but-never-released service paging Critical forever, and
-// removes the hard "deploy wardnet-cloud first" ordering hazard: inforge creates these rules
+// removes the hard "deploy wardnet-cloud first" ordering hazard: vipengele-infra creates these rules
 // at Pulumi time, but the binary lands later (`releases deploy`) — and an ephemeral preview
 // may skip a workload entirely. A service that has NEVER reported has no right-hand series,
 // so the product is empty and the rule stays silent until the thing has actually run once.

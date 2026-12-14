@@ -70,7 +70,7 @@ func (PKIResource) FieldNames(perm Permission) (values, files []string) {
 // file fields the resource publishes, each carrying the PEM the caller projects
 // onto the host.
 //
-// It mints nothing. A root-only PKI's material is generated once by `inforge pki
+// It mints nothing. A root-only PKI's material is generated once by `vipengele-infra pki
 // add --topology root-only` and lives in the committed store, so the grant is a
 // pure delivery of already-existing material — unlike Database.Grant, which
 // creates a role. It therefore registers no Pulumi resource and ignores

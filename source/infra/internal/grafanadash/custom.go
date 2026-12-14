@@ -4,13 +4,13 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/wardnet/inforge/internal/yamldoc"
+	"go.vipengele.org/infra/internal/yamldoc"
 )
 
 // Custom normalizes a Grafana-exported dashboard (ADR-0038) into the JSON body the
 // pulumiverse/grafana provider's ConfigJson expects. A custom dashboard is authored in
 // the Grafana UI, exported (JSON model, or YAML), and committed under
-// observability/dashboards/; inforge does not invent a DSL for it. Normalization is
+// observability/dashboards/; vipengele-infra does not invent a DSL for it. Normalization is
 // minimal and deterministic:
 //
 //   - YAML input is decoded to the same map model JSON would produce.

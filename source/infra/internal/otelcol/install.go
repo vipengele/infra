@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/wardnet/inforge/internal/hostpaths"
+	"go.vipengele.org/infra/internal/hostpaths"
 )
 
 // InstallScript renders the idempotent shell that installs the off-the-shelf
 // otelcol-contrib .deb at the given version onto a host (ADR-0031). It mirrors the
-// inforge-agent download step: detect the host arch, pin the version, download
+// vipengele-infra-agent download step: detect the host arch, pin the version, download
 // the .deb + release checksums, verify the sha256, then apt-install the local .deb
 // (apt runs the package's postinstall, creating the otelcol-contrib user and the
 // systemd unit). It is a no-op when the pinned version is already installed.
@@ -17,7 +17,7 @@ import (
 // The install does NOT write the collector config or enable the unit — that is the
 // caller's apply step, which depends on this one. apt is told to keep our config on
 // a package upgrade (--force-confold) so a later .deb bump never reverts the config
-// inforge wrote.
+// vipengele-infra wrote.
 //
 // version carries no leading "v" (e.g. "0.155.0"); it is single-quoted into a shell
 // var so it is injection-safe while composing with the host-side ${arch} expansion.
@@ -51,7 +51,7 @@ func InstallScript(version string) string {
 		// Install the local .deb. DPkg::Lock::Timeout makes apt WAIT for the dpkg/apt
 		// lock so a concurrent install on the same host (Postgres, awscli, nginx, …)
 		// queues instead of failing with "Could not get lock". --force-confold keeps
-		// the config file inforge owns across a package upgrade; noninteractive avoids
+		// the config file vipengele-infra owns across a package upgrade; noninteractive avoids
 		// any conffile prompt.
 		`sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -y ` +
 			`-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$deb"`,
@@ -92,7 +92,7 @@ func WriteFileScript(absPath, content, mode, owner string) string {
 	// also makes the write atomic; the temp is 0600 by mktemp and moded before the mv.
 	return strings.Join([]string{
 		fmt.Sprintf("sudo install -d -m 0755 %s", shQuote(dir)),
-		fmt.Sprintf(`tmp=$(sudo mktemp %s)`, shQuote(dir+"/.inforge-write.XXXXXX")),
+		fmt.Sprintf(`tmp=$(sudo mktemp %s)`, shQuote(dir+"/.vipengele-infra-write.XXXXXX")),
 		fmt.Sprintf(`printf %%s %s | base64 -d | sudo tee "$tmp" >/dev/null`, shQuote(enc)),
 		fmt.Sprintf(`sudo chmod %s "$tmp"`, shQuote(mode)),
 		fmt.Sprintf(`sudo chown %s "$tmp"`, shQuote(owner)),

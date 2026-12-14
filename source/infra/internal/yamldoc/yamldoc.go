@@ -1,5 +1,5 @@
-// Package yamldoc is the single YAML reader in inforge. EVERY YAML file — the ones an
-// operator authors and the ones inforge writes itself — is parsed here, into a document
+// Package yamldoc is the single YAML reader in vipengele-infra. EVERY YAML file — the ones an
+// operator authors and the ones vipengele-infra writes itself — is parsed here, into a document
 // of nodes whose leaves are Scalars rather than strings. Nothing else in the codebase
 // calls yaml.Unmarshal; TestYamldocIsTheOnlyReader enforces that, because a claim in a
 // doc comment is not a guarantee.
@@ -26,7 +26,7 @@
 //
 // This is why the reader needs no exceptions, no lenient mode and no opt-out. A
 // file whose leaves nobody resolves — an encrypted store, a Grafana dashboard, a
-// descriptor inforge wrote itself — is read through the same reader and comes back
+// descriptor vipengele-infra wrote itself — is read through the same reader and comes back
 // verbatim, because nothing asked for a resolved value. Reading and resolving are
 // separate acts.
 //
@@ -39,7 +39,7 @@
 //	doc.At("base_domain")                // one leaf, resolved on demand
 //
 // Most files take Decode: a resource manifest, an encrypted store, a Grafana dashboard
-// carrying its own ${DS_FOO} syntax, a descriptor inforge wrote — none of them resolve
+// carrying its own ${DS_FOO} syntax, a descriptor vipengele-infra wrote — none of them resolve
 // anything, and their leaves come back verbatim. Only variables.yaml and regions.yaml
 // are decoded resolved (by the deploy program, which needs real credentials), and only
 // a service's environment.yaml values go through a chain of their own.

@@ -1,4 +1,4 @@
-// Package app models the host-side scaffolding inforge provisions for a static
+// Package app models the host-side scaffolding vipengele-infra provisions for a static
 // front-end (an `app` resource, ADR-0026): the on-host directory its bundles are
 // delivered into, the `current` symlink nginx serves as the document root, and
 // the per-environment deploy descriptor the release path (slice D) consumes.
@@ -14,10 +14,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/pki"
-	"github.com/wardnet/inforge/internal/regions"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/naming"
+	"go.vipengele.org/infra/internal/pki"
+	"go.vipengele.org/infra/internal/regions"
+	"go.vipengele.org/infra/internal/types"
 	"gopkg.in/yaml.v3"
 )
 
@@ -130,14 +130,14 @@ const PlaceholderIndexHTML = `<!doctype html>
 // DeployTarget is one app's deployment coordinates the release path resolves: the
 // ingress host to push to (its SSH/cloud-init DNS name), the on-host folder a
 // bundle is delivered into, the public FQDN it is served on, whether it is a SPA,
-// and the account inforge connects as over SSH (the ingress host's deploy user).
+// and the account vipengele-infra connects as over SSH (the ingress host's deploy user).
 type DeployTarget struct {
 	App            string `yaml:"app"              json:"app"              pulumi:"app"`
 	IngressHostDNS string `yaml:"ingress_host_dns" json:"ingress_host_dns" pulumi:"ingress_host_dns"`
 	DeployPath     string `yaml:"deploy_path"      json:"deploy_path"      pulumi:"deploy_path"`
 	FQDN           string `yaml:"fqdn"             json:"fqdn"             pulumi:"fqdn"`
 	Spa            bool   `yaml:"spa"              json:"spa"              pulumi:"spa"`
-	// SSHUser is the account inforge connects as over SSH to deliver the bundle —
+	// SSHUser is the account vipengele-infra connects as over SSH to deliver the bundle —
 	// the ingress host's deploy_user. Falls back to the historical "deploy".
 	SSHUser string `yaml:"ssh_user" json:"ssh_user" pulumi:"ssh_user"`
 	// Scope is the app's mesh scope: its region name, or pki.ScopeGlobal for a

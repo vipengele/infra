@@ -7,9 +7,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wardnet/inforge/internal/meshcert"
-	"github.com/wardnet/inforge/internal/pki"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/meshcert"
+	"go.vipengele.org/infra/internal/pki"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // grantCtx builds a regionContext with a regional database "main", a global
@@ -107,8 +107,8 @@ func TestCheckGrantsErrors(t *testing.T) {
 		{"key not published for verify", nil, []types.GrantSpec{{Resource: "pki/daemon", Permission: "ro", Outputs: map[string]string{"X": "{KEY}"}}}, "field {KEY} is not published"},
 		{"file field with literal", nil, []types.GrantSpec{{Resource: "pki/daemon", Permission: "ro", Outputs: map[string]string{"X": "prefix-{CERT}"}}}, "must stand alone"},
 		{"file field with another token", nil, []types.GrantSpec{{Resource: "pki/daemon", Permission: "rw", Outputs: map[string]string{"X": "{CERT}{KEY}"}}}, "must stand alone"},
-		{"reserved INFORGE prefix", nil, []types.GrantSpec{{Resource: "database/main", Permission: "ro", Outputs: map[string]string{"INFORGE_DB": "{USER}"}}}, "reserved INFORGE_*"},
-		{"reserved mesh path name", nil, []types.GrantSpec{{Resource: "pki/daemon", Permission: "ro", Outputs: map[string]string{meshcert.EnvLeafCertPath: "{CERT}"}}}, "reserved by inforge for mesh certificate paths"},
+		{"reserved VIPENGELE_INFRA prefix", nil, []types.GrantSpec{{Resource: "database/main", Permission: "ro", Outputs: map[string]string{"VIPENGELE_INFRA_DB": "{USER}"}}}, "reserved VIPENGELE_INFRA_*"},
+		{"reserved mesh path name", nil, []types.GrantSpec{{Resource: "pki/daemon", Permission: "ro", Outputs: map[string]string{meshcert.EnvLeafCertPath: "{CERT}"}}}, "reserved by vipengele-infra for mesh certificate paths"},
 		{"collides with environment key", map[string]string{"DB_URL": "literal"}, []types.GrantSpec{{Resource: "database/main", Permission: "ro", Outputs: map[string]string{"DB_URL": "{USER}"}}}, "collides with a key in the service's environment.yaml"},
 		{"collides across grants", nil, []types.GrantSpec{
 			{Resource: "database/main", Permission: "ro", Outputs: map[string]string{"SHARED": "{USER}"}},

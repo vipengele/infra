@@ -3,7 +3,7 @@ package naming
 import (
 	"testing"
 
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/types"
 )
 
 func TestCanonicalComputeKeys(t *testing.T) {
@@ -153,9 +153,9 @@ func TestAppFQDN(t *testing.T) {
 func TestExpandVanity(t *testing.T) {
 	cases := []struct{ name, in, want string }{
 		{"bare token is env+region scoped", "foo", "foo.prd.use1.wardnet.network"},
-		{"base-domain placeholder", "key-broker.{BASE_DOMAIN}", "key-broker.wardnet.network"},
+		{"base-domain placeholder", "portal.{BASE_DOMAIN}", "portal.wardnet.network"},
 		{"apex via base-domain placeholder", "{BASE_DOMAIN}", "wardnet.network"},
-		{"literal full fqdn used as-is", "key-broker.inforge.wardnet.network", "key-broker.inforge.wardnet.network"},
+		{"literal full fqdn used as-is", "portal.edge.wardnet.network", "portal.edge.wardnet.network"},
 		{"env and slug placeholders", "x.{ENV}.{REGION_SLUG}.{BASE_DOMAIN}", "x.prd.use1.wardnet.network"},
 		// Degenerate: a lone placeholder contains "{", so it takes the template
 		// branch and is substituted verbatim — NOT env/region-scoped. Documented,
@@ -176,8 +176,8 @@ func TestExpandVanity(t *testing.T) {
 func TestZoneRelative(t *testing.T) {
 	cases := []struct{ name, fqdn, want string }{
 		{"normal", "bridge.svc.prd.use1.wardnet.network", "bridge.svc.prd.use1"},
-		{"multi-label vanity", "key-broker.inforge.wardnet.network", "key-broker.inforge"},
-		{"single label", "key-broker.wardnet.network", "key-broker"},
+		{"multi-label vanity", "portal.edge.wardnet.network", "portal.edge"},
+		{"single label", "portal.wardnet.network", "portal"},
 		{"apex", "wardnet.network", "@"},
 	}
 	for _, c := range cases {

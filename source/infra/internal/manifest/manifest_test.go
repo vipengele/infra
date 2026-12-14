@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // TestGeneratePlain asserts the manifest is plain YAML with base + contribution

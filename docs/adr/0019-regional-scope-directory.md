@@ -8,7 +8,7 @@ issue: "#96"
 
 The environment directory (`resources/<env>/`) previously held the resource type directories
 (`network/`, `compute/`, `database/`, `service/`) directly at its root, alongside config
-files (`regions.yaml`, `variables.yaml`, `inforge.yaml`). This made the scope of each
+files (`regions.yaml`, `variables.yaml`, `vipengele-infra.yaml`). This made the scope of each
 entry — environment-level config vs. regionally-instantiated resource — invisible from the
 directory listing. The `global/` slot already existed as a named scope; the regional set
 had no symmetric peer.
@@ -20,7 +20,7 @@ had no symmetric peer.
   resources/<env>/
     variables.yaml
     regions.yaml
-    inforge.yaml
+    vipengele-infra.yaml
     secrets.enc.yaml          # optional git-encrypted store
     regional/
       network/
@@ -31,7 +31,7 @@ had no symmetric peer.
       network/ compute/ database/ service/
   ```
 - **The root env directory contains only environment-scoped config files**
-  (`regions.yaml`, `variables.yaml`, `inforge.yaml`, `secrets.enc.yaml`). No resource type
+  (`regions.yaml`, `variables.yaml`, `vipengele-infra.yaml`, `secrets.enc.yaml`). No resource type
   directories appear at the env root.
 - **The `global/` slot is unchanged** — it already carries its own scope label. The new
   `regional/` directory makes the two scopes symmetric and immediately distinguishable.
@@ -50,5 +50,5 @@ is familiar but the scope distinction requires reading the directory listing car
 the global slice gains more resource types the asymmetry grows. Rejected.
 
 **Use a `resources/<env>/<region>/` layout (per-region directories).** This was the
-original approach that inforge was designed against: the single-set-per-env model exists
+original approach that vipengele-infra was designed against: the single-set-per-env model exists
 precisely to avoid this. Rejected.

@@ -1,5 +1,5 @@
 // Package output formats Pulumi engine events into structured human-readable
-// output for the inforge CLI. It is used in place of ProgressStreams so that
+// output for the vipengele-infra CLI. It is used in place of ProgressStreams so that
 // resource operations, failures, and an end-of-run summary are presented
 // clearly without the full Pulumi progress tree (and without the duplication
 // that results from pointing ProgressStreams and ErrorProgressStreams at the
@@ -327,7 +327,7 @@ func opVerb(op apitype.OpType) string {
 }
 
 // opLabel renders an OpType for the summary. preview selects future tense
-// ("to create") for `inforge preview`; an applied update reads past tense
+// ("to create") for `vipengele-infra preview`; an applied update reads past tense
 // ("created").
 func opLabel(op apitype.OpType, preview bool) string {
 	w, ok := opWords[op]

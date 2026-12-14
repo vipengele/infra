@@ -4,7 +4,7 @@ sidebar_position: 2
 
 # Cloudflare
 
-The Cloudflare provider is the **DNS authority** inforge creates all [derived DNS
+The Cloudflare provider is the **DNS authority** vipengele-infra creates all [derived DNS
 records](/resources/dns) on.
 
 ## Configuration
@@ -27,7 +27,7 @@ regions:
 ```
 
 - `dns.zone` (required to create records) — the Cloudflare Zone ID to add records to.
-- `tagRecords` (optional, default `true`) — whether inforge labels each DNS record with its resource
+- `tagRecords` (optional, default `true`) — whether vipengele-infra labels each DNS record with its resource
   tags. **DNS record tags are a Cloudflare Enterprise-only feature**; on Free/Pro/Business zones the
   API rejects them with error 9300 (`DNS record has N tags, exceeding the quota of 0`). Set
   `tagRecords: false` on a non-Enterprise zone.
@@ -40,4 +40,4 @@ regions:
 
 ## API token permissions
 
-The API token needs **Zone → DNS → Edit** permission for the zone(s) inforge manages.
+The API token needs **Zone → DNS → Edit** permission for the zone(s) vipengele-infra manages.

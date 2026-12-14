@@ -20,7 +20,7 @@ jobs:
           go-version-file: source/infra/go.mod
           cache: true
 
-      # Same reason as ci-test.yml: the source/infra/cmd/inforge Automation API tests skip
+      # Same reason as ci-test.yml: the source/infra/cmd/vipengele-infra Automation API tests skip
       # themselves without the `pulumi` binary, and a release must not ship on a suite
       # that quietly skipped them.
       - uses: pulumi/actions@8e5e406f4007fca908480587cb9893c07090f58d # v7.0.0

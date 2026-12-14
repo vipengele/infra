@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/wardnet/inforge/internal/meshpaths"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/meshpaths"
+	"go.vipengele.org/infra/internal/types"
 )
 
 func TestServicesByHost(t *testing.T) {

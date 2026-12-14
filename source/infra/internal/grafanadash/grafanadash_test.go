@@ -17,11 +17,11 @@ func parse(t *testing.T, s string) map[string]any {
 }
 
 func TestInfrastructureRenders(t *testing.T) {
-	out, err := Infrastructure("prd", "inforge-prd-infrastructure")
+	out, err := Infrastructure("prd", "vipengele-infra-prd-infrastructure")
 	require.NoError(t, err)
 	m := parse(t, out)
 
-	assert.Equal(t, "inforge-prd-infrastructure", m["uid"])
+	assert.Equal(t, "vipengele-infra-prd-infrastructure", m["uid"])
 	assert.Equal(t, "Infrastructure Monitoring", m["title"])
 	// Every query is scoped to this env, and the fleet/per-node signals are present.
 	assert.Contains(t, out, `deployment_environment_name=\"prd\"`)
@@ -33,11 +33,11 @@ func TestInfrastructureRenders(t *testing.T) {
 }
 
 func TestDatabaseRenders(t *testing.T) {
-	out, err := Database("stg", "inforge-stg-database")
+	out, err := Database("stg", "vipengele-infra-stg-database")
 	require.NoError(t, err)
 	m := parse(t, out)
 
-	assert.Equal(t, "inforge-stg-database", m["uid"])
+	assert.Equal(t, "vipengele-infra-stg-database", m["uid"])
 	assert.Equal(t, "Database Monitoring", m["title"])
 	assert.Contains(t, out, `deployment_environment_name=\"stg\"`)
 	for _, want := range []string{"Fleet Overview", "Per Cluster", "Per Database", "postgresql_backends", "postgresql_commits_total", `"label":"Cluster"`} {

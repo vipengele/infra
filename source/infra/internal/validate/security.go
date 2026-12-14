@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // checkSecurity validates the env-level edge security tier authoring (ADR-0043): the

@@ -21,7 +21,7 @@ regional/network/ingress/
 ```yaml
 name: ingress            # required — used as a foreign key by compute resources
 container: ingress       # required — logical grouping label
-provider: hetzner        # optional — inherits from inforge.yaml providers.compute if omitted
+provider: hetzner        # optional — inherits from vipengele-infra.yaml providers.compute if omitted
 cidr: 10.0.0.0/16        # required — CIDR block for the network
 
 subnets:                 # optional — list of subnets within the network
@@ -35,13 +35,13 @@ subnets:                 # optional — list of subnets within the network
 |-------|------|----------|-------------|
 | `name` | string | Yes | Resource name. Used as the foreign key in compute specs. |
 | `container` | string | Yes | Grouping label. Used in URNs and tags. Networks sharing a container are realized as **one** cloud network — see below. |
-| `provider` | string | No | Must be `hetzner`. Inherits from `inforge.yaml` `providers.compute` if omitted. |
+| `provider` | string | No | Must be `hetzner`. Inherits from `vipengele-infra.yaml` `providers.compute` if omitted. |
 | `cidr` | string | Yes | CIDR block for the network. |
 | `subnets` | array | No | List of subnets. Each entry requires `name` and `cidr`. Subnet names must be unique across the scope — see below. |
 
 ## Collision rules
 
-`inforge validate` rejects two authoring mistakes that would otherwise collide at deploy time:
+`vipengele-infra validate` rejects two authoring mistakes that would otherwise collide at deploy time:
 
 - **Subnet names are unique across a scope's networks.** A subnet's cloud resource name is
   `wardnet-<env>-<slug>-subnet-<subnet name>` — it does **not** include the owning network — so two

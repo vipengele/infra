@@ -5,7 +5,7 @@ sidebar_position: 2
 # Runbook: add a region to the mesh
 
 A new region joins the mesh by **minting that region's intermediate** from the cold root and then
-redeploying. Until the intermediate exists, `inforge validate` fails for every regional service (a
+redeploying. Until the intermediate exists, `vipengele-infra validate` fails for every regional service (a
 regional service deploys to all regions, so each needs an intermediate).
 
 **Posture:** offline (the mint signs with the cold root); the redeploy is the normal CI flow.
@@ -17,8 +17,8 @@ regional service deploys to all regions, so each needs an intermediate).
 2. **Mint the region's intermediate (offline).** On a workstation that holds the offline root identity:
 
    ```bash
-   export INFORGE_PKI_ROOT_KEY="AGE-SECRET-KEY-…"   # the offline root identity
-   inforge pki intermediate <env> <mesh-name> <region>     # e.g. … prd wardnet-mesh eu-central-1
+   export VIPENGELE_INFRA_PKI_ROOT_KEY="AGE-SECRET-KEY-…"   # the offline root identity
+   vipengele-infra pki intermediate <env> <mesh-name> <region>     # e.g. … prd wardnet-mesh eu-central-1
    ```
 
    This signs a fresh intermediate for the new scope with the cold root and re-encrypts its key to the
@@ -26,16 +26,16 @@ regional service deploys to all regions, so each needs an intermediate).
 
 3. **Commit** the updated `resources/<env>/pki.enc.yaml`.
 
-4. **Validate.** `inforge validate <env>` now passes — every regional service has an intermediate for
+4. **Validate.** `vipengele-infra validate <env>` now passes — every regional service has an intermediate for
    the new region (credential-free check).
 
-5. **Deploy.** `inforge deploy <env>` provisions the region's infrastructure. Leaves for the new
-   region are minted and SSH-pushed to each host at deploy (the mesh baseline) / `inforge releases
-   deploy` time, and `inforge-agent` decrypts them locally on boot.
+5. **Deploy.** `vipengele-infra deploy <env>` provisions the region's infrastructure. Leaves for the new
+   region are minted and SSH-pushed to each host at deploy (the mesh baseline) / `vipengele-infra releases
+   deploy` time, and `vipengele-infra-agent` decrypts them locally on boot.
 
 ## Verify
 
-- `inforge pki ls <env>` lists the new region under the mesh's `intermediates:`.
+- `vipengele-infra pki ls <env>` lists the new region under the mesh's `intermediates:`.
 - Services in the new region start and present a leaf whose SPIFFE SAN carries the new region scope.
 
 ## Notes

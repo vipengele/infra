@@ -42,7 +42,7 @@ dropped at the first proxy that sees them.**
   gateway-listed service.
 - **Closed by default.** A mesh callee must declare ≥1 path across both lists;
   a gateway-listed service must declare ≥1 public path; `health_probes_port`
-  requires ≥1 `health_probe_paths`. All hard `inforge validate` errors — an
+  requires ≥1 `health_probe_paths`. All hard `vipengele-infra validate` errors — an
   optional allowlist is documentation, not an allowlist.
 - **Overlap is the load-bearing invariant.** With a derived table nothing else
   prevents two services claiming one path: validation rejects pairwise-

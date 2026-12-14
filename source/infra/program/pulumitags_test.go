@@ -6,10 +6,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/wardnet/inforge/internal/app"
-	"github.com/wardnet/inforge/internal/dbbackup"
-	"github.com/wardnet/inforge/internal/meshplan"
-	"github.com/wardnet/inforge/internal/service"
+	"go.vipengele.org/infra/internal/app"
+	"go.vipengele.org/infra/internal/dbbackup"
+	"go.vipengele.org/infra/internal/meshplan"
+	"go.vipengele.org/infra/internal/service"
 )
 
 // TestDeployDescriptorsCarryPulumiTags guards a class of bug that once shipped
@@ -22,12 +22,12 @@ import (
 // an Export call in program.Run must therefore carry a non-empty `pulumi` tag.
 //
 // The tag's NAME matters too, and is asserted here as a second invariant: the
-// read side (cmd/inforge's decodeTargets) unmarshals the exported JSON via
+// read side (cmd/vipengele-infra's decodeTargets) unmarshals the exported JSON via
 // encoding/json, which matches on the `json:` tag — so if `pulumi:"hostDns"`
 // (idiomatic Pulumi camelCase) diverges from `json:"host_dns"`, the export
 // itself succeeds but every read decodes that field back to its zero value.
 // This exact mismatch shipped once (HostDNS et al. exported under "hostDns"
-// but decoded looking for "host_dns"), and broke `inforge releases deploy`
+// but decoded looking for "host_dns"), and broke `vipengele-infra releases deploy`
 // with an empty SSH hostname even after the empty-export bug was fixed.
 func TestDeployDescriptorsCarryPulumiTags(t *testing.T) {
 	types := []any{

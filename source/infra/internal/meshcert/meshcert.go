@@ -1,10 +1,10 @@
 // Package meshcert orchestrates mesh leaf minting at deploy/renew time: it
 // decrypts a PKI's per-scope intermediate key, mints a short-TTL leaf from it,
 // and computes the per-scope trust set a service verifies peers against. It is
-// the deploy-side counterpart to the offline `inforge pki intermediate` flow —
+// the deploy-side counterpart to the offline `vipengele-infra pki intermediate` flow —
 // and the decrypt-side of the ADR-0024 custody rule: intermediate keys are
 // encrypted to the CI recipient (pki.Store.IntermediateKeyRecipient), so they
-// are unsealed here with the CI identity (INFORGE_SECRETS_KEY), never the cold
+// are unsealed here with the CI identity (VIPENGELE_INFRA_SECRETS_KEY), never the cold
 // offline root identity. It is the only place that pairs internal/pki with
 // internal/secretstore so internal/pki stays free of age/secret concerns.
 package meshcert
@@ -15,12 +15,12 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/wardnet/inforge/internal/meshpaths"
-	"github.com/wardnet/inforge/internal/pki"
-	"github.com/wardnet/inforge/internal/secretstore"
+	"go.vipengele.org/infra/internal/meshpaths"
+	"go.vipengele.org/infra/internal/pki"
+	"go.vipengele.org/infra/internal/secretstore"
 )
 
-// Mesh cert delivery contract — shared by `inforge pki renew` (which writes the
+// Mesh cert delivery contract — shared by `vipengele-infra pki renew` (which writes the
 // values to the provider) and the on-host descriptor's `files:` map (which
 // references them so the agent projects them at boot, #109). The renew
 // command writes CertFiles' keys as secrets under "<service path>/<MtlsDir>";
@@ -38,7 +38,7 @@ const (
 )
 
 // CertFiles maps the provider secret name → PEM value for a service's minted
-// mesh material, written under the service's MtlsDir path by `inforge pki renew`.
+// mesh material, written under the service's MtlsDir path by `vipengele-infra pki renew`.
 func CertFiles(leafPEM, keyPEM, bundlePEM string) map[string]string {
 	return map[string]string{leafCertFile: leafPEM, leafKeyFile: keyPEM, bundleFile: bundlePEM}
 }
@@ -98,7 +98,7 @@ func IntermediateSigner(store *pki.Store, pkiName, scope, ciIdentity string) (*x
 	}
 	inter, ok := p.Intermediates[scope]
 	if !ok {
-		return nil, nil, fmt.Errorf("pki %q has no intermediate for scope %q — run `inforge pki intermediate <env> %s %s`", pkiName, scope, pkiName, scope)
+		return nil, nil, fmt.Errorf("pki %q has no intermediate for scope %q — run `vipengele-infra pki intermediate <env> %s %s`", pkiName, scope, pkiName, scope)
 	}
 	keyPlain, err := secretstore.Decrypt(inter.Key, ciIdentity)
 	if err != nil {

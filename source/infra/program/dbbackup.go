@@ -6,11 +6,11 @@ import (
 
 	"github.com/pulumi/pulumi-command/sdk/go/command/remote"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"github.com/wardnet/inforge/internal/dbbackup"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/postgres"
-	iremote "github.com/wardnet/inforge/internal/remote"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/dbbackup"
+	"go.vipengele.org/infra/internal/naming"
+	"go.vipengele.org/infra/internal/postgres"
+	iremote "go.vipengele.org/infra/internal/remote"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // provisionDatabaseBackups installs the per-database backup timer on each cluster
@@ -26,7 +26,7 @@ import (
 // same host, and a timer is installed only after its cluster is up. It makes NO
 // firewall change — backups are outbound HTTPS to R2 only.
 //
-// bucket/endpoint come from stack config (setBackups, derived from inforge.yaml
+// bucket/endpoint come from stack config (setBackups, derived from vipengele-infra.yaml
 // backups.bucket + CLOUDFLARE_ACCOUNT_ID). accessKey/secretKey are the backup-scoped
 // R2 credential, decrypted once from the reserved secret namespace and marked secret
 // by the caller; credsPresent reports whether both were actually found in the store.
@@ -91,10 +91,10 @@ func provisionDatabaseBackups(ctx *pulumi.Context, res types.Resources, computeO
 		return nil // every database opted out — nothing to deliver
 	}
 	if bucket == "" {
-		return fmt.Errorf("backups: %d database(s) default to backups enabled but inforge.yaml declares no backups.bucket — set backups.bucket (distinct from the state and artifacts buckets) or set backup.enabled: false on those databases", total)
+		return fmt.Errorf("backups: %d database(s) default to backups enabled but vipengele-infra.yaml declares no backups.bucket — set backups.bucket (distinct from the state and artifacts buckets) or set backup.enabled: false on those databases", total)
 	}
 	if !credsPresent && !ctx.DryRun() {
-		return fmt.Errorf("backups: %d database(s) have backups enabled and backups.bucket is set, but secrets.enc.yaml is missing the %s/%s and %s/%s R2 credential — run `inforge secret set <env> %s %s --reserved` and `inforge secret set <env> %s %s --reserved`, then commit the store", total, dbbackup.AuthSecretNamespace, dbbackup.AccessKeyIDKey, dbbackup.AuthSecretNamespace, dbbackup.SecretAccessKeyKey, dbbackup.AuthSecretNamespace, dbbackup.AccessKeyIDKey, dbbackup.AuthSecretNamespace, dbbackup.SecretAccessKeyKey)
+		return fmt.Errorf("backups: %d database(s) have backups enabled and backups.bucket is set, but secrets.enc.yaml is missing the %s/%s and %s/%s R2 credential — run `vipengele-infra secret set <env> %s %s --reserved` and `vipengele-infra secret set <env> %s %s --reserved`, then commit the store", total, dbbackup.AuthSecretNamespace, dbbackup.AccessKeyIDKey, dbbackup.AuthSecretNamespace, dbbackup.SecretAccessKeyKey, dbbackup.AuthSecretNamespace, dbbackup.AccessKeyIDKey, dbbackup.AuthSecretNamespace, dbbackup.SecretAccessKeyKey)
 	}
 
 	// The R2 credential is the same for every host; build the write script once inside
@@ -111,10 +111,10 @@ func provisionDatabaseBackups(ctx *pulumi.Context, res types.Resources, computeO
 		deployUser := deployUserByCompute[hostKey]
 		if !ctx.DryRun() {
 			if deployUser == "" {
-				return fmt.Errorf("backups: host %q has no deploy_user; inforge needs one to SSH and install the backup timers", hostKey)
+				return fmt.Errorf("backups: host %q has no deploy_user; vipengele-infra needs one to SSH and install the backup timers", hostKey)
 			}
 			if deployPrivateKey == "" {
-				return fmt.Errorf("backups: no deploy private key configured (set the deploy_private_key stack config or INFORGE_DEPLOY_PRIVATE_KEY)")
+				return fmt.Errorf("backups: no deploy private key configured (set the deploy_private_key stack config or VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY)")
 			}
 		}
 		conn := iremote.Connection(host.PublicIP, deployUser, deployPrivateKey)

@@ -25,11 +25,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/wardnet/inforge/internal/postgres"
-	"github.com/wardnet/inforge/internal/regions"
-	"github.com/wardnet/inforge/internal/sizes"
-	"github.com/wardnet/inforge/internal/types"
-	"github.com/wardnet/inforge/internal/yamldoc"
+	"go.vipengele.org/infra/internal/postgres"
+	"go.vipengele.org/infra/internal/regions"
+	"go.vipengele.org/infra/internal/sizes"
+	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/internal/yamldoc"
 )
 
 // envDir returns the directory holding one environment's definitions.
@@ -379,7 +379,7 @@ func NormalizeCompute(c *types.ComputeSpec, computeDir string) {
 // NormalizeDatabaseCluster trims the cluster's free-text and FK fields and defaults
 // the engine version to postgres.DefaultVersion when omitted (ADR-0036). There is no
 // default provider to apply here — ResolveProvider supplies "self-hosted" when the
-// spec and inforge.yaml name none.
+// spec and vipengele-infra.yaml name none.
 func NormalizeDatabaseCluster(d *types.DatabaseClusterSpec) {
 	d.Name = strings.TrimSpace(d.Name)
 	d.Container = strings.TrimSpace(d.Container)

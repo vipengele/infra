@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // usage is the fixed top-level namespace segment.
@@ -78,7 +78,7 @@ func CanonicalComputeKeys(computes []types.ComputeSpec) map[string]string {
 
 // DeployUsersByHost maps each expanded compute specKey to its deploy_user (empty
 // when the compute declares none — the key is simply absent, so a lookup yields
-// ""). inforge SSHes as this user to realize host-level resources; the realization
+// ""). vipengele-infra SSHes as this user to realize host-level resources; the realization
 // path (program) and the deploy descriptors (internal/service, internal/app) share
 // this one derivation so they can never disagree on a host's SSH account.
 func DeployUsersByHost(computes []types.ComputeSpec) map[string]string {
@@ -261,12 +261,12 @@ func ZoneRelative(fqdn, baseDomain string) string {
 }
 
 // TelemetryServiceName is the OTLP `service.name` a deployed service registers, which
-// Grafana Cloud promotes to the `service_name` series label — the label inforge's built-in
+// Grafana Cloud promotes to the `service_name` series label — the label vipengele-infra's built-in
 // service alerts and the Service dashboard both group by.
 //
 // It is the usage prefix plus the manifest name (`ddns` -> `wardnet-ddns`), matching every
-// other name inforge derives. This is a CONTRACT with the deployed service: the process must
-// register exactly this as its `service.name`, or the alerts inforge generates for it will
+// other name vipengele-infra derives. This is a CONTRACT with the deployed service: the process must
+// register exactly this as its `service.name`, or the alerts vipengele-infra generates for it will
 // match no series and silently never fire.
 func TelemetryServiceName(service string) string {
 	return usage + "-" + service

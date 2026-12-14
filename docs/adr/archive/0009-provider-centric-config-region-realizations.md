@@ -14,7 +14,7 @@ issue: "#58"
 > provider boundary" decisions below still hold — only the *file* that owns the per-provider block
 > changed (from `variables.yaml` to each region's entry in `regions.yaml`).
 
-inforge has cloud-agnostic abstractions — regions, sizes, images — that each provider must translate
+vipengele-infra has cloud-agnostic abstractions — regions, sizes, images — that each provider must translate
 into concrete values (for Hetzner: a datacenter `location` + `network_zone`, a server type per size,
 an image id per canonical image) alongside its credentials. These translations had drifted across
 three places under an overloaded `providers.<name>` key: region topology lived in the region table
@@ -38,7 +38,7 @@ via the required `provider:` field.
   code had drifted. Rejected: it scatters one provider's config across every table, leaks cloud
   specifics into the cloud-agnostic vocabulary, and means adding a provider touches every table.
 - **By provider** (chosen) — one block per provider owns credentials and all translations. Gives a
-  single home per provider, keeps the vocabulary tables describing inforge's own language, and makes
+  single home per provider, keeps the vocabulary tables describing vipengele-infra's own language, and makes
   adding a provider a single-block edit.
 
 ## Consequences
@@ -48,7 +48,7 @@ via the required `provider:` field.
   not cosmetic: Hetzner server-type availability genuinely varies by location (e.g. `cax*` ARM types
   are not offered in `ash`), so `serverTypes` *must* be expressible per region. `images` follows the
   same rule for one consistent "a realization is the complete truth" model; repetition across regions
-  is handled with YAML anchors, not an inforge inheritance rule.
+  is handled with YAML anchors, not an vipengele-infra inheritance rule.
 - **Amends ADR-0003.** The size table no longer carries `cpus`/`memory` — no provider consumed them
   (Hetzner selects purely on server type). A size is now just a validated name; each provider maps the
   name to a concrete SKU via its realization's `serverTypes`.

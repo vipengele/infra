@@ -7,14 +7,14 @@
 // (.agents/rules/mesh-host-grouping-is-single-sourced.md).
 //
 // The package is deliberately program-free: it must stay importable from the
-// renewal path (cmd/inforge pki renew), which never runs the Pulumi program.
+// renewal path (cmd/vipengele-infra pki renew), which never runs the Pulumi program.
 package meshplan
 
 import (
 	"sort"
 
-	"github.com/wardnet/inforge/internal/meshpaths"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/meshpaths"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // ServicesByHost groups a resource set's mesh-member services (pki: non-empty)

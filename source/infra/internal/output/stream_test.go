@@ -262,8 +262,8 @@ func TestCountsFromOutputsWithoutSummary(t *testing.T) {
 	handleAll(p,
 		outputs(apitype.OpCreate, "hcloud:index/network:Network", "net"),
 		outputs(apitype.OpCreate, "hcloud:index/server:Server", "vm"),
-		outputs(apitype.OpSame, "hcloud:index/server:Server", "unchanged"),       // excluded
-		outputs(apitype.OpCreate, "pulumi:providers:hcloud", "provider"),         // excluded (system)
+		outputs(apitype.OpSame, "hcloud:index/server:Server", "unchanged"), // excluded
+		outputs(apitype.OpCreate, "pulumi:providers:hcloud", "provider"),   // excluded (system)
 	)
 	// No SummaryEvent — simulating an aborted run.
 

@@ -1,6 +1,6 @@
 // Package manifest assembles a compute instance's manifest from a base plus any
 // contributor fields and renders it as plain YAML. Secrets are NOT baked into
-// the manifest: they are fetched at runtime by inforge-agent (see
+// the manifest: they are fetched at runtime by vipengele-infra-agent (see
 // internal/agent) using a per-service machine identity, so the manifest
 // carries only non-secret configuration. The former SOPS/age value-baking and
 // first-boot key-broker bootstrap (ADR 0005/0006) have been retired.
@@ -9,7 +9,7 @@ package manifest
 import (
 	"fmt"
 
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/types"
 	"gopkg.in/yaml.v3"
 )
 

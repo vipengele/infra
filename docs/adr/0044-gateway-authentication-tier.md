@@ -79,9 +79,9 @@ mesh (mTLS-proven `X-Service-Identity=gateway`), never from an arbitrary caller.
   which handles the crypto that is dangerous to hand-roll: `alg:none`, algorithm
   confusion, signature verification), check `iss`/`aud`/`exp`/`nbf` with clock skew, cache
   JWKS with rotation, emit the verified-identity headers, return `200`/`401`. This fits the
-  project's build-and-own posture (inforge, the mesh, the PKI, and the agent are all
+  project's build-and-own posture (vipengele-infra, the mesh, the PKI, and the agent are all
   in-house), reuses existing Rust (wardnet-cloud) and can share the daemon PKI trust model,
-  and deploys as just another co-located mesh member inforge already knows how to run. Auth
+  and deploys as just another co-located mesh member vipengele-infra already knows how to run. Auth
   here is simpler than the mTLS mesh + PKI already operated. Ory Oathkeeper is the
   considered off-the-shelf fallback (see below).
 

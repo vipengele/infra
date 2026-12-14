@@ -8,9 +8,9 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/tags"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/naming"
+	"go.vipengele.org/infra/internal/tags"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // storageMocks captures the volume + attachment inputs so the tests can assert the
@@ -84,7 +84,7 @@ func TestCreateVolumeFloorsAndAttaches(t *testing.T) {
 	require.Len(t, mocks.attachments, 1)
 	assert.EqualValues(t, 55, mocks.attachments[0]["volumeId"].NumberValue())
 	assert.EqualValues(t, 77, mocks.attachments[0]["serverId"].NumberValue())
-	assert.False(t, mocks.attachments[0]["automount"].BoolValue(), "inforge owns mkfs/mount, not Hetzner automount")
+	assert.False(t, mocks.attachments[0]["automount"].BoolValue(), "vipengele-infra owns mkfs/mount, not Hetzner automount")
 }
 
 func TestCreateVolumeHonoursLargerSize(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 )
 
 // EgressCaller is a co-located service's outbound endpoint: the service dials
-// 127.0.0.1:<EgressPort> (its INFORGE_MESH_URL) and names the target in the
+// 127.0.0.1:<EgressPort> (its VIPENGELE_INFRA_MESH_URL) and names the target in the
 // X-Mesh-Target header. The mesh presents this caller's leaf on the onward mTLS hop,
 // so the port doubles as the caller's identity (v1 mechanism, ADR-0032).
 type EgressCaller struct {

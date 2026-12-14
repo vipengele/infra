@@ -16,7 +16,7 @@ func writeFile(t *testing.T, dir, name, content string) {
 
 func TestLoadConfig(t *testing.T) {
 	dir := t.TempDir()
-	writeFile(t, dir, "inforge.yaml", `
+	writeFile(t, dir, "vipengele-infra.yaml", `
 platform: wardnet/infra
 services:
   - api-server
@@ -30,7 +30,7 @@ services:
 
 func TestLoadConfigMissingPlatform(t *testing.T) {
 	dir := t.TempDir()
-	writeFile(t, dir, "inforge.yaml", "services:\n  - api\n")
+	writeFile(t, dir, "vipengele-infra.yaml", "services:\n  - api\n")
 	_, err := LoadConfig(dir)
 	assert.ErrorContains(t, err, "platform is required")
 }
@@ -103,16 +103,16 @@ func TestResolveUnknownEnv(t *testing.T) {
 
 func TestLoadConfigMalformed(t *testing.T) {
 	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "inforge.yaml"), []byte("platform: [unclosed\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "vipengele-infra.yaml"), []byte("platform: [unclosed\n"), 0o644))
 
 	_, err := LoadConfig(dir)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "inforge.yaml")
+	assert.Contains(t, err.Error(), "vipengele-infra.yaml")
 }
 
 func TestLoadConfigTypeMismatch(t *testing.T) {
 	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "inforge.yaml"), []byte("platform:\n  - not a string\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "vipengele-infra.yaml"), []byte("platform:\n  - not a string\n"), 0o644))
 
 	_, err := LoadConfig(dir)
 	require.Error(t, err)

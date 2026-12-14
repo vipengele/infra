@@ -4,9 +4,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/wardnet/inforge/internal/secretstore"
-	"github.com/wardnet/inforge/internal/types"
-	"github.com/wardnet/inforge/internal/validate"
+	"go.vipengele.org/infra/internal/secretstore"
+	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/internal/validate"
 )
 
 // encryptedPlaceholder substitutes for encrypted values during a keyless
@@ -17,7 +17,7 @@ const encryptedPlaceholder = "(encrypted)"
 // decryptEncryptedSecrets collects every (service, KEY) pair declared with a
 // `vault:<KEY>` source across the regional and global service specs, loads the
 // environment's committed store (resources/<env>/secrets.enc.yaml), and
-// decrypts each value with the INFORGE_SECRETS_KEY master identity. The result
+// decrypts each value with the VIPENGELE_INFRA_SECRETS_KEY master identity. The result
 // feeds types.AllOutputs.Encrypted, the map resolveRef serves vault: sources
 // from — decryption happens once per deploy, here, provider-neutrally;
 // providers only ever see plaintext.
@@ -55,7 +55,7 @@ func decryptEncryptedSecrets(res, globalRes types.Resources, dir, env string, dr
 	store, err := secretstore.Load(storePath)
 	if err != nil {
 		if errors.Is(err, secretstore.ErrNotFound) {
-			return nil, fmt.Errorf("environment %q declares `vault:` secrets but %s does not exist — run `inforge validate %s` for details", env, storePath, env)
+			return nil, fmt.Errorf("environment %q declares `vault:` secrets but %s does not exist — run `vipengele-infra validate %s` for details", env, storePath, env)
 		}
 		return nil, err
 	}
@@ -71,7 +71,7 @@ func decryptEncryptedSecrets(res, globalRes types.Resources, dir, env string, dr
 		for key := range keys {
 			ciphertext, ok := store.Get(service, key)
 			if !ok {
-				return nil, fmt.Errorf("no ciphertext for service %q key %q in %s — run `inforge secret set %s %s %s` and commit the store", service, key, storePath, env, service, key)
+				return nil, fmt.Errorf("no ciphertext for service %q key %q in %s — run `vipengele-infra secret set %s %s %s` and commit the store", service, key, storePath, env, service, key)
 			}
 			val, err := decodeValue(ciphertext, identity)
 			if err != nil {
@@ -83,7 +83,7 @@ func decryptEncryptedSecrets(res, globalRes types.Resources, dir, env string, dr
 	return out, nil
 }
 
-// masterIdentity resolves the deploy-side master identity (INFORGE_SECRETS_KEY).
+// masterIdentity resolves the deploy-side master identity (VIPENGELE_INFRA_SECRETS_KEY).
 // On a keyless dry run it returns "" — the signal decodeValue turns into the
 // placeholder, so previews stay runnable without credentials; on a keyless real
 // up it returns the error. Shared by every decrypt path so the keyless/preview

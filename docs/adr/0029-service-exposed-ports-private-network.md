@@ -4,7 +4,7 @@ date: 2026-06-25
 issue: "#141"
 ---
 
-# A service can declare ports inforge opens on the host's private network only
+# A service can declare ports vipengele-infra opens on the host's private network only
 
 Until now a service could open a port only three ways, and every one of them is **public**:
 
@@ -22,7 +22,7 @@ existing option, `firewall.inbound`, opens it to `0.0.0.0/0` — wrong. A workar
 `forward` route) drags in nginx, an ingress, and a public listen port for a connection that is purely
 node-to-node.
 
-We decided to add a service-level **`exposed_ports`** field: ports inforge opens on the host's
+We decided to add a service-level **`exposed_ports`** field: ports vipengele-infra opens on the host's
 **private network only**, never the public internet, with **no ingress** and **no nginx** involved.
 
 ## The field

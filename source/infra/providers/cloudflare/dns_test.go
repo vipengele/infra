@@ -8,7 +8,7 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/internal/types"
 )
 
 // recordMocks captures the tag count passed to each created DNS record so the
@@ -51,7 +51,7 @@ func createRecord(t *testing.T, tagRecords bool) *recordMocks {
 		}
 		out := types.ComputeOutputs{PublicIP: pulumi.String("1.2.3.4").ToStringOutput()}
 		return c.CreateRecord(ctx, rec, out)
-	}, pulumi.WithMocks("inforge", "test", mocks))
+	}, pulumi.WithMocks("vipengele-infra", "test", mocks))
 	require.NoError(t, err)
 	return mocks
 }

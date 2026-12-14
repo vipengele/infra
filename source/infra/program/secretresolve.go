@@ -6,9 +6,9 @@ import (
 	"os"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"github.com/wardnet/inforge/internal/secretstore"
-	"github.com/wardnet/inforge/internal/types"
-	"github.com/wardnet/inforge/internal/yamldoc"
+	"go.vipengele.org/infra/internal/secretstore"
+	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/internal/yamldoc"
 )
 
 // A service's environment.yaml speaks the same DSL as every other file —
@@ -116,7 +116,7 @@ func (r refSource) Resolve(_ context.Context, raw string) (pulumi.StringOutput, 
 	case "database":
 		// A database exposes no referenceable outputs (ADR-0025): the credential-bearing
 		// connectionUrl was removed so the admin credential is never handed to consumers.
-		// DB credentials flow only through a grant. inforge validate rejects this
+		// DB credentials flow only through a grant. vipengele-infra validate rejects this
 		// earlier; this guards the deploy path.
 		return pulumi.StringOutput{}, fmt.Errorf(
 			"a database exposes no referenceable outputs; use a grants: entry for DB credentials (ADR-0025)")
