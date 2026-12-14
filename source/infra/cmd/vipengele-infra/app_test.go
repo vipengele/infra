@@ -185,4 +185,18 @@ func TestValidateReadsTheProjectConfigWhenPresent(t *testing.T) {
 	withBroken := runCommand(t, "validate", dir, []string{"prd"}, map[string]any{"config": broken})
 	require.Error(t, withBroken)
 	assert.NotEqual(t, withoutConfig.Error(), withBroken.Error(), "the config file must be read when it exists")
+	assert.NotContains(t, withBroken.Error(), "stat ", "a config that exists is parsed, not reported as a stat failure")
+	assert.NotContains(t, withoutConfig.Error(), "stat ", "a missing config is no error of its own")
+	assert.NotContains(t, withoutConfig.Error(), "vipengele-infra.yaml not found", "a missing config is optional")
+}
+
+// TestReleasesPushRequiresArch pins the second required flag of releases push.
+func TestReleasesPushRequiresArch(t *testing.T) {
+	err := runCommand(t, "releases push", t.TempDir(), []string{"prd"}, map[string]any{"service": "svc"})
+	require.ErrorContains(t, err, "--arch is required")
+
+	err = runCommand(t, "releases push", t.TempDir(), []string{"prd"}, map[string]any{"service": "svc", "arch": "amd64"})
+	if err != nil {
+		assert.NotContains(t, err.Error(), "--arch is required")
+	}
 }
