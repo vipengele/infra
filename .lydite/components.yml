@@ -9,6 +9,9 @@ components:
     runner: go-test
     args: ["./..."]
 
-# website/ is a Docusaurus docs site, not application code.
+# website/ is a Docusaurus docs site, not application code. Patterns are anchored, so a
+# subtree is spelled "dir/**". scripts/install.sh is a shell installer that no component
+# builds or tests; it is replaced by a generated one when the CLI adopts go.vipengele.org/update.
 excludes:
-  - website
+  - website/**
+  - scripts/install.sh
