@@ -19,6 +19,10 @@ curl -fsSL https://github.com/vipengele/infra/releases/latest/download/install.s
 vipengele-infra plugins install
 ```
 
+Every release's `checksums.txt` is signed with minisign. `install.sh` verifies the signature against the
+release key it embeds when `minisign` is on `PATH`; without it, the script refuses to install unless you set
+`VIPENGELE_INFRA_ALLOW_UNSIGNED=1` or answer its prompt, so install `minisign` first.
+
 Set `VIPENGELE_INFRA_VERSION` / `VIPENGELE_INFRA_INSTALL_DIR` to pin a version or change the destination. Once
 installed, `vipengele-infra update` upgrades the CLI in place. While a newer release exists, vipengele-infra
 prints a one-line notice after each command (the version check itself runs at most once a day,
