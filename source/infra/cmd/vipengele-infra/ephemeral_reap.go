@@ -8,27 +8,24 @@ import (
 	"time"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/auto"
-	"github.com/spf13/cobra"
+	"go.vipengele.org/cli/spec"
 )
 
-func newEphemeralReapCmd(configPath *string) *cobra.Command {
-	var dryRun bool
-	cmd := &cobra.Command{
-		Use:   "reap",
-		Short: "Destroy every expired ephemeral environment (cron-friendly)",
-		Long: "Enumerate all stacks on the state backend, classify each from its persisted\n" +
+func newEphemeralReapCmd(g globalFlags) *spec.Command {
+	dryRun := spec.BoolFlag("dry-run", "list expired ephemeral envs without destroying them")
+	return &spec.Command{
+		Name:    "reap",
+		Summary: "Destroy every expired ephemeral environment (cron-friendly)",
+		Description: "Enumerate all stacks on the state backend, classify each from its persisted\n" +
 			"stack config, and tear down those that are BOTH ephemeral and past their\n" +
 			"expires_at deadline — the three-signal guarantee that no permanent stack can\n" +
 			"ever be reaped. Destroys by default; --dry-run only lists. Requires r2/s3.",
-		Args:          cobra.NoArgs,
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			return runEphemeralReap(cmd.Context(), *configPath, dryRun)
+		Args:  spec.NoArgs(),
+		Flags: []spec.Flag{dryRun},
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			return runEphemeralReap(ctx, g.config.Get(inv), dryRun.Get(inv))
 		},
 	}
-	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "list expired ephemeral envs without destroying them")
-	return cmd
 }
 
 // reapCandidate is one stack the reaper classified as an expired ephemeral env.

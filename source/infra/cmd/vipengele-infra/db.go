@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/spf13/cobra"
+	"go.vipengele.org/cli/spec"
 	"go.vipengele.org/infra/v6/internal/backupstore"
 	"go.vipengele.org/infra/v6/internal/dbbackup"
 	"go.vipengele.org/infra/v6/internal/remote"
@@ -23,17 +23,17 @@ import (
 // backup oneshot, `restore` runs an on-host pg_restore; neither ships material or
 // runs Pulumi. `list-backups` reads R2 directly with the operator's own creds.
 
-func newDBCmd(configPath *string) *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "db",
-		Short: "Operate on self-hosted Postgres backups (trigger, list, restore)",
+func newDBCmd(g globalFlags) *spec.Command {
+	return &spec.Command{
+		Name:    "db",
+		Summary: "Operate on self-hosted Postgres backups (trigger, list, restore)",
+		Flags:   g.shared(),
+		Commands: []*spec.Command{
+			newDBBackupCmd(g),
+			newDBListBackupsCmd(g),
+			newDBRestoreCmd(g),
+		},
 	}
-	cmd.AddCommand(
-		newDBBackupCmd(configPath),
-		newDBListBackupsCmd(configPath),
-		newDBRestoreCmd(configPath),
-	)
-	return cmd
 }
 
 // resolveDBTargets reads every logical-database target from the dbDeployDescriptor
@@ -111,31 +111,29 @@ func newBackupStore(ctx context.Context, projCfg projectConfig) (*backupstore.St
 
 // --- vipengele-infra db backup --------------------------------------------------------
 
-func newDBBackupCmd(configPath *string) *cobra.Command {
-	var cluster, region, stackConfig, sshKeyPath string
-	cmd := &cobra.Command{
-		Use:   "backup <env> [<database>]",
-		Short: "Trigger an on-host backup now for one or all databases",
-		Long: "SSH-trigger the on-host backup oneshot (a `pg_dump -Fc | gzip` upload to R2)\n" +
+func newDBBackupCmd(g globalFlags) *spec.Command {
+	cluster := spec.StringFlag("cluster", "restrict to one database-cluster (default: all clusters)")
+	region := spec.StringFlag("region", "restrict to one region slug (default: all regions)")
+	stackConfig := spec.StringFlag("stack-config", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
+	sshKeyPath := spec.StringFlag("ssh-key", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
+	return &spec.Command{
+		Name:    "backup",
+		Summary: "Trigger an on-host backup now for one or all databases",
+		Description: "backup <env> [<database>]\n\n" +
+			"SSH-trigger the on-host backup oneshot (a `pg_dump -Fc | gzip` upload to R2)\n" +
 			"for the named database, or every backup-enabled database when omitted. Fans out\n" +
 			"across all regions by default; --region narrows to one, --cluster to one cluster.\n" +
 			"Databases with backup.enabled:false have no backup unit and are skipped.",
-		Args:          cobra.RangeArgs(1, 2),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
+		Args:  spec.RangeArgs(1, 2),
+		Flags: []spec.Flag{cluster, region, stackConfig, sshKeyPath},
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
 			database := ""
-			if len(args) == 2 {
-				database = args[1]
+			if len(inv.Args) == 2 {
+				database = inv.Args[1]
 			}
-			return runDBBackup(cmd.Context(), *configPath, args[0], database, cluster, region, stackConfig, sshKeyPath)
+			return runDBBackup(ctx, g.config.Get(inv), inv.Args[0], database, cluster.Get(inv), region.Get(inv), stackConfig.Get(inv), sshKeyPath.Get(inv))
 		},
 	}
-	cmd.Flags().StringVar(&cluster, "cluster", "", "restrict to one database-cluster (default: all clusters)")
-	cmd.Flags().StringVar(&region, "region", "", "restrict to one region slug (default: all regions)")
-	cmd.Flags().StringVar(&stackConfig, "stack-config", "", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
-	cmd.Flags().StringVar(&sshKeyPath, "ssh-key", "", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
-	return cmd
 }
 
 func runDBBackup(ctx context.Context, configPath, env, database, cluster, region, stackConfigPath, sshKeyPath string) error {
@@ -191,29 +189,27 @@ func runDBBackup(ctx context.Context, configPath, env, database, cluster, region
 
 // --- vipengele-infra db list-backups --------------------------------------------------
 
-func newDBListBackupsCmd(configPath *string) *cobra.Command {
-	var cluster, region, stackConfig string
-	cmd := &cobra.Command{
-		Use:   "list-backups <env> [<database>]",
-		Short: "List R2 backups for one or all databases",
-		Long: "List the backup archives in R2 for the named database (or every database when\n" +
+func newDBListBackupsCmd(g globalFlags) *spec.Command {
+	cluster := spec.StringFlag("cluster", "restrict to one database-cluster (default: all clusters)")
+	region := spec.StringFlag("region", "restrict to one region slug (default: all regions)")
+	stackConfig := spec.StringFlag("stack-config", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
+	return &spec.Command{
+		Name:    "list-backups",
+		Summary: "List R2 backups for one or all databases",
+		Description: "list-backups <env> [<database>]\n\n" +
+			"List the backup archives in R2 for the named database (or every database when\n" +
 			"omitted), grouped by region and database. --region / --cluster narrow the set.\n" +
 			"Reads R2 with the operator's own AWS_* credentials.",
-		Args:          cobra.RangeArgs(1, 2),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
+		Args:  spec.RangeArgs(1, 2),
+		Flags: []spec.Flag{cluster, region, stackConfig},
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
 			database := ""
-			if len(args) == 2 {
-				database = args[1]
+			if len(inv.Args) == 2 {
+				database = inv.Args[1]
 			}
-			return runDBListBackups(cmd.Context(), *configPath, args[0], database, cluster, region, stackConfig)
+			return runDBListBackups(ctx, g.config.Get(inv), inv.Args[0], database, cluster.Get(inv), region.Get(inv), stackConfig.Get(inv))
 		},
 	}
-	cmd.Flags().StringVar(&cluster, "cluster", "", "restrict to one database-cluster (default: all clusters)")
-	cmd.Flags().StringVar(&region, "region", "", "restrict to one region slug (default: all regions)")
-	cmd.Flags().StringVar(&stackConfig, "stack-config", "", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
-	return cmd
 }
 
 func runDBListBackups(ctx context.Context, configPath, env, database, cluster, region, stackConfigPath string) error {
@@ -254,13 +250,19 @@ func runDBListBackups(ctx context.Context, configPath, env, database, cluster, r
 
 // --- vipengele-infra db restore -------------------------------------------------------
 
-func newDBRestoreCmd(configPath *string) *cobra.Command {
-	var fromKey, fromDump, cluster, region, stackConfig, sshKeyPath string
-	var yes bool
-	cmd := &cobra.Command{
-		Use:   "restore <env> <database>",
-		Short: "Restore a database from an R2 backup or a local dump (data-only)",
-		Long: "SSH-trigger an on-host pg_restore of a database. By default restores the newest\n" +
+func newDBRestoreCmd(g globalFlags) *spec.Command {
+	fromKey := spec.StringFlag("from-key", "restore a specific R2 backup key (default: newest)")
+	fromDump := spec.StringFlag("from-dump", "restore a local pg_dump -Fc file (uploaded to the host; no R2)")
+	cluster := spec.StringFlag("cluster", "database-cluster (required when the database name repeats across clusters)")
+	region := spec.StringFlag("region", "region slug (required when the database spans multiple regions)")
+	yes := spec.BoolFlag("yes", "execute the restore (without this flag, only the plan is printed)")
+	stackConfig := spec.StringFlag("stack-config", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
+	sshKeyPath := spec.StringFlag("ssh-key", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
+	return &spec.Command{
+		Name:    "restore",
+		Summary: "Restore a database from an R2 backup or a local dump (data-only)",
+		Description: "restore <env> <database>\n\n" +
+			"SSH-trigger an on-host pg_restore of a database. By default restores the newest\n" +
 			"R2 backup; --from-key restores a specific key; --from-dump uploads a local\n" +
 			"pg_dump -Fc file and restores it (no R2 needed). Restore is DATA-ONLY — roles are\n" +
 			"re-minted by `vipengele-infra deploy`, so run a deploy afterwards to re-apply grants.\n\n" +
@@ -268,21 +270,12 @@ func newDBRestoreCmd(configPath *string) *cobra.Command {
 			"--yes it prints the resolved plan and exits without touching the database. When a\n" +
 			"database resolves to more than one target, pass --region and/or --cluster to pick\n" +
 			"one; --from-key names both, so neither flag is needed with it.",
-		Args:          cobra.ExactArgs(2),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return runDBRestore(cmd.Context(), *configPath, args[0], args[1], fromKey, fromDump, cluster, region, stackConfig, sshKeyPath, yes)
+		Args:  spec.ExactArgs(2),
+		Flags: []spec.Flag{fromKey, fromDump, cluster, region, yes, stackConfig, sshKeyPath},
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			return runDBRestore(ctx, g.config.Get(inv), inv.Args[0], inv.Args[1], fromKey.Get(inv), fromDump.Get(inv), cluster.Get(inv), region.Get(inv), stackConfig.Get(inv), sshKeyPath.Get(inv), yes.Get(inv))
 		},
 	}
-	cmd.Flags().StringVar(&fromKey, "from-key", "", "restore a specific R2 backup key (default: newest)")
-	cmd.Flags().StringVar(&fromDump, "from-dump", "", "restore a local pg_dump -Fc file (uploaded to the host; no R2)")
-	cmd.Flags().StringVar(&cluster, "cluster", "", "database-cluster (required when the database name repeats across clusters)")
-	cmd.Flags().StringVar(&region, "region", "", "region slug (required when the database spans multiple regions)")
-	cmd.Flags().BoolVar(&yes, "yes", false, "execute the restore (without this flag, only the plan is printed)")
-	cmd.Flags().StringVar(&stackConfig, "stack-config", "", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
-	cmd.Flags().StringVar(&sshKeyPath, "ssh-key", "", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
-	return cmd
 }
 
 func runDBRestore(ctx context.Context, configPath, env, database, fromKey, fromDump, cluster, region, stackConfigPath, sshKeyPath string, yes bool) error {

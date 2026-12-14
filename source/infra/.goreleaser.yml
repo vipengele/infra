@@ -41,7 +41,7 @@ builds:
       - goos: darwin
         goarch: amd64
     ldflags:
-      - -s -w -X main.version={{ .Version }}
+      - -s -w -X main.version={{ .Version }} -X main.commit={{ .Commit }} -X main.date={{ .Date }}
 
   - id: vipengele-infra-agent
     main: ./cmd/vipengele-infra-agent
@@ -54,7 +54,7 @@ builds:
       - amd64
       - arm64
     ldflags:
-      - -s -w -X main.version={{ .Version }}
+      - -s -w -X main.version={{ .Version }} -X main.commit={{ .Commit }} -X main.date={{ .Date }}
 
 # One archive per binary so consumers download only what they need. A raw
 # archive publishes every binary in uncompressed form for curl-and-run usage.

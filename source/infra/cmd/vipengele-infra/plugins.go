@@ -14,7 +14,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/spf13/cobra"
+	"go.vipengele.org/cli/spec"
 )
 
 // maxPluginBinarySize bounds how much a single plugin binary download/extraction
@@ -23,24 +23,20 @@ import (
 // exhausting disk space via an unbounded copy.
 const maxPluginBinarySize = 500 << 20 // 500 MiB
 
-func newPluginsCmd() *cobra.Command {
-	plugins := &cobra.Command{
-		Use:   "plugins",
-		Short: "Manage Pulumi provider plugins",
+func newPluginsCmd(g globalFlags) *spec.Command {
+	return &spec.Command{
+		Name:    "plugins",
+		Summary: "Manage Pulumi provider plugins",
+		Flags:   g.shared(),
+		Commands: []*spec.Command{{
+			Name:    "install",
+			Summary: "Install all required Pulumi provider plugins",
+			Args:    spec.NoArgs(),
+			Run: func(ctx context.Context, _ *spec.Invocation) error {
+				return installAllPlugins(ctx, mirrorPluginBase)
+			},
+		}},
 	}
-
-	install := &cobra.Command{
-		Use:           "install",
-		Short:         "Install all required Pulumi provider plugins",
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			return installAllPlugins(cmd.Context(), mirrorPluginBase)
-		},
-	}
-
-	plugins.AddCommand(install)
-	return plugins
 }
 
 // stdPlugin is one pinned provider plugin.
@@ -183,36 +179,6 @@ func pulumiPluginDir(name, ver string) (string, error) {
 		return "", err
 	}
 	return dir, nil
-}
-
-func downloadBinary(ctx context.Context, url, dst string, mode os.FileMode) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return err
-	}
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("HTTP %d fetching %s — asset not found for %s/%s",
-			resp.StatusCode, url, runtime.GOOS, runtime.GOARCH)
-	}
-
-	f, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode) // #nosec G304 -- dst is an internally generated temp path from the sole caller (selfUpdate), not user input
-	if err != nil {
-		return err
-	}
-	n, copyErr := io.CopyN(f, resp.Body, maxPluginBinarySize+1)
-	closeErr := f.Close()
-	if copyErr != nil && copyErr != io.EOF {
-		return copyErr
-	}
-	if n > maxPluginBinarySize {
-		return fmt.Errorf("response body exceeds %d bytes, refusing to write %s", maxPluginBinarySize, dst)
-	}
-	return closeErr
 }
 
 // downloadAndExtractTarGzVerified downloads an archive, checks its SHA-256
