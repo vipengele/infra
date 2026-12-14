@@ -10,7 +10,7 @@
 # ci.yml had. bulwark does NOT cover this: it runs gosec and govulncheck, not
 # golangci-lint, so dropping this job would lose real coverage.
 #
-# Both take their Go version from go.mod rather than restating it, so there is
+# Both take their Go version from go.mod rather than restating it (source/infra/go.mod), so there is
 # one place to change it and no way for the two to drift.
 name: ci-build
 
@@ -28,9 +28,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: source/infra/go.mod
           cache: true
       - name: go build
+        working-directory: source/infra
         run: go build ./...
 
   lint:
@@ -40,9 +41,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: source/infra/go.mod
           cache: true
       - name: golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: v2.12.2
+          working-directory: source/infra

@@ -56,7 +56,7 @@ release artifacts for both services and apps.
 
 ## Retired in this pivot
 
-- The `cdn` resource type (`CdnSpec`, `schemas/cdn.json`, `regional|global/cdn/`).
+- The `cdn` resource type (`CdnSpec`, `source/infra/schemas/cdn.json`, `regional|global/cdn/`).
 - The per-scope **cdn authority** in `regions.yaml` (`regions[].cdn`, `global.cdn`, `regions.CdnAuthority`)
   and its availability checks (`cdnConsumerPaths`, the cdn branches in `checkProviderAvailability` /
   `checkGlobalProviderAvailability`). An ingress inherits its compute host's provider, which is already

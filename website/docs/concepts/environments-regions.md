@@ -46,7 +46,7 @@ A **region slug** is the short location code an abstract region maps to (e.g. `u
 Slugs are used in display names, DNS names, and resource URNs.
 
 The mapping is defined per environment in [`regions.yaml`](/configuration/regions-yaml), alongside
-each region's provider config. Built-in slugs in `internal/regions` provide the naming vocabulary.
+each region's provider config. Built-in slugs in `source/infra/internal/regions` provide the naming vocabulary.
 
 ## Display name
 
@@ -58,7 +58,7 @@ Example: `wardnet-prd-use1-vm-bridge-01`
 
 The per-environment `regions.yaml` is the region table: it maps each abstract region to its `slug`
 **and** its `providers` block (where the region physically lives on each cloud — its
-[realization](/providers/hetzner) — plus credentials). The built-in slugs in `internal/regions` are
+[realization](/providers/hetzner) — plus credentials). The built-in slugs in `source/infra/internal/regions` are
 naming vocabulary only:
 
 | Abstract region | Slug |

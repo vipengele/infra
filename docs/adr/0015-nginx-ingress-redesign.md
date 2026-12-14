@@ -104,7 +104,7 @@ Servers are sorted by listen port then service; `http{}` (with the `:80` ACME/re
 only when the host terminates TLS, `stream{}` only when it has a forward route. Realization writes the
 file, runs `nginx -t`, and reloads — so a bad render fails the deploy loudly rather than reloading into a
 broken state. wardnet's `resources/prd` has no service ingress yet, so there is no existing rendered
-config to diff against — the regression guarantee lives in inforge's own golden tests (`internal/nginx`).
+config to diff against — the regression guarantee lives in inforge's own golden tests (`source/infra/internal/nginx`).
 
 ## Considered options
 

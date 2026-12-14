@@ -78,7 +78,7 @@ Hetzner private network). Neon's `RoleProvisioner` ran pgx *from the deploy mach
 
 - Per-service role minting (`CREATE ROLE` + the `ro`/`rw` `GRANT`s) runs **on the cluster host**
   via `remote.NewCommand` → `sudo -u postgres psql` (local **peer** auth over the unix socket).
-- We reuse Neon's ro/rw **GRANT SQL text** (extracted to a shared `internal/pgrole` package) but
+- We reuse Neon's ro/rw **GRANT SQL text** (extracted to a shared `source/infra/internal/pgrole` package) but
   **drop the pgx transport**. pgx is no longer needed for self-hosted.
 - The owner/admin-DSN-off-host problem **dissolves**: local peer auth needs no owner password
   leaving the host.
@@ -112,7 +112,7 @@ database. No self-hosted-specific coupling leaks into consumers.
   DB host can write backups and nothing else. The credential is stored as **two keys** —
   `backups/r2_access_key_id` and `backups/r2_secret_access_key` — mirroring the `AWS_*` chain rather
   than one colon-joined value, so the on-host script needs no delimiter parsing and a secret containing
-  a `:` is never mis-split. Both are registered in `cmd/inforge`'s `knownReservedSecrets` in the backup
+  a `:` is never mis-split. Both are registered in `source/infra/cmd/inforge`'s `knownReservedSecrets` in the backup
   slice.
 - Backup policy is authored **per database** (`backup: {enabled, interval, keep}`; default enabled,
   24 h, keep 7) with explicit **opt-out** (`enabled: false`) for throwaway/derived databases.
@@ -132,12 +132,12 @@ deliverable.
 ### Postgres version pin
 
 The cluster's `version` field pins the engine major; install is from the PGDG apt repo, version-
-pinned and idempotent, mirroring `internal/otelcol`'s version-pin + upgrade posture. Default is a
+pinned and idempotent, mirroring `source/infra/internal/otelcol`'s version-pin + upgrade posture. Default is a
 conservative recent major, operator-overridable.
 
 ### Neon retirement
 
-Extract the reusable ro/rw GRANT SQL to `internal/pgrole` first, then **delete `providers/neon`**
+Extract the reusable ro/rw GRANT SQL to `source/infra/internal/pgrole` first, then **delete `source/infra/providers/neon`**
 (the adapter and the `pulumi-resource-neon` plugin, whose `NeonProject`/`NeonDatabase`/`NeonRole`
 don't fit the cluster/database model anyway), its goreleaser + `plugins.go` entries, the Neon docs,
 and the `neon-role-diff` rule. The **seam** (`DatabaseProvider`/`DBRoleProvisioner`) stays, so a

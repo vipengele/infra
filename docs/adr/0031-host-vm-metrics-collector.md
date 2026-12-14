@@ -66,7 +66,7 @@ correlate on `host.id`.
 - A persisted secret on the host diverges from the services' tmpfs-only,
   never-on-disk secret posture — accepted because the agent is host infrastructure that
   must boot before any inforge interaction, and the file is `0600` to the agent user only.
-- New pure package `internal/otelcol` (stdlib-only, like `internal/nginx`) renders the
+- New pure package `source/infra/internal/otelcol` (stdlib-only, like `source/infra/internal/nginx`) renders the
   collector config from the host's resource attributes + endpoint and owns the on-host
   path scheme; a `provisionObservability` pass in `program.go` installs/configures the
   agent per host, gated on env-level observability config.

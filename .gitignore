@@ -1,6 +1,6 @@
 # Go build output
-/inforge
-/inforge-agent
+/source/infra/inforge
+/source/infra/inforge-agent
 *.exe
 *.test
 *.out
@@ -10,8 +10,14 @@ go.work
 go.work.sum
 
 # goreleaser build artifacts
-dist/
+/source/infra/dist/
 
-# Agentic toolkit generated config
+# Agentic-toolkit generated outputs — rendered from .agentic-toolkit/manifest.yaml
+# on every toolkit sync, so never committed. The lockfile is ignored by
+# .agentic-toolkit/.gitignore.
 /.claude/
 /CLAUDE.md
+/.mcp.json
+/.agents/
+/AGENTS.md
+/.codex/

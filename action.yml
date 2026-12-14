@@ -16,7 +16,7 @@ runs:
   using: composite
   steps:
     # inforge is NOT a pure-Go-SDK consumer of Pulumi: `auto.NewLocalWorkspace`
-    # (cmd/inforge/stack.go) is the Automation API, which SHELLS OUT to a `pulumi`
+    # (source/infra/cmd/inforge/stack.go) is the Automation API, which SHELLS OUT to a `pulumi`
     # binary on PATH. That dependency was previously implicit — nothing here
     # installed a CLI, so every consumer silently ran on whatever version its
     # runner image happened to ship, and a GitHub runner-image roll could change

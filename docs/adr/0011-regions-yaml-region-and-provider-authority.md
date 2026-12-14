@@ -52,7 +52,7 @@ and is named without a region.
   list. An absent `regions.yaml` yields an empty table — the environment deploys nothing — rather
   than falling back to the built-in slug table (which carries no provider config and so could not
   deploy anyway). `regions.DefaultTable()` remains as naming vocabulary.
-- Provider availability in `internal/validate` is now **per region** (a resource's `provider:` must be
+- Provider availability in `source/infra/internal/validate` is now **per region** (a resource's `provider:` must be
   declared in *its* region's `providers` block), and `validate` gains a `regions.yaml` check (each
   region needs a `slug` and a non-empty `providers` block; a `global` block, when present, needs
   `providers`). The fully-explicit / no-inheritance / enforce-at-the-provider-boundary decisions from
