@@ -1,0 +1,7 @@
+{
+  "infra": {
+    "above": 56,
+    "worst": 3540,
+    "producer": "go 1.26.11"
+  }
+}
