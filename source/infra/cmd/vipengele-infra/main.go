@@ -1,63 +1,24 @@
 // Command vipengele-infra is the entrypoint for the vipengele-infra CLI.
 package main
 
-import (
-	"fmt"
-	"os"
+import "os"
 
-	"github.com/spf13/cobra"
+// The release build sets these with -ldflags "-X main.version=… -X main.commit=…
+// -X main.date=…". version is stamped without a leading v ("7.0.0"); a local
+// build keeps "dev".
+var (
+	version = "dev"
+	commit  = ""
+	date    = ""
 )
 
-// version is the build version, overridden at release time via -ldflags
-// "-X main.version=<tag>". It defaults to "dev" for local builds.
-var version = "dev"
-
-// defaultResourcesDir is the root --dir default: the resources tree every command
+// defaultResourcesDir is the --dir default: the resources tree every command
 // (and program.Run, via the `dir` stack config key) reads when none is given.
 const defaultResourcesDir = "./resources"
 
+// defaultProjectConfig is the --config default: the project config file.
+const defaultProjectConfig = "./vipengele-infra.yaml"
+
 func main() {
-	if err := rootCmd().Execute(); err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		os.Exit(1)
-	}
-}
-
-func rootCmd() *cobra.Command {
-	var dir string
-	var cfg string
-
-	root := &cobra.Command{
-		Use:   "vipengele-infra",
-		Short: "vipengele-infra turns declarative infrastructure definitions into deployments",
-	}
-	root.PersistentFlags().StringVarP(&dir, "dir", "d", defaultResourcesDir, "resources directory")
-	root.PersistentFlags().StringVarP(&cfg, "config", "c", "./vipengele-infra.yaml", "project config file")
-
-	// Nudge about newer releases after any command except update itself.
-	root.PersistentPostRun = func(cmd *cobra.Command, _ []string) {
-		if cmd.Name() != "update" {
-			maybeNudgeUpdate()
-		}
-	}
-
-	root.AddCommand(
-		newValidateCmd(&dir, &cfg),
-		newVersionCmd(),
-		newUpdateCmd(),
-		newMatrixCmd(),
-		newPluginsCmd(),
-		newPreviewCmd(&cfg, &dir),
-		newDeployCmd(&cfg, &dir),
-		newStackCmd(&cfg),
-		newReleasesCmd(&cfg, &dir),
-		newReleaseCmd(&cfg),
-		newSecretCmd(&dir),
-		newPkiCmd(&dir),
-		newServiceCmd(&cfg),
-		newEphemeralCmd(&cfg, &dir),
-		newDBCmd(&cfg),
-	)
-
-	return root
+	os.Exit(newApp(buildInfo{Version: version, Commit: commit, Date: date}, appOptions{}).Execute())
 }
