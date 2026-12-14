@@ -2,9 +2,13 @@ package main
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.vipengele.org/cli/spec"
 )
 
@@ -84,4 +88,101 @@ func TestEveryCommandRunsAgainstAnEmptyDirectory(t *testing.T) {
 			}
 		})
 	})
+}
+
+// runCommand finds the command at path (space-joined, e.g. "pki rotate") and
+// runs it with args and flag values, --dir defaulting to dir.
+func runCommand(t *testing.T, path, dir string, args []string, values map[string]any) error {
+	t.Helper()
+	var cmd *spec.Command
+	walk(commands(), "", func(p string, c *spec.Command) {
+		if p == path {
+			cmd = c
+		}
+	})
+	require.NotNil(t, cmd, "no command %q", path)
+	vals := map[string]any{"dir": dir, "config": ""}
+	for k, v := range values {
+		vals[k] = v
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	return cmd.Run(ctx, spec.NewInvocation(&spec.Env{}, args, vals))
+}
+
+// TestRequiredFlagsAreEnforcedAtRun pins the flags cobra used to mark required:
+// absent, Run says so before doing anything; present, it never does.
+func TestRequiredFlagsAreEnforcedAtRun(t *testing.T) {
+	cases := []struct {
+		path, flag string
+		args       []string
+	}{
+		{"ephemeral up", "from", nil},
+		{"matrix", "base", nil},
+		{"releases push", "service", []string{"x"}},
+		{"releases deploy", "service", []string{"x"}},
+		{"releases list", "service", []string{"x"}},
+		{"service mesh-check", "target", []string{"x", "y"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.path, func(t *testing.T) {
+			msg := "--" + tc.flag + " is required"
+			err := runCommand(t, tc.path, t.TempDir(), tc.args, nil)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), msg)
+
+			err = runCommand(t, tc.path, t.TempDir(), tc.args, map[string]any{tc.flag: "v"})
+			if err != nil {
+				assert.NotContains(t, err.Error(), msg)
+			}
+		})
+	}
+}
+
+// TestPkiRotateNeedsExactlyOneMode pins the mode selection: none or several of
+// --leaf/--intermediate/--root is refused, --finalize needs --root, and a single
+// mode gets past the check.
+func TestPkiRotateNeedsExactlyOneMode(t *testing.T) {
+	args := []string{"prd", "mesh"}
+	const modeErr = "choose exactly one"
+
+	err := runCommand(t, "pki rotate", t.TempDir(), args, nil)
+	require.ErrorContains(t, err, modeErr)
+
+	err = runCommand(t, "pki rotate", t.TempDir(), args, map[string]any{"leaf": true, "root": true})
+	require.ErrorContains(t, err, modeErr)
+
+	err = runCommand(t, "pki rotate", t.TempDir(), args, map[string]any{"leaf": true, "intermediate": "global"})
+	require.ErrorContains(t, err, modeErr)
+
+	err = runCommand(t, "pki rotate", t.TempDir(), args, map[string]any{"leaf": true, "finalize": true})
+	require.ErrorContains(t, err, "only valid with --root")
+
+	// A single mode passes the check; leaf rotation is informational and succeeds.
+	_, err = captureStdout(t, func() error {
+		return runCommand(t, "pki rotate", t.TempDir(), args, map[string]any{"leaf": true})
+	})
+	require.NoError(t, err)
+
+	// An intermediate scope alone is one mode too; it fails later, on the missing PKI.
+	err = runCommand(t, "pki rotate", t.TempDir(), args, map[string]any{"intermediate": "global"})
+	require.Error(t, err)
+	assert.NotContains(t, err.Error(), modeErr)
+}
+
+// TestValidateReadsTheProjectConfigWhenPresent pins that validate loads
+// vipengele-infra.yaml when the file exists, so a broken one is reported (and is
+// not mistaken for a missing one), and that resource errors propagate.
+func TestValidateReadsTheProjectConfigWhenPresent(t *testing.T) {
+	dir := t.TempDir()
+	missing := filepath.Join(dir, "absent.yaml")
+	broken := filepath.Join(dir, "vipengele-infra.yaml")
+	require.NoError(t, os.WriteFile(broken, []byte("name: [unclosed\n"), 0o600))
+
+	withoutConfig := runCommand(t, "validate", dir, []string{"prd"}, map[string]any{"config": missing})
+	require.Error(t, withoutConfig, "an empty directory has no resources to validate")
+
+	withBroken := runCommand(t, "validate", dir, []string{"prd"}, map[string]any{"config": broken})
+	require.Error(t, withBroken)
+	assert.NotEqual(t, withoutConfig.Error(), withBroken.Error(), "the config file must be read when it exists")
 }
