@@ -5,9 +5,9 @@ mesh proxy binds to accept that service's outbound calls, and the port its `INFO
 Two independent code paths compute this port, and they MUST produce the same number for the same service,
 or the service dials `INFORGE_MESH_URL` at a port no listener answers on (every outbound mesh call fails):
 
-- **`program.meshInputsByHost`** (`program/mesh.go`) — builds the proxy's `Egress` listeners:
+- **`program.meshInputsByHost`** (`source/infra/program/mesh.go`) — builds the proxy's `Egress` listeners:
   `meshpaths.EgressPort(index)` over the host's `pki:` services in **sorted-name** order.
-- **`program.meshEgressPortsByService`** (`program/mesh.go`) — builds the map the descriptor render path
+- **`program.meshEgressPortsByService`** (`source/infra/program/mesh.go`) — builds the map the descriptor render path
   (`renderDescriptor` → `INFORGE_MESH_URL`) reads.
 
 Both MUST group by the same canonical host, filter on the same membership (`svc.Pki != ""`), and order by
@@ -17,7 +17,7 @@ only.
 
 ## Applies to
 
-`program/mesh.go` (`meshInputsByHost`, `meshEgressPortsByService`), `internal/meshpaths` (`EgressPort` /
+`source/infra/program/mesh.go` (`meshInputsByHost`, `meshEgressPortsByService`), `source/infra/internal/meshpaths` (`EgressPort` /
 `EgressBase` — the port arithmetic), and `program.renderDescriptor` (the consumer of the port map). If a
 future change alters the ordering or grouping of a host's mesh services, it must change **both** derivations
 together, and the port arithmetic must stay in `meshpaths`.

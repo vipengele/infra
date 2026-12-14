@@ -90,7 +90,7 @@ release:
   # The curl|sh installer ships with every release so it can be fetched from
   # the stable releases/latest/download/install.sh URL.
   extra_files:
-    - glob: scripts/install.sh
+    - glob: ../../scripts/install.sh
   # Standing description prepended to every release; the auto-generated
   # changelog (see `changelog:` above) is appended below it.
   header: |

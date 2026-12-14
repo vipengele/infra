@@ -44,7 +44,7 @@ them died.
   semantics. An admin contract is the same species. Pretending inforge is application-
   agnostic here would be fiction, and a "generic transport" alternative would still only
   ever be pointed at one admin API — just with no validation, no version check, and no
-  typed errors. Paths and payloads are single-sourced in `internal/adminapi`, the way
+  typed errors. Paths and payloads are single-sourced in `source/infra/internal/adminapi`, the way
   `meshpaths`/`hostpaths` single-source names shared between the CLI and the agent.
 
 - **Capabilities and version are separate axes.** `GET /admin` returns
@@ -237,7 +237,7 @@ process I looked at ten minutes ago?"*, which nothing else can.
   therefore incremental and never blocking.
 - The reserved `/_inforge/` mesh path prefix and the `INFORGE_ADMIN_ADDR` env name join the
   existing reservation set that `validate` enforces.
-- `internal/adminapi` becomes the single source of truth for admin paths and payloads —
+- `source/infra/internal/adminapi` becomes the single source of truth for admin paths and payloads —
   producer and consumer derive from it, so they cannot drift.
 - Log volume in steady state *drops*: transition-aware logging replaces per-tick failure spam,
   and the runtime toggle's mandatory TTL prevents a host being stranded in debug.

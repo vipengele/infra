@@ -29,7 +29,7 @@ updates:
       - ".github/workflows/dependabot-auto-merge.yml"
 
   - package-ecosystem: "gomod"
-    directory: "/"
+    directory: "/source/infra"
     schedule:
       interval: "weekly"
     # Dependabot's commit message is also its PR title, and PRs are

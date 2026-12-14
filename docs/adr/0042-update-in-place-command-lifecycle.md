@@ -93,5 +93,5 @@ as before.
 - The #225 group-role mint redesign re-lands safely: a mint-SQL change is now an
   in-place idempotent re-mint.
 - The rule `delete-bearing-commands-have-no-triggers` and
-  `program/adr0042_test.go` enforce the convention; `safeTrigger` remains only
+  `source/infra/program/adr0042_test.go` enforce the convention; `safeTrigger` remains only
   where a trigger is the sole detector over secret material.

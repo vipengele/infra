@@ -53,7 +53,7 @@ via the required `provider:` field.
   (Hetzner selects purely on server type). A size is now just a validated name; each provider maps the
   name to a concrete SKU via its realization's `serverTypes`.
 - A region that a provider's resource deploys into must have a complete realization in that provider's
-  block. Enforcement is at the **provider boundary**, not in `internal/validate` (which stays
+  block. Enforcement is at the **provider boundary**, not in `source/infra/internal/validate` (which stays
   cloud-agnostic and does not import the provider packages): `ResolveRegion` rejects a missing region
   or a realization without `location`/`network_zone`, and `Create` rejects a `size`/`image` absent
   from the realization's `serverTypes`/`images`. These checks run during `pulumi preview`/`up` and

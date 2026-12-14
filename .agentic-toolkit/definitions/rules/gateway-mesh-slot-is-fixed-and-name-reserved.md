@@ -13,9 +13,9 @@ that demuxes on `X-Service-Identity` — `validate.checkService` rejects the nam
 
 ## Applies to
 
-`internal/meshpaths` (GatewayMember/GatewayEgressPort/InReservedEgressRange),
-`internal/meshplan.GatewayMemberByHost`, `program/mesh.go` (the egress append),
-`internal/nginx` (gatewayServer's proxy_pass port), `internal/validate`
+`source/infra/internal/meshpaths` (GatewayMember/GatewayEgressPort/InReservedEgressRange),
+`source/infra/internal/meshplan.GatewayMemberByHost`, `source/infra/program/mesh.go` (the egress append),
+`source/infra/internal/nginx` (gatewayServer's proxy_pass port), `source/infra/internal/validate`
 (reserved name), and any future consumer of the gateway's mesh identity.
 
 ## Example

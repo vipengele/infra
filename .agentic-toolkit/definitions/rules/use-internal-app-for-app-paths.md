@@ -1,6 +1,6 @@
-# Use internal/app for all on-host app path derivations
+# Use source/infra/internal/app for all on-host app path derivations
 
-`internal/app` is the single source of truth for the on-host directory
+`source/infra/internal/app` is the single source of truth for the on-host directory
 structure inforge provisions for an `app` resource: `Folder`, `CurrentPath`,
 `PlaceholderDir`, and `PlaceholderIndexPath`. Never inline `/srv/wardnet/app/<name>`
 or re-derive the `current` symlink path — any drift causes the provisioning
@@ -10,10 +10,10 @@ for service workloads.
 
 ## Applies to
 
-All packages under `cmd/`, `internal/`, and `providers/` that need the on-host
+All packages under `cmd/`, `internal/`, and `source/infra/providers/` that need the on-host
 path of an app's bundle folder, current symlink, or placeholder. Currently
-consumed by `program/program.go` (`appProvisionScript`, `ingressAppsByHost`) and
-`internal/app/app.go` (`BuildDeployDescriptor`).
+consumed by `source/infra/program/program.go` (`appProvisionScript`, `ingressAppsByHost`) and
+`source/infra/internal/app/app.go` (`BuildDeployDescriptor`).
 
 ## Example
 

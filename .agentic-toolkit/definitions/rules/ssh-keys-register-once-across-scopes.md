@@ -39,15 +39,15 @@ created in only one account and other-account servers would fail to reference it
 
 ## Applies to
 
-- `providers/hetzner/compute.go` — `SSHKeyCache` (incl. its dedicated `provider`), `NewSSHKeyCache`,
+- `source/infra/providers/hetzner/compute.go` — `SSHKeyCache` (incl. its dedicated `provider`), `NewSSHKeyCache`,
   `HetznerCompute.sshKeys`, `ensureSshKeys`, `sshKeyProvider`. The keys carry no region-slug or
   container label (`tags.HetznerLabels(..., "", "", ...)`) since they are env-scoped, so the single
   shared key is labelled identically regardless of which scope creates it. Per-instance maps
   (`firewalls`, `instanceCounters`) stay per-instance: firewalls are region-scoped (their names embed
   the slug) so they never collide across scopes.
-- `internal/registry/registry.go` — `BuildRegistry`'s `sshKeys` parameter and the `NewSSHKeyCache`
+- `source/infra/internal/registry/registry.go` — `BuildRegistry`'s `sshKeys` parameter and the `NewSSHKeyCache`
   wrapper, threaded into `Compute` → `hetzner.NewCompute`.
-- `program/program.go` — the single `registry.NewSSHKeyCache()` passed to every `BuildRegistry`.
+- `source/infra/program/program.go` — the single `registry.NewSSHKeyCache()` passed to every `BuildRegistry`.
 
 When adding any new account-global (region-less, env-scoped) Hetzner resource, give it the same
 treatment: a shared cache so it registers once, a fixed (non-region-scoped) name, and a

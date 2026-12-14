@@ -4,18 +4,18 @@
 `specKey → deploy_user` map for all compute hosts. Never re-implement this
 mapping inline (looping over `res.Compute`, checking `c.DeployUser != nil`,
 expanding instance counts). Duplicating it produced the bugs that the slice C
-consolidation fixed: the old private `deployUsersByHost` in `program/program.go`
+consolidation fixed: the old private `deployUsersByHost` in `source/infra/program/program.go`
 emitted an empty string for hosts with no `deploy_user`, while the deploy
-descriptors in `internal/service` and `internal/app` used the same expansion
+descriptors in `source/infra/internal/service` and `source/infra/internal/app` used the same expansion
 logic — each independently — so any future change to the expansion rule would
 have to be applied to all three.
 
 ## Applies to
 
-Any code in `cmd/`, `internal/`, or `program/` that needs the deploy user for
-a compute host. Currently used by `program/program.go` (`realizeIngress`,
+Any code in `cmd/`, `internal/`, or `source/infra/program/` that needs the deploy user for
+a compute host. Currently used by `source/infra/program/program.go` (`realizeIngress`,
 `provisionApps`, `provisionServices`) and both deploy descriptor builders
-(`internal/app.BuildDeployDescriptor`, `internal/service.BuildDeployDescriptor`).
+(`source/infra/internal/app.BuildDeployDescriptor`, `source/infra/internal/service.BuildDeployDescriptor`).
 
 ## Example
 

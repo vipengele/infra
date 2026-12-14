@@ -1,7 +1,7 @@
 # An app's ingress: foreign key must resolve to an ingress in the same scope — never global/
 
 An app declared in the regional slice must reference an ingress in that same region.
-A `global/` prefix is explicitly rejected by `checkApp` in `internal/validate/validate.go`.
+A `global/` prefix is explicitly rejected by `checkApp` in `source/infra/internal/validate/validate.go`.
 An app served from a global ingress is declared in the global slice itself, not referenced
 cross-scope; this mirrors the `service.host` rule (a service's host must be a compute in
 the same scope) and the `ingress.host` rule (an ingress's host must be a compute in the

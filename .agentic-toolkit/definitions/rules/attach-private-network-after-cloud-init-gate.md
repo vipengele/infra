@@ -2,13 +2,13 @@
 
 The Hetzner compute provider provisions a server in **two** steps, not one:
 
-- `HetznerCompute.Create` (`providers/hetzner/compute.go`) creates the server **without** any
+- `HetznerCompute.Create` (`source/infra/providers/hetzner/compute.go`) creates the server **without** any
   `Networks:` attachment and records it in `h.servers` (keyed by `naming.SpecKey(spec.Name, instance)`).
   It returns `ComputeOutputs.PrivateIP` **empty**.
 - `HetznerCompute.AttachNetwork` creates a standalone `hcloud.ServerNetwork` (server ↔ subnet)
   `DependsOn` the host's cloud-init readiness gate, and returns the assigned private IP.
 
-`program.attachPrivateNetworks` (`program/program.go`) drives step two: it runs once per scope, right
+`program.attachPrivateNetworks` (`source/infra/program/program.go`) drives step two: it runs once per scope, right
 after the per-scope `gates` map is created and **before** `provisionApps`/`realizeIngress`, creating each
 host's gate (via the shared, memoized `cloudInitGate`) then calling `AttachNetwork` gated on it, and
 writes the returned private IP back into `computeOutputs[scope][specKey].PrivateIP`.
@@ -49,8 +49,8 @@ carry the bug. The lever is *when* the network is attached, not *which* image.
 
 ## Applies to
 
-`providers/hetzner/compute.go` (`Create` must not set `Networks:`; `AttachNetwork` owns the attach),
-`internal/types/types.go` (the `ComputeProvider` contract documents both steps), and
-`program/program.go` (`attachPrivateNetworks` must run before `realizeIngress`, the sole `PrivateIP`
+`source/infra/providers/hetzner/compute.go` (`Create` must not set `Networks:`; `AttachNetwork` owns the attach),
+`source/infra/internal/types/types.go` (the `ComputeProvider` contract documents both steps), and
+`source/infra/program/program.go` (`attachPrivateNetworks` must run before `realizeIngress`, the sole `PrivateIP`
 consumer). A future compute provider implementation must honour the same two-step contract. If a new pass
 starts consuming `PrivateIP`, it must run **after** `attachPrivateNetworks`, not between `Create` and it.

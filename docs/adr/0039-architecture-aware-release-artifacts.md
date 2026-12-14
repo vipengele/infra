@@ -9,7 +9,7 @@ issue: "#200"
 A production incident (wardnet-infrastructure, `tenants` service) crash-looped forever after deploy:
 the CI-built binary was ARM64 (`aarch64`), the host was x86_64, and nothing in inforge's release
 pipeline could ever have caught this — there was no architecture concept anywhere in
-`internal/release`/`cmd/inforge`'s push/deploy path (ADR-0016). The host's own compute config was
+`source/infra/internal/release`/`source/infra/cmd/inforge`'s push/deploy path (ADR-0016). The host's own compute config was
 correct; the mismatch was entirely on the service's own CI publishing the wrong build. inforge should
 catch this class of error before it reaches a host, and support it going forward: an operator should be
 able to swap a host's CPU architecture and rebuild, with the deploy pipeline picking the right binary
@@ -25,7 +25,7 @@ per host automatically — never silently delivering a mismatched binary again.
   the original unsuffixed key exactly as ADR-0016 described.
 - **Architecture is detected at deploy time via SSH (`uname -m`) against each resolved target host** —
   ground truth, not a declared config field. This mirrors the existing precedent in
-  `program/program.go`'s `agentDownloadStep`, which already does exactly this for inforge-agent's own
+  `source/infra/program/program.go`'s `agentDownloadStep`, which already does exactly this for inforge-agent's own
   self-install. `inforge releases deploy` probes every target host's real architecture before
   delivering, and fails loudly — naming the host, detected arch, and the exact R2 key — if any host's
   arch has no matching pushed artifact; there is no fallback to an unsuffixed key.

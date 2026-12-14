@@ -1,6 +1,6 @@
 # Every Hetzner server joins a spread placement group, bin-packed under the 10-server cap
 
-`HetznerCompute.Create` (`providers/hetzner/compute.go`) sets `PlacementGroupId` on **every**
+`HetznerCompute.Create` (`source/infra/providers/hetzner/compute.go`) sets `PlacementGroupId` on **every**
 server it creates, pointing at a Hetzner **spread** placement group (`hcloud.PlacementGroup`,
 `Type: "spread"`). A spread group keeps its members on **distinct physical hosts**, reducing
 correlated failure. It is always-on — there is no `ComputeSpec` field and no opt-out — and it is a
@@ -31,7 +31,7 @@ guarantee an even ≤10 fill).
 
 ## Applies to
 
-`providers/hetzner/compute.go` (`Create` sets `PlacementGroupId`; `ensurePlacementGroup`;
+`source/infra/providers/hetzner/compute.go` (`Create` sets `PlacementGroupId`; `ensurePlacementGroup`;
 `serverOrdinal`; `maxServersPerSpreadGroup`). A future compute provider is free to omit placement
 groups — this is a Hetzner reliability optimization, not a cross-provider contract. Test mocks that
 drive `Create` must return a **numeric** ID for `hcloud:index/placementGroup:PlacementGroup` (like

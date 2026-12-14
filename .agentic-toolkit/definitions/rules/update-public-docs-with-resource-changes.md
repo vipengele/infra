@@ -12,7 +12,7 @@ The repo has **two** documentation audiences, and they are easy to update asymme
 When a change touches **what an operator writes in a manifest** or **how that manifest behaves**, the
 matching `website/docs/` page must change in the **same** PR. Concretely, this is required when you:
 
-- add, remove, or rename a YAML field on a spec in `internal/types` (and its `schemas/*.json`) — update
+- add, remove, or rename a YAML field on a spec in `source/infra/internal/types` (and its `source/infra/schemas/*.json`) — update
   the page's **schema example block** and its **field table**;
 - change a validation rule that constrains what is authorable (a new required field, a new collision
   rule, a relaxed/!tightened constraint) — update the prose so the documented rules match what
@@ -23,9 +23,9 @@ matching `website/docs/` page must change in the **same** PR. Concretely, this i
 
 ## Applies to
 
-Any PR that edits `internal/types/*.go` spec structs, `schemas/*.json`, or the authoring-facing rules in
-`internal/validate`. Map the changed resource to its page: `IngressSpec`/`schemas/ingress.json` →
-`website/docs/resources/ingress.md`; `ServiceSpec`/`RouteSpec`/`schemas/service.json` →
+Any PR that edits `source/infra/internal/types/*.go` spec structs, `source/infra/schemas/*.json`, or the authoring-facing rules in
+`source/infra/internal/validate`. Map the changed resource to its page: `IngressSpec`/`source/infra/schemas/ingress.json` →
+`website/docs/resources/ingress.md`; `ServiceSpec`/`RouteSpec`/`source/infra/schemas/service.json` →
 `website/docs/resources/service.md`; and so on. A new field surfaced on two specs (e.g.
 `health_probes_port` on both ingress and service) must be documented on **both** pages, cross-linked.
 The agent-facing docs (`AGENTS.md`, `.agents/rules/`, `internal/CONTEXT.md`) are **not** a substitute —

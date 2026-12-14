@@ -9,7 +9,7 @@ freely compose literals with placeholders — the two categories must never appe
 
 ## Applies to
 
-Any code that parses or validates grant `outputs:` entries (`internal/validate`, `internal/grant`),
+Any code that parses or validates grant `outputs:` entries (`source/infra/internal/validate`, `source/infra/internal/grant`),
 and any manifest author writing a `grants:` block for a PKI resource grant.
 
 ## Example

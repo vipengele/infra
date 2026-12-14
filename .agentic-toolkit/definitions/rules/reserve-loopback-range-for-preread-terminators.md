@@ -5,7 +5,7 @@ service — a **mixed** port — nginx cannot bind that port in both `http{}` (`
 the public socket moves to a `stream{}` `ssl_preread` server and the `http{}` terminators move to an
 internal `127.0.0.1:<loopback>` listener (`listen 127.0.0.1:<n> ssl proxy_protocol`). One loopback
 port is assigned per mixed public port, ascending from `nginx.LoopbackBase` (11443), bounded by
-`nginx.MaxMixedPorts` (`internal/nginx/paths.go`). See ADR-0027 and `internal/nginx/config.go`
+`nginx.MaxMixedPorts` (`source/infra/internal/nginx/paths.go`). See ADR-0027 and `source/infra/internal/nginx/config.go`
 (`Render`, `mixedPort`, `streamBlock`).
 
 A **co-located** backend binds `127.0.0.1:<target>` on the same host nginx runs on, so a backend port
@@ -14,8 +14,8 @@ in the reserved range would collide with a terminator. Therefore a co-located se
 
 ## Applies to
 
-`internal/nginx/paths.go` (the exported `LoopbackBase` / `MaxMixedPorts` constants — the single source
-of truth) and `internal/validate/validate.go` (`inReservedLoopbackRange`, called from `checkService`
+`source/infra/internal/nginx/paths.go` (the exported `LoopbackBase` / `MaxMixedPorts` constants — the single source
+of truth) and `source/infra/internal/validate/validate.go` (`inReservedLoopbackRange`, called from `checkService`
 for co-located route targets and `health_probes_port`). A cross-host backend binds on a different host
 and is exempt — the collision is only possible where nginx itself runs.
 

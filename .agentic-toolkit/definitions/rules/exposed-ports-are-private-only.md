@@ -27,10 +27,10 @@ render an exposed port as a public rule.
 
 ## Applies to
 
-`internal/types/types.go` (`ExposedPort`, `ServiceSpec.ExposedPorts`, `FirewallPorts.PrivateExposed`);
-`program/program.go` (`firewallPlanByHost`, `sortedExposedPorts`); `providers/hetzner/compute.go`
-(`ensureFirewall`, `addRule`); `internal/validate/validate.go` (`checkService`,
-`udpExposedUsersByHost`); `schemas/service.json`.
+`source/infra/internal/types/types.go` (`ExposedPort`, `ServiceSpec.ExposedPorts`, `FirewallPorts.PrivateExposed`);
+`source/infra/program/program.go` (`firewallPlanByHost`, `sortedExposedPorts`); `source/infra/providers/hetzner/compute.go`
+(`ensureFirewall`, `addRule`); `source/infra/internal/validate/validate.go` (`checkService`,
+`udpExposedUsersByHost`); `source/infra/schemas/service.json`.
 
 ## Why
 

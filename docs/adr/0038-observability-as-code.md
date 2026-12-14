@@ -35,8 +35,8 @@ as every other resource.
   already carry `deployment_environment_name` (= identity env) as the query-time
   discriminator, so a dashboard scopes to its env by both.
 
-- **Built-in dashboards, generated from the metrics inforge owns.** `internal/grafanadash`
-  (pure, Pulumi-free, like `internal/otelcol`/`internal/nginx`) renders **Infrastructure**,
+- **Built-in dashboards, generated from the metrics inforge owns.** `source/infra/internal/grafanadash`
+  (pure, Pulumi-free, like `source/infra/internal/otelcol`/`source/infra/internal/nginx`) renders **Infrastructure**,
   **Database**, and **Service** dashboards from `system_*`, `postgresql_*`, and
   wardnet-cloud's RED + domain metrics — parameterized by env and by which clusters
   exist. A new env gets real monitoring on first deploy, opt-in via config. Custom
@@ -99,6 +99,6 @@ as every other resource.
   + built-in alerts + per-env contact points/profiles (per-rule notification settings, no
   `observability sync`); ④ collector-side label promotion (`db.cluster.name`,
   `postgresql.database.name`, `region`).
-- The label-promotion slice re-touches ADR-0037's `internal/otelcol` and must be
+- The label-promotion slice re-touches ADR-0037's `source/infra/internal/otelcol` and must be
   live-verified on a Postgres host (a resource-vs-datapoint attribute mistake is
   invisible until queried in Grafana).

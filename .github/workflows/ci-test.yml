@@ -29,10 +29,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: source/infra/go.mod
           cache: true
 
-      # The Automation API tests (cmd/inforge: createStack/selectStack, the ephemeral
+      # The Automation API tests (source/infra/cmd/inforge: createStack/selectStack, the ephemeral
       # post-up deploy-key resolution) drive a real Pulumi engine against a throwaway
       # file:// backend, and the Automation API shells out to the `pulumi` binary. They
       # t.Skip when it is absent — so without this step the ephemeral teardown/key
@@ -43,10 +43,11 @@ jobs:
           pulumi-version: "3.253.0"
 
       - name: go test
+        working-directory: source/infra
         run: go test -race -coverprofile=coverage.out ./...
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: gt-coverage
-          path: coverage.out
+          path: source/infra/coverage.out
           retention-days: 1

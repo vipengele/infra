@@ -1,6 +1,6 @@
 # sourceHostDNS depends on the HostFQDN env label being at index 2
 
-`sourceHostDNS` (`cmd/inforge/ephemeral_up.go`) rewrites an ephemeral host's DNS name into its
+`sourceHostDNS` (`source/infra/cmd/inforge/ephemeral_up.go`) rewrites an ephemeral host's DNS name into its
 source counterpart by swapping the label at index 2:
 
 ```go
@@ -21,7 +21,7 @@ where index 2 is always the environment label.
 
 ## Applies to
 
-`cmd/inforge/ephemeral_up.go` (`sourceHostDNS`) and `internal/naming/naming.go` (`HostFQDN`).
+`source/infra/cmd/inforge/ephemeral_up.go` (`sourceHostDNS`) and `source/infra/internal/naming/naming.go` (`HostFQDN`).
 `groupTargetsBySHA` calls `sourceHostDNS` for both service and app targets.
 
 ## Why

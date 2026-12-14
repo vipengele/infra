@@ -185,7 +185,7 @@ slice migrates them.
 secrets are written. The abstraction unifies *"fields for (service, permission)"*, not execution:
 
 ```go
-// internal/grant
+// source/infra/internal/grant
 type Permission string // "ro" | "rw"
 
 type Fields struct {

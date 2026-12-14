@@ -1,7 +1,7 @@
 # Bump SupportedVersion whenever Descriptor or Deployment fields change
 
-Any addition, removal, or rename of a field in `internal/agent.Descriptor`
-or `internal/agent.Deployment` is a breaking change for older agent
+Any addition, removal, or rename of a field in `source/infra/internal/agent.Descriptor`
+or `source/infra/internal/agent.Deployment` is a breaking change for older agent
 binaries: the YAML decoder uses `KnownFields` (strict mode), so an older reader
 rejects any unrecognised field. The version check fires before field parsing, so
 the failure is clean and diagnosable. Skip the bump and a fleet running mixed
@@ -9,7 +9,7 @@ agent versions can silently misread or reject descriptors.
 
 ## Applies to
 
-`internal/agent/descriptor.go` — the `Descriptor` and `Deployment` structs
+`source/infra/internal/agent/descriptor.go` — the `Descriptor` and `Deployment` structs
 and the `SupportedVersion` constant. The rule also applies to any future struct
 that is embedded in `Descriptor` and written to the on-host YAML.
 

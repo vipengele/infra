@@ -9,7 +9,7 @@ Example below).
 
 ## Applies to
 
-Any code in `providers/` (or elsewhere) that calls `url.Parse` on a value that could
+Any code in `source/infra/providers/` (or elsewhere) that calls `url.Parse` on a value that could
 contain a password (connection URIs, API endpoint overrides with credentials, etc.).
 
 ## Example
