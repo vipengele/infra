@@ -28,10 +28,11 @@ func newDeployCmd(g globalFlags) *spec.Command {
 	yes := spec.BoolFlag("yes", "auto-approve without prompt", spec.Shorthand("y"))
 
 	return &spec.Command{
-		Name:    "deploy",
-		Summary: "Deploy infrastructure changes for an environment",
-		Args:    spec.ExactArgs(1),
-		Flags:   g.shared(stackConfig, format, report, sshKeyPath, yes),
+		Name:        "deploy",
+		Summary:     "Deploy infrastructure changes for an environment",
+		Description: "deploy <env>",
+		Args:        spec.ExactArgs(1),
+		Flags:       g.shared(stackConfig, format, report, sshKeyPath, yes),
 		Run: func(ctx context.Context, inv *spec.Invocation) error {
 			return runDeploy(ctx, inv.Args[0], stackConfig.Get(inv), g.config.Get(inv), g.dir.Get(inv), format.Get(inv), report.Get(inv), sshKeyPath.Get(inv), yes.Get(inv))
 		},

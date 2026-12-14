@@ -64,10 +64,11 @@ func newSecretCmd(g globalFlags) *spec.Command {
 func newSecretInitCmd(g globalFlags) *spec.Command {
 	recipient := spec.StringFlag("recipient", "existing age recipient (age1…) to encrypt to; default generates a fresh key pair")
 	return &spec.Command{
-		Name:    "init",
-		Summary: "Create the env's secret store (generates the master key unless --recipient is given)",
-		Args:    spec.ExactArgs(1),
-		Flags:   []spec.Flag{recipient},
+		Name:        "init",
+		Summary:     "Create the env's secret store (generates the master key unless --recipient is given)",
+		Description: "init <env>",
+		Args:        spec.ExactArgs(1),
+		Flags:       []spec.Flag{recipient},
 		Run: func(_ context.Context, inv *spec.Invocation) error {
 			return runSecretInit(g.dir.Get(inv), inv.Args[0], recipient.Get(inv))
 		},
@@ -114,10 +115,11 @@ func newSecretSetCmd(g globalFlags) *spec.Command {
 	generate := spec.BoolFlag("generate", "mint a 32-byte random value instead of reading stdin (the plaintext is never displayed)")
 	reserved := spec.BoolFlag("reserved", "write an vipengele-infra-internal reserved secret: the second arg is a reserved namespace (e.g. observability), not a service")
 	return &spec.Command{
-		Name:    "set",
-		Summary: "Encrypt a secret value into the store (stdin, or --generate for a fresh random value)",
-		Args:    spec.ExactArgs(3),
-		Flags:   []spec.Flag{generate, reserved},
+		Name:        "set",
+		Summary:     "Encrypt a secret value into the store (stdin, or --generate for a fresh random value)",
+		Description: "set <env> <service|namespace> <KEY>",
+		Args:        spec.ExactArgs(3),
+		Flags:       []spec.Flag{generate, reserved},
 		Run: func(_ context.Context, inv *spec.Invocation) error {
 			return runSecretWrite(g.dir.Get(inv), inv.Args[0], inv.Args[1], inv.Args[2], generate.Get(inv), reserved.Get(inv))
 		},
@@ -226,10 +228,11 @@ func readSecretStdin() ([]byte, error) {
 func newSecretLsCmd(g globalFlags) *spec.Command {
 	reserved := spec.BoolFlag("reserved", "list an vipengele-infra-internal reserved namespace (e.g. observability) rather than a service")
 	return &spec.Command{
-		Name:    "ls",
-		Summary: "List the secret keys stored for a service",
-		Args:    spec.ExactArgs(2),
-		Flags:   []spec.Flag{reserved},
+		Name:        "ls",
+		Summary:     "List the secret keys stored for a service",
+		Description: "ls <env> <service|namespace>",
+		Args:        spec.ExactArgs(2),
+		Flags:       []spec.Flag{reserved},
 		Run: func(_ context.Context, inv *spec.Invocation) error {
 			return runSecretLs(g.dir.Get(inv), inv.Args[0], inv.Args[1], reserved.Get(inv))
 		},
@@ -275,10 +278,11 @@ func runSecretLs(dir, env, name string, reserved bool) error {
 func newSecretRmCmd(g globalFlags) *spec.Command {
 	reserved := spec.BoolFlag("reserved", "remove from an vipengele-infra-internal reserved namespace (e.g. observability) rather than a service")
 	return &spec.Command{
-		Name:    "rm",
-		Summary: "Remove a secret's ciphertext from the store",
-		Args:    spec.ExactArgs(3),
-		Flags:   []spec.Flag{reserved},
+		Name:        "rm",
+		Summary:     "Remove a secret's ciphertext from the store",
+		Description: "rm <env> <service|namespace> <KEY>",
+		Args:        spec.ExactArgs(3),
+		Flags:       []spec.Flag{reserved},
 		Run: func(_ context.Context, inv *spec.Invocation) error {
 			return runSecretRm(g.dir.Get(inv), inv.Args[0], inv.Args[1], inv.Args[2], reserved.Get(inv))
 		},
@@ -321,11 +325,12 @@ func runSecretRm(dir, env, name, key string, reserved bool) error {
 func newSecretRotateCmd(g globalFlags) *spec.Command {
 	recipient := spec.StringFlag("recipient", "new age recipient (age1…) to re-encrypt to; default generates a fresh key pair")
 	return &spec.Command{
-		Name:    "rotate",
-		Aliases: []string{"rekey"},
-		Summary: "Rotate the env's master key pair and re-encrypt every stored value",
-		Args:    spec.ExactArgs(1),
-		Flags:   []spec.Flag{recipient},
+		Name:        "rotate",
+		Aliases:     []string{"rekey"},
+		Summary:     "Rotate the env's master key pair and re-encrypt every stored value",
+		Description: "rotate <env>",
+		Args:        spec.ExactArgs(1),
+		Flags:       []spec.Flag{recipient},
 		Run: func(_ context.Context, inv *spec.Invocation) error {
 			return runSecretRotate(g.dir.Get(inv), inv.Args[0], recipient.Get(inv))
 		},

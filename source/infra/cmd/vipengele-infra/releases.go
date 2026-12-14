@@ -46,7 +46,7 @@ func newReleasesPushCmd(g globalFlags) *spec.Command {
 	return &spec.Command{
 		Name:        "push",
 		Summary:     "Package a service artifact and upload it to the release store",
-		Description: "<env>",
+		Description: "push <env>",
 		Args:        spec.ExactArgs(1),
 		Flags:       []spec.Flag{svc, sha, arch, deployDir},
 		Run: func(ctx context.Context, inv *spec.Invocation) error {
@@ -127,7 +127,7 @@ func newReleasesDeployCmd(g globalFlags) *spec.Command {
 	return &spec.Command{
 		Name:        "deploy",
 		Summary:     "Deploy a stored artifact SHA to its host(s) and record it in the manifest",
-		Description: "<env>",
+		Description: "deploy <env>",
 		Args:        spec.ExactArgs(1),
 		Flags:       []spec.Flag{svc, sha, deployDir, stackConfig, sshKeyPath, dryRun},
 		Run: func(ctx context.Context, inv *spec.Invocation) error {
@@ -274,7 +274,7 @@ func newReleasesListCmd(g globalFlags) *spec.Command {
 	return &spec.Command{
 		Name:        "list",
 		Summary:     "List the artifact SHA deployed to each host for a service+env",
-		Description: "<env>",
+		Description: "list <env>",
 		Args:        spec.ExactArgs(1),
 		Flags:       []spec.Flag{svc},
 		Run: func(ctx context.Context, inv *spec.Invocation) error {

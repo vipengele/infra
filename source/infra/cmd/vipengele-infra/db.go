@@ -119,7 +119,7 @@ func newDBBackupCmd(g globalFlags) *spec.Command {
 	return &spec.Command{
 		Name:    "backup",
 		Summary: "Trigger an on-host backup now for one or all databases",
-		Description: "<env> [<database>]\n\n" +
+		Description: "backup <env> [<database>]\n\n" +
 			"SSH-trigger the on-host backup oneshot (a `pg_dump -Fc | gzip` upload to R2)\n" +
 			"for the named database, or every backup-enabled database when omitted. Fans out\n" +
 			"across all regions by default; --region narrows to one, --cluster to one cluster.\n" +
@@ -196,7 +196,7 @@ func newDBListBackupsCmd(g globalFlags) *spec.Command {
 	return &spec.Command{
 		Name:    "list-backups",
 		Summary: "List R2 backups for one or all databases",
-		Description: "<env> [<database>]\n\n" +
+		Description: "list-backups <env> [<database>]\n\n" +
 			"List the backup archives in R2 for the named database (or every database when\n" +
 			"omitted), grouped by region and database. --region / --cluster narrow the set.\n" +
 			"Reads R2 with the operator's own AWS_* credentials.",
@@ -261,7 +261,7 @@ func newDBRestoreCmd(g globalFlags) *spec.Command {
 	return &spec.Command{
 		Name:    "restore",
 		Summary: "Restore a database from an R2 backup or a local dump (data-only)",
-		Description: "<env> <database>\n\n" +
+		Description: "restore <env> <database>\n\n" +
 			"SSH-trigger an on-host pg_restore of a database. By default restores the newest\n" +
 			"R2 backup; --from-key restores a specific key; --from-dump uploads a local\n" +
 			"pg_dump -Fc file and restores it (no R2 needed). Restore is DATA-ONLY — roles are\n" +

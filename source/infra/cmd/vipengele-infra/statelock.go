@@ -151,7 +151,7 @@ func newStackUnlockCmd(g globalFlags) *spec.Command {
 	return &spec.Command{
 		Name:        "unlock",
 		Summary:     "Remove stale state locks left by a cancelled or killed deploy",
-		Description: "Usage: unlock <env>",
+		Description: "unlock <env>",
 		Args:        spec.ExactArgs(1),
 		Run: func(ctx context.Context, inv *spec.Invocation) error {
 			projCfg, err := loadProjectConfig(g.config.Get(inv))

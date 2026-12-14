@@ -56,10 +56,11 @@ func newPkiInitCmd(g globalFlags) *spec.Command {
 	recipient := spec.StringFlag("recipient", "CI age recipient (age1…) for root-only issuer keys; default reuses the env's secret store recipient")
 	rootRecipient := spec.StringFlag("root-recipient", "existing offline operator recipient (age1…) for cold root keys; default generates a fresh key pair")
 	return &spec.Command{
-		Name:    "init",
-		Summary: "Create the env's PKI store (generates the offline root recipient unless --root-recipient is given)",
-		Args:    spec.ExactArgs(1),
-		Flags:   []spec.Flag{recipient, rootRecipient},
+		Name:        "init",
+		Summary:     "Create the env's PKI store (generates the offline root recipient unless --root-recipient is given)",
+		Description: "init <env>",
+		Args:        spec.ExactArgs(1),
+		Flags:       []spec.Flag{recipient, rootRecipient},
 		Run: func(_ context.Context, inv *spec.Invocation) error {
 			return runPkiInit(g.dir.Get(inv), inv.Args[0], recipient.Get(inv), rootRecipient.Get(inv))
 		},
@@ -127,10 +128,11 @@ func newPkiAddCmd(g globalFlags) *spec.Command {
 	topology := spec.StringFlag("topology", "trust-tree shape: two-tier (cold root + per-scope intermediates, the mesh) or root-only (the daemon)")
 	scope := spec.StringFlag("scope", "scope a root-only PKI serves (default global; not valid for two-tier)")
 	return &spec.Command{
-		Name:    "add",
-		Summary: "Generate a PKI root and record it in the store",
-		Args:    spec.ExactArgs(2),
-		Flags:   []spec.Flag{topology, scope},
+		Name:        "add",
+		Summary:     "Generate a PKI root and record it in the store",
+		Description: "add <env> <name>",
+		Args:        spec.ExactArgs(2),
+		Flags:       []spec.Flag{topology, scope},
 		Run: func(_ context.Context, inv *spec.Invocation) error {
 			return runPkiAdd(g.dir.Get(inv), inv.Args[0], inv.Args[1], topology.Get(inv), scope.Get(inv))
 		},
@@ -201,9 +203,10 @@ func runPkiAdd(dir, env, name, topology, scope string) error {
 
 func newPkiIntermediateCmd(g globalFlags) *spec.Command {
 	return &spec.Command{
-		Name:    "intermediate",
-		Summary: "Mint a per-scope intermediate CA for a two-tier PKI, signed offline by its cold root",
-		Args:    spec.ExactArgs(3),
+		Name:        "intermediate",
+		Summary:     "Mint a per-scope intermediate CA for a two-tier PKI, signed offline by its cold root",
+		Description: "intermediate <env> <name> <scope>",
+		Args:        spec.ExactArgs(3),
 		Run: func(_ context.Context, inv *spec.Invocation) error {
 			return runPkiIntermediate(g.dir.Get(inv), inv.Args[0], inv.Args[1], inv.Args[2])
 		},
@@ -352,9 +355,10 @@ func runPkiRotateIntermediate(dir, env, name, scope string) error {
 
 func newPkiRecoverIntermediateCmd(g globalFlags) *spec.Command {
 	return &spec.Command{
-		Name:    "recover-intermediate",
-		Summary: "Compromise recovery: re-mint one scope's intermediate from the cold root and force re-projection",
-		Args:    spec.ExactArgs(3),
+		Name:        "recover-intermediate",
+		Summary:     "Compromise recovery: re-mint one scope's intermediate from the cold root and force re-projection",
+		Description: "recover-intermediate <env> <name> <scope>",
+		Args:        spec.ExactArgs(3),
 		Run: func(_ context.Context, inv *spec.Invocation) error {
 			return runPkiRecoverIntermediate(g.dir.Get(inv), inv.Args[0], inv.Args[1], inv.Args[2])
 		},
@@ -604,9 +608,10 @@ func runPkiRotateRoot(dir, env, name string, finalize bool) error {
 
 func newPkiLsCmd(g globalFlags) *spec.Command {
 	return &spec.Command{
-		Name:    "ls",
-		Summary: "List the PKIs in the env's store (topology and tiers present)",
-		Args:    spec.ExactArgs(1),
+		Name:        "ls",
+		Summary:     "List the PKIs in the env's store (topology and tiers present)",
+		Description: "ls <env>",
+		Args:        spec.ExactArgs(1),
 		Run: func(_ context.Context, inv *spec.Invocation) error {
 			return runPkiLs(g.dir.Get(inv), inv.Args[0])
 		},
@@ -647,10 +652,11 @@ func runPkiLs(dir, env string) error {
 func newPkiRenewCmd(g globalFlags) *spec.Command {
 	sshKeyPath := spec.StringFlag("ssh-key", "path to the SSH deploy key used to push leaf.age to each host (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
 	return &spec.Command{
-		Name:    "renew",
-		Summary: "Mint fresh mesh leaf certificates for every service and SSH-push them to their hosts",
-		Args:    spec.ExactArgs(1),
-		Flags:   []spec.Flag{sshKeyPath},
+		Name:        "renew",
+		Summary:     "Mint fresh mesh leaf certificates for every service and SSH-push them to their hosts",
+		Description: "renew <env>",
+		Args:        spec.ExactArgs(1),
+		Flags:       []spec.Flag{sshKeyPath},
 		Run: func(ctx context.Context, inv *spec.Invocation) error {
 			return runPkiRenew(ctx, g.dir.Get(inv), inv.Args[0], sshKeyPath.Get(inv))
 		},

@@ -20,10 +20,11 @@ func newPreviewCmd(g globalFlags) *spec.Command {
 	report := spec.StringFlag("report", "write a markdown run report to this path (default: a temp file)")
 
 	return &spec.Command{
-		Name:    "preview",
-		Summary: "Preview infrastructure changes for an environment",
-		Args:    spec.ExactArgs(1),
-		Flags:   g.shared(stackConfig, format, report),
+		Name:        "preview",
+		Summary:     "Preview infrastructure changes for an environment",
+		Description: "preview <env>",
+		Args:        spec.ExactArgs(1),
+		Flags:       g.shared(stackConfig, format, report),
 		Run: func(ctx context.Context, inv *spec.Invocation) error {
 			return runPreview(ctx, inv.Args[0], stackConfig.Get(inv), g.config.Get(inv), g.dir.Get(inv), format.Get(inv), report.Get(inv))
 		},

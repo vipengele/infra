@@ -31,7 +31,7 @@ func newEphemeralUpCmd(g globalFlags) *spec.Command {
 	return &spec.Command{
 		Name:    "up",
 		Summary: "Provision a fresh ephemeral clone of a source env and replicate its live releases",
-		Description: "Usage: up --from <src> [--slug <s>] [--ttl <dur>]\n\n" +
+		Description: "up --from <src> [--slug <s>] [--ttl <dur>]\n\n" +
 			"Provision a fresh, network-segregated clone of --from's resource definition\n" +
 			"under a generated slug identity, then deliver the exact service/app SHAs\n" +
 			"currently live in the source env. The env self-expires after --ttl (default\n" +

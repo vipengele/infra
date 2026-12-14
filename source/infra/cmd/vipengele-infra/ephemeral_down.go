@@ -16,7 +16,7 @@ func newEphemeralDownCmd(g globalFlags) *spec.Command {
 	return &spec.Command{
 		Name:        "down",
 		Summary:     "Tear down an ephemeral environment and remove its stack",
-		Description: "Usage: down <slug>",
+		Description: "down <slug>",
 		Args:        spec.ExactArgs(1),
 		Run: func(ctx context.Context, inv *spec.Invocation) error {
 			return runEphemeralDown(ctx, g.config.Get(inv), inv.Args[0])

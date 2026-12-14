@@ -474,7 +474,7 @@ func newReleaseAppCmd(g globalFlags) *spec.Command {
 	return &spec.Command{
 		Name:    "app",
 		Summary: "Release (or roll back) a static app bundle to its ingress host",
-		Description: "<env> <name>\n\n" +
+		Description: "app <env> <name>\n\n" +
 			"Deliver an app's static bundle to its ingress host and atomically swap\n" +
 			"the served document root. With --bundle the local SPA build is packaged and\n" +
 			"pushed to the release store first; otherwise the bundle for --sha must already\n" +
