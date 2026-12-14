@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"go.vipengele.org/infra/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
 
 // Custom normalizes a Grafana-exported dashboard (ADR-0038) into the JSON body the

@@ -14,9 +14,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	iapp "go.vipengele.org/infra/internal/app"
-	"go.vipengele.org/infra/internal/release"
-	"go.vipengele.org/infra/internal/service"
+	iapp "go.vipengele.org/infra/v6/internal/app"
+	"go.vipengele.org/infra/v6/internal/release"
+	"go.vipengele.org/infra/v6/internal/service"
 )
 
 // stubS3 is a minimal release.NewStoreWithAPI-satisfying fake: only getObject

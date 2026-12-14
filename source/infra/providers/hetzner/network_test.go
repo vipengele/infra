@@ -7,8 +7,8 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.vipengele.org/infra/internal/tags"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/tags"
+	"go.vipengele.org/infra/v6/internal/types"
 	"gopkg.in/yaml.v3"
 )
 

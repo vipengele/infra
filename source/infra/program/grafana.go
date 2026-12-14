@@ -11,13 +11,13 @@ import (
 
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 
-	"go.vipengele.org/infra/internal/grafana"
-	"go.vipengele.org/infra/internal/grafanaalert"
-	"go.vipengele.org/infra/internal/grafanadash"
-	"go.vipengele.org/infra/internal/loader"
-	"go.vipengele.org/infra/internal/naming"
-	"go.vipengele.org/infra/internal/regions"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/grafana"
+	"go.vipengele.org/infra/v6/internal/grafanaalert"
+	"go.vipengele.org/infra/v6/internal/grafanadash"
+	"go.vipengele.org/infra/v6/internal/loader"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/regions"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // realizeGrafana pushes this env's dashboards, alert rules, and contact points to

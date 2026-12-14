@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 func secCfg(rl types.RateLimitConfig) types.SecurityConfig {

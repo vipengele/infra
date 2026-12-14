@@ -11,10 +11,10 @@ import (
 
 	hcloud "github.com/pulumi/pulumi-hcloud/sdk/go/hcloud"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"go.vipengele.org/infra/internal/cloudinit"
-	"go.vipengele.org/infra/internal/naming"
-	"go.vipengele.org/infra/internal/tags"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/cloudinit"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/tags"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // SSHKeyCache deduplicates env-scoped SSH key creation across every

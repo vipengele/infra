@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.vipengele.org/infra/internal/hostsecrets"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/hostsecrets"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // resolveOut awaits a known StringOutput (a granted PEM is a plan-time constant).

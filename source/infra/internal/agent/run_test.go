@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/ssh"
 
-	"go.vipengele.org/infra/internal/hostsecrets"
+	"go.vipengele.org/infra/v6/internal/hostsecrets"
 )
 
 // A service's files: map may span BOTH on-host blobs: an mtls_files: service that

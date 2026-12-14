@@ -21,7 +21,7 @@ func TestStaticNoCgoBuild(t *testing.T) {
 	}
 
 	out := filepath.Join(t.TempDir(), "vipengele-infra-agent")
-	cmd := exec.Command("go", "build", "-o", out, "go.vipengele.org/infra/cmd/vipengele-infra-agent")
+	cmd := exec.Command("go", "build", "-o", out, "go.vipengele.org/infra/v6/cmd/vipengele-infra-agent")
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH=amd64")
 	if combined, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("static CGO_ENABLED=0 linux build failed: %v\n%s", err, combined)

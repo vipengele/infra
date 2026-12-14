@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
@@ -13,15 +14,15 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/spf13/cobra"
-	"go.vipengele.org/infra/internal/dbbackup"
-	"go.vipengele.org/infra/internal/grafana"
-	"go.vipengele.org/infra/internal/loader"
-	"go.vipengele.org/infra/internal/otelcol"
-	"go.vipengele.org/infra/internal/pki"
-	"go.vipengele.org/infra/internal/secretstore"
-	"go.vipengele.org/infra/internal/types"
-	"go.vipengele.org/infra/internal/validate"
+	"go.vipengele.org/cli/spec"
+	"go.vipengele.org/infra/v6/internal/dbbackup"
+	"go.vipengele.org/infra/v6/internal/grafana"
+	"go.vipengele.org/infra/v6/internal/loader"
+	"go.vipengele.org/infra/v6/internal/otelcol"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/secretstore"
+	"go.vipengele.org/infra/v6/internal/types"
+	"go.vipengele.org/infra/v6/internal/validate"
 )
 
 // knownReservedSecrets are the (namespace → KEY) pairs vipengele-infra itself consumes
@@ -45,35 +46,33 @@ var knownReservedSecrets = map[string]map[string]bool{
 // state only: the provider is updated exclusively by `vipengele-infra deploy` when the
 // store change merges — the CLI deliberately has no provider write path, so a
 // deploy from main can never roll back a value the provider already serves.
-func newSecretCmd(dir *string) *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "secret",
-		Short: "Manage the env's git-committed encrypted secret store",
-	}
-	cmd.AddCommand(
-		newSecretInitCmd(dir),
-		newSecretSetCmd(dir),
-		newSecretLsCmd(dir),
-		newSecretRmCmd(dir),
-		newSecretRotateCmd(dir),
-	)
-	return cmd
-}
-
-func newSecretInitCmd(dir *string) *cobra.Command {
-	var recipient string
-	cmd := &cobra.Command{
-		Use:           "init <env>",
-		Short:         "Create the env's secret store (generates the master key unless --recipient is given)",
-		Args:          cobra.ExactArgs(1),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(_ *cobra.Command, args []string) error {
-			return runSecretInit(*dir, args[0], recipient)
+func newSecretCmd(g globalFlags) *spec.Command {
+	return &spec.Command{
+		Name:    "secret",
+		Summary: "Manage the env's git-committed encrypted secret store",
+		Flags:   g.shared(),
+		Commands: []*spec.Command{
+			newSecretInitCmd(g),
+			newSecretSetCmd(g),
+			newSecretLsCmd(g),
+			newSecretRmCmd(g),
+			newSecretRotateCmd(g),
 		},
 	}
-	cmd.Flags().StringVar(&recipient, "recipient", "", "existing age recipient (age1…) to encrypt to; default generates a fresh key pair")
-	return cmd
+}
+
+func newSecretInitCmd(g globalFlags) *spec.Command {
+	recipient := spec.StringFlag("recipient", "existing age recipient (age1…) to encrypt to; default generates a fresh key pair")
+	return &spec.Command{
+		Name:        "init",
+		Summary:     "Create the env's secret store (generates the master key unless --recipient is given)",
+		Description: "init <env>",
+		Args:        spec.ExactArgs(1),
+		Flags:       []spec.Flag{recipient},
+		Run: func(_ context.Context, inv *spec.Invocation) error {
+			return runSecretInit(g.dir.Get(inv), inv.Args[0], recipient.Get(inv))
+		},
+	}
 }
 
 func runSecretInit(dir, env, recipient string) error {
@@ -112,21 +111,19 @@ func runSecretInit(dir, env, recipient string) error {
 	return nil
 }
 
-func newSecretSetCmd(dir *string) *cobra.Command {
-	var generate, reserved bool
-	cmd := &cobra.Command{
-		Use:           "set <env> <service|namespace> <KEY>",
-		Short:         "Encrypt a secret value into the store (stdin, or --generate for a fresh random value)",
-		Args:          cobra.ExactArgs(3),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(_ *cobra.Command, args []string) error {
-			return runSecretWrite(*dir, args[0], args[1], args[2], generate, reserved)
+func newSecretSetCmd(g globalFlags) *spec.Command {
+	generate := spec.BoolFlag("generate", "mint a 32-byte random value instead of reading stdin (the plaintext is never displayed)")
+	reserved := spec.BoolFlag("reserved", "write an vipengele-infra-internal reserved secret: the second arg is a reserved namespace (e.g. observability), not a service")
+	return &spec.Command{
+		Name:        "set",
+		Summary:     "Encrypt a secret value into the store (stdin, or --generate for a fresh random value)",
+		Description: "set <env> <service|namespace> <KEY>",
+		Args:        spec.ExactArgs(3),
+		Flags:       []spec.Flag{generate, reserved},
+		Run: func(_ context.Context, inv *spec.Invocation) error {
+			return runSecretWrite(g.dir.Get(inv), inv.Args[0], inv.Args[1], inv.Args[2], generate.Get(inv), reserved.Get(inv))
 		},
 	}
-	cmd.Flags().BoolVar(&generate, "generate", false, "mint a 32-byte random value instead of reading stdin (the plaintext is never displayed)")
-	cmd.Flags().BoolVar(&reserved, "reserved", false, "write an vipengele-infra-internal reserved secret: the second arg is a reserved namespace (e.g. observability), not a service")
-	return cmd
 }
 
 // runSecretWrite is the single value-write path (`set`): encrypt one value to
@@ -228,20 +225,18 @@ func readSecretStdin() ([]byte, error) {
 	return b, nil
 }
 
-func newSecretLsCmd(dir *string) *cobra.Command {
-	var reserved bool
-	cmd := &cobra.Command{
-		Use:           "ls <env> <service|namespace>",
-		Short:         "List the secret keys stored for a service",
-		Args:          cobra.ExactArgs(2),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(_ *cobra.Command, args []string) error {
-			return runSecretLs(*dir, args[0], args[1], reserved)
+func newSecretLsCmd(g globalFlags) *spec.Command {
+	reserved := spec.BoolFlag("reserved", "list an vipengele-infra-internal reserved namespace (e.g. observability) rather than a service")
+	return &spec.Command{
+		Name:        "ls",
+		Summary:     "List the secret keys stored for a service",
+		Description: "ls <env> <service|namespace>",
+		Args:        spec.ExactArgs(2),
+		Flags:       []spec.Flag{reserved},
+		Run: func(_ context.Context, inv *spec.Invocation) error {
+			return runSecretLs(g.dir.Get(inv), inv.Args[0], inv.Args[1], reserved.Get(inv))
 		},
 	}
-	cmd.Flags().BoolVar(&reserved, "reserved", false, "list an vipengele-infra-internal reserved namespace (e.g. observability) rather than a service")
-	return cmd
 }
 
 func runSecretLs(dir, env, name string, reserved bool) error {
@@ -280,20 +275,18 @@ func runSecretLs(dir, env, name string, reserved bool) error {
 	return nil
 }
 
-func newSecretRmCmd(dir *string) *cobra.Command {
-	var reserved bool
-	cmd := &cobra.Command{
-		Use:           "rm <env> <service|namespace> <KEY>",
-		Short:         "Remove a secret's ciphertext from the store",
-		Args:          cobra.ExactArgs(3),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(_ *cobra.Command, args []string) error {
-			return runSecretRm(*dir, args[0], args[1], args[2], reserved)
+func newSecretRmCmd(g globalFlags) *spec.Command {
+	reserved := spec.BoolFlag("reserved", "remove from an vipengele-infra-internal reserved namespace (e.g. observability) rather than a service")
+	return &spec.Command{
+		Name:        "rm",
+		Summary:     "Remove a secret's ciphertext from the store",
+		Description: "rm <env> <service|namespace> <KEY>",
+		Args:        spec.ExactArgs(3),
+		Flags:       []spec.Flag{reserved},
+		Run: func(_ context.Context, inv *spec.Invocation) error {
+			return runSecretRm(g.dir.Get(inv), inv.Args[0], inv.Args[1], inv.Args[2], reserved.Get(inv))
 		},
 	}
-	cmd.Flags().BoolVar(&reserved, "reserved", false, "remove from an vipengele-infra-internal reserved namespace (e.g. observability) rather than a service")
-	return cmd
 }
 
 func runSecretRm(dir, env, name, key string, reserved bool) error {
@@ -329,21 +322,19 @@ func runSecretRm(dir, env, name, key string, reserved bool) error {
 // recipient), not a secret value — values are replaced with `set`, which is an
 // upsert. `rekey` is kept as an alias: Vault and the age/SOPS community use
 // that word for exactly this operation.
-func newSecretRotateCmd(dir *string) *cobra.Command {
-	var recipient string
-	cmd := &cobra.Command{
-		Use:           "rotate <env>",
-		Aliases:       []string{"rekey"},
-		Short:         "Rotate the env's master key pair and re-encrypt every stored value",
-		Args:          cobra.ExactArgs(1),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(_ *cobra.Command, args []string) error {
-			return runSecretRotate(*dir, args[0], recipient)
+func newSecretRotateCmd(g globalFlags) *spec.Command {
+	recipient := spec.StringFlag("recipient", "new age recipient (age1…) to re-encrypt to; default generates a fresh key pair")
+	return &spec.Command{
+		Name:        "rotate",
+		Aliases:     []string{"rekey"},
+		Summary:     "Rotate the env's master key pair and re-encrypt every stored value",
+		Description: "rotate <env>",
+		Args:        spec.ExactArgs(1),
+		Flags:       []spec.Flag{recipient},
+		Run: func(_ context.Context, inv *spec.Invocation) error {
+			return runSecretRotate(g.dir.Get(inv), inv.Args[0], recipient.Get(inv))
 		},
 	}
-	cmd.Flags().StringVar(&recipient, "recipient", "", "new age recipient (age1…) to re-encrypt to; default generates a fresh key pair")
-	return cmd
 }
 
 func runSecretRotate(dir, env, recipient string) error {

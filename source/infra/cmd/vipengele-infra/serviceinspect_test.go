@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/spf13/cobra"
+	"go.vipengele.org/cli/spec"
 
-	"go.vipengele.org/infra/internal/service"
+	"go.vipengele.org/infra/v6/internal/service"
 )
 
 func targets() []service.DeployTarget {
@@ -547,8 +547,15 @@ func TestSSHAccount(t *testing.T) {
 // The commands are wired by hand, so a renamed flag or a changed arg count is a silent
 // break the compiler cannot catch.
 func TestCommandsAreWired(t *testing.T) {
-	cfg := "vipengele-infra.yaml"
-	root := newServiceCmd(&cfg)
+	root := newServiceCmd(newGlobalFlags())
+	hasFlag := func(c *spec.Command, name string) bool {
+		for _, f := range c.Flags {
+			if f.Name() == name {
+				return true
+			}
+		}
+		return false
+	}
 
 	want := map[string][]string{
 		"instances":  {"region", "host", "stack-config", "ssh-key"},
@@ -558,9 +565,9 @@ func TestCommandsAreWired(t *testing.T) {
 		"restart":    {"region", "host", "instance"}, // --instance: the precondition
 	}
 	for verb, flags := range want {
-		var found *cobra.Command
-		for _, c := range root.Commands() {
-			if strings.HasPrefix(c.Use, verb) {
+		var found *spec.Command
+		for _, c := range root.Commands {
+			if c.Name == verb {
 				found = c
 				break
 			}
@@ -570,7 +577,7 @@ func TestCommandsAreWired(t *testing.T) {
 			continue
 		}
 		for _, f := range flags {
-			if found.Flags().Lookup(f) == nil {
+			if !hasFlag(found, f) {
 				t.Errorf("`service %s` is missing --%s", verb, f)
 			}
 		}
@@ -578,8 +585,8 @@ func TestCommandsAreWired(t *testing.T) {
 
 	// --instance is meaningless where nothing acts on a live process, and offering it
 	// would imply a precondition that is never checked.
-	for _, c := range root.Commands() {
-		if strings.HasPrefix(c.Use, "instances") && c.Flags().Lookup("instance") != nil {
+	for _, c := range root.Commands {
+		if c.Name == "instances" && hasFlag(c, "instance") {
 			t.Error("`service instances` must not offer --instance: it lists them, it does not target one")
 		}
 	}

@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os/exec"
 
-	"github.com/spf13/cobra"
-	"go.vipengele.org/infra/internal/remote"
-	"go.vipengele.org/infra/internal/service"
+	"go.vipengele.org/cli/spec"
+	"go.vipengele.org/infra/v6/internal/remote"
+	"go.vipengele.org/infra/v6/internal/service"
 )
 
 // newServiceCmd operates on already-deployed services over SSH — ADR-0041's SSH plane.
@@ -17,44 +17,42 @@ import (
 //
 // Everything here is systemd, /proc and the on-host descriptor, reached as the
 // sudo-capable deploy user we already connect as — no service-side code at all.
-func newServiceCmd(configPath *string) *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "service",
-		Short: "Operate on deployed services",
+func newServiceCmd(g globalFlags) *spec.Command {
+	return &spec.Command{
+		Name:    "service",
+		Summary: "Operate on deployed services",
+		Flags:   g.shared(),
+		Commands: []*spec.Command{
+			newServiceRestartCmd(g),
+			newServiceInstancesCmd(g),
+			newServiceLogsCmd(g),
+			newServiceStatusCmd(g),
+			newServiceMeshCheckCmd(g),
+		},
 	}
-	cmd.AddCommand(
-		newServiceRestartCmd(configPath),
-		newServiceInstancesCmd(configPath),
-		newServiceLogsCmd(configPath),
-		newServiceStatusCmd(configPath),
-		newServiceMeshCheckCmd(configPath),
-	)
-	return cmd
 }
 
-func newServiceRestartCmd(configPath *string) *cobra.Command {
-	var stackConfig, sshKeyPath string
-	var sel selector
-	cmd := &cobra.Command{
-		Use:   "restart <env> <service>",
-		Short: "Restart a service's systemd unit on every host it deploys to",
-		Long: `Restart a service's systemd unit, then verify it came back up.
+func newServiceRestartCmd(g globalFlags) *spec.Command {
+	stackConfig := spec.StringFlag("stack-config", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
+	sshKeyPath := spec.StringFlag("ssh-key", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
+	sel := newSelectorFlags(true)
+	return &spec.Command{
+		Name:    "restart",
+		Summary: "Restart a service's systemd unit on every host it deploys to",
+		Description: `restart <env> <service>
+
+Restart a service's systemd unit, then verify it came back up.
 
 --instance asserts WHICH process you are restarting: the id is regenerated on every
 start, so if the service restarted between your last look and this command, the id no
 longer matches and the restart is refused rather than silently acting on a different
 incarnation.`,
-		Args:          cobra.ExactArgs(2),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return runServiceRestart(cmd.Context(), *configPath, args[0], args[1], stackConfig, sshKeyPath, sel)
+		Args:  spec.ExactArgs(2),
+		Flags: append([]spec.Flag{stackConfig, sshKeyPath}, sel.flags()...),
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			return runServiceRestart(ctx, g.config.Get(inv), inv.Args[0], inv.Args[1], stackConfig.Get(inv), sshKeyPath.Get(inv), sel.selector(inv))
 		},
 	}
-	cmd.Flags().StringVar(&stackConfig, "stack-config", "", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
-	cmd.Flags().StringVar(&sshKeyPath, "ssh-key", "", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
-	addSelectorFlags(cmd, &sel, true)
-	return cmd
 }
 
 func runServiceRestart(ctx context.Context, configPath, env, svc, stackConfigPath, sshKeyPath string, sel selector) error {

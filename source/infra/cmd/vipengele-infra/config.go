@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"go.vipengele.org/infra/internal/types"
-	"go.vipengele.org/infra/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/types"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
 
 // defaultEphemeralMaxTTL is the built-in hard ceiling on an ephemeral env's TTL,

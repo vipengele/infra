@@ -84,6 +84,42 @@ runs:
         fi
         echo "pulumi ${got} (mirrored, verified)"
 
+    # Every release's checksums.txt is signed with minisign, and install.sh verifies that
+    # signature against the key it embeds before it trusts a checksum. Without minisign on
+    # PATH install.sh cannot check it and refuses to install, so the action puts it there first.
+    # The archive is pinned by its SHA-256, as toleo-ship.yml pins it for signing, so the tool
+    # that decides whether the binary is genuine is itself fetched verified.
+    - name: Install minisign
+      shell: bash
+      env:
+        MINISIGN_URL: https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-linux.tar.gz
+        MINISIGN_SHA256: 9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73
+      run: |
+        set -euo pipefail
+        if command -v minisign >/dev/null 2>&1; then
+          echo "minisign already on PATH: $(command -v minisign)"
+          exit 0
+        fi
+        case "$(uname -s)/$(uname -m)" in
+          Linux/x86_64)  MEMBER=minisign-linux/x86_64/minisign ;;
+          Linux/aarch64) MEMBER=minisign-linux/aarch64/minisign ;;
+          *)
+            echo "::error::minisign is not on PATH and this action installs it only on Linux (x86_64, aarch64). Install minisign (for example 'brew install minisign') before this step so the release signature can be verified."
+            exit 1
+            ;;
+        esac
+        DEST="$(mktemp -d "${RUNNER_TEMP}/minisign.XXXXXX")"
+        ARCHIVE="${DEST}/${MINISIGN_URL##*/}"
+        curl -fsSL --proto '=https' -o "${ARCHIVE}" "${MINISIGN_URL}"
+        GOT="$(sha256sum "${ARCHIVE}" | cut -d' ' -f1)"
+        if [ "${GOT}" != "${MINISIGN_SHA256}" ]; then
+          echo "::error::${MINISIGN_URL##*/} has SHA-256 ${GOT}, not the pinned ${MINISIGN_SHA256}"
+          exit 1
+        fi
+        tar -xzf "${ARCHIVE}" -C "${DEST}" "${MEMBER}"
+        chmod +x "${DEST}/${MEMBER}"
+        echo "${DEST}/${MEMBER%/*}" >> "$GITHUB_PATH"
+
     - name: Install vipengele-infra
       shell: bash
       env:
@@ -94,11 +130,17 @@ runs:
         # and executed as a separate step, not piped straight from curl into sh,
         # so the whole script is on disk before any of it runs — a response that
         # is truncated or altered mid-flight can't execute the prefix that did
-        # arrive. Same shape as wardnet/bulwark's own installer step.
+        # arrive.
+        #
+        # install.sh is rendered from the update configuration the CLI updates itself with
+        # (go.vipengele.org/update/installscript). It downloads the binary and checksums.txt,
+        # verifies checksums.txt.minisig against the release key it embeds (minisign is on
+        # PATH from the step above, and the script refuses to install when the signature is
+        # missing or wrong), then verifies the binary's digest. VIPENGELE_INFRA_ALLOW_UNSIGNED
+        # is deliberately never set here.
         #
         # version must name a RELEASE (vX.Y.Z, optionally with a pre-release
-        # suffix like v6.2.0-rc.1 — release.yml publishes assets for any
-        # v*.*.* tag) or "latest". Reject anything else up front: the floating
+        # suffix like v6.2.0-rc.1) or "latest". Reject anything else up front: the floating
         # major alias (`v6`) is a git tag with no release assets, so passing it
         # here used to surface only as a bare `curl: 404` at the asset URL.
         if [[ "${VERSION}" != "latest" && ! "${VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then

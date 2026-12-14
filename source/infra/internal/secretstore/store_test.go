@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.vipengele.org/infra/internal/secretstore"
+	"go.vipengele.org/infra/v6/internal/secretstore"
 )
 
 func TestPath(t *testing.T) {

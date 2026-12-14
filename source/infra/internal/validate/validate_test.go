@@ -10,13 +10,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.vipengele.org/infra/internal/meshpaths"
-	"go.vipengele.org/infra/internal/nginx"
-	"go.vipengele.org/infra/internal/pgrole"
-	"go.vipengele.org/infra/internal/regions"
-	"go.vipengele.org/infra/internal/secretstore"
-	"go.vipengele.org/infra/internal/sizes"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/nginx"
+	"go.vipengele.org/infra/v6/internal/pgrole"
+	"go.vipengele.org/infra/v6/internal/regions"
+	"go.vipengele.org/infra/v6/internal/secretstore"
+	"go.vipengele.org/infra/v6/internal/sizes"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 const testdataDir = "testdata"

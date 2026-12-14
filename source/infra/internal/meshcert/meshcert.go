@@ -15,9 +15,9 @@ import (
 	"fmt"
 	"sort"
 
-	"go.vipengele.org/infra/internal/meshpaths"
-	"go.vipengele.org/infra/internal/pki"
-	"go.vipengele.org/infra/internal/secretstore"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/secretstore"
 )
 
 // Mesh cert delivery contract — shared by `vipengele-infra pki renew` (which writes the

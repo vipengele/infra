@@ -6,11 +6,11 @@ import (
 
 	"github.com/pulumi/pulumi-command/sdk/go/command/remote"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"go.vipengele.org/infra/internal/dbbackup"
-	"go.vipengele.org/infra/internal/naming"
-	"go.vipengele.org/infra/internal/postgres"
-	iremote "go.vipengele.org/infra/internal/remote"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/dbbackup"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/postgres"
+	iremote "go.vipengele.org/infra/v6/internal/remote"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // provisionDatabaseBackups installs the per-database backup timer on each cluster

@@ -12,7 +12,7 @@ import (
 	"strings"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"go.vipengele.org/infra/internal/meshnginx"
+	"go.vipengele.org/infra/v6/internal/meshnginx"
 	"gopkg.in/yaml.v3"
 )
 

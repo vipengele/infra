@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"go.vipengele.org/infra/internal/loader"
+	"go.vipengele.org/infra/v6/internal/loader"
 )
 
 // meshBaseline is the deploy-time half of mesh leaf delivery (ADR-0035). After

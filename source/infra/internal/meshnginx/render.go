@@ -24,7 +24,7 @@ import (
 	"strings"
 
 	crossplane "github.com/nginxinc/nginx-go-crossplane"
-	"go.vipengele.org/infra/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
 )
 
 // dir constructs a simple (block-less) nginx directive.

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"go.vipengele.org/infra/internal/meshpaths"
-	"go.vipengele.org/infra/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
 
 // MeshSupportedVersion is the mesh descriptor schema version this agent

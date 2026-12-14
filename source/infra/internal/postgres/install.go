@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"go.vipengele.org/infra/internal/aptlock"
+	"go.vipengele.org/infra/v6/internal/aptlock"
 )
 
 // InstallScript renders the idempotent shell that installs the PGDG Postgres server

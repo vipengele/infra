@@ -5,9 +5,9 @@ import (
 
 	hcloud "github.com/pulumi/pulumi-hcloud/sdk/go/hcloud"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"go.vipengele.org/infra/internal/naming"
-	"go.vipengele.org/infra/internal/tags"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/tags"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // hetznerMinVolumeGB is Hetzner Cloud's minimum block-volume size. A smaller request

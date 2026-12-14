@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.vipengele.org/infra/internal/types"
-	"go.vipengele.org/infra/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/types"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
 
 // testdataDir reuses the validate package's fixture environments.

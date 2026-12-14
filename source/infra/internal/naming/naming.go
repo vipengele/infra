@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // usage is the fixed top-level namespace segment.

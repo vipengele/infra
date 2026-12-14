@@ -9,7 +9,7 @@ package manifest
 import (
 	"fmt"
 
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/types"
 	"gopkg.in/yaml.v3"
 )
 

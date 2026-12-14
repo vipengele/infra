@@ -20,7 +20,7 @@ import (
 	"strconv"
 	"strings"
 
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // Severity levels, the fixed enum an alert (built-in or custom) carries. They are

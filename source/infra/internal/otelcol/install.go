@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"go.vipengele.org/infra/internal/hostpaths"
+	"go.vipengele.org/infra/v6/internal/hostpaths"
 )
 
 // InstallScript renders the idempotent shell that installs the off-the-shelf

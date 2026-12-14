@@ -12,20 +12,20 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/spf13/cobra"
+	"go.vipengele.org/cli/spec"
 
-	"go.vipengele.org/infra/internal/hostpaths"
-	"go.vipengele.org/infra/internal/hostsecrets"
-	"go.vipengele.org/infra/internal/loader"
-	"go.vipengele.org/infra/internal/meshcert"
-	"go.vipengele.org/infra/internal/meshpaths"
-	"go.vipengele.org/infra/internal/meshplan"
-	"go.vipengele.org/infra/internal/naming"
-	"go.vipengele.org/infra/internal/pki"
-	"go.vipengele.org/infra/internal/secretstore"
-	"go.vipengele.org/infra/internal/service"
-	"go.vipengele.org/infra/internal/types"
-	"go.vipengele.org/infra/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/hostpaths"
+	"go.vipengele.org/infra/v6/internal/hostsecrets"
+	"go.vipengele.org/infra/v6/internal/loader"
+	"go.vipengele.org/infra/v6/internal/meshcert"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/meshplan"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/secretstore"
+	"go.vipengele.org/infra/v6/internal/service"
+	"go.vipengele.org/infra/v6/internal/types"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
 
 // newPkiCmd manages the env's committed encrypted PKI store
@@ -35,38 +35,36 @@ import (
 // from the committed intermediates and writes them to the secrets provider,
 // deliberately decoupled from `vipengele-infra deploy` so cert renewal never pushes
 // un-shipped infra changes.
-func newPkiCmd(dir *string) *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "pki",
-		Short: "Manage the env's git-committed encrypted PKI store",
-	}
-	cmd.AddCommand(
-		newPkiInitCmd(dir),
-		newPkiAddCmd(dir),
-		newPkiIntermediateCmd(dir),
-		newPkiRotateCmd(dir),
-		newPkiRecoverIntermediateCmd(dir),
-		newPkiRenewCmd(dir),
-		newPkiLsCmd(dir),
-	)
-	return cmd
-}
-
-func newPkiInitCmd(dir *string) *cobra.Command {
-	var recipient, rootRecipient string
-	cmd := &cobra.Command{
-		Use:           "init <env>",
-		Short:         "Create the env's PKI store (generates the offline root recipient unless --root-recipient is given)",
-		Args:          cobra.ExactArgs(1),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(_ *cobra.Command, args []string) error {
-			return runPkiInit(*dir, args[0], recipient, rootRecipient)
+func newPkiCmd(g globalFlags) *spec.Command {
+	return &spec.Command{
+		Name:    "pki",
+		Summary: "Manage the env's git-committed encrypted PKI store",
+		Flags:   g.shared(),
+		Commands: []*spec.Command{
+			newPkiInitCmd(g),
+			newPkiAddCmd(g),
+			newPkiIntermediateCmd(g),
+			newPkiRotateCmd(g),
+			newPkiRecoverIntermediateCmd(g),
+			newPkiRenewCmd(g),
+			newPkiLsCmd(g),
 		},
 	}
-	cmd.Flags().StringVar(&recipient, "recipient", "", "CI age recipient (age1…) for root-only issuer keys; default reuses the env's secret store recipient")
-	cmd.Flags().StringVar(&rootRecipient, "root-recipient", "", "existing offline operator recipient (age1…) for cold root keys; default generates a fresh key pair")
-	return cmd
+}
+
+func newPkiInitCmd(g globalFlags) *spec.Command {
+	recipient := spec.StringFlag("recipient", "CI age recipient (age1…) for root-only issuer keys; default reuses the env's secret store recipient")
+	rootRecipient := spec.StringFlag("root-recipient", "existing offline operator recipient (age1…) for cold root keys; default generates a fresh key pair")
+	return &spec.Command{
+		Name:        "init",
+		Summary:     "Create the env's PKI store (generates the offline root recipient unless --root-recipient is given)",
+		Description: "init <env>",
+		Args:        spec.ExactArgs(1),
+		Flags:       []spec.Flag{recipient, rootRecipient},
+		Run: func(_ context.Context, inv *spec.Invocation) error {
+			return runPkiInit(g.dir.Get(inv), inv.Args[0], recipient.Get(inv), rootRecipient.Get(inv))
+		},
+	}
 }
 
 // runPkiInit creates the store with its two recipients. The CI recipient is, by
@@ -126,21 +124,19 @@ func runPkiInit(dir, env, recipient, rootRecipient string) error {
 	return nil
 }
 
-func newPkiAddCmd(dir *string) *cobra.Command {
-	var topology, scope string
-	cmd := &cobra.Command{
-		Use:           "add <env> <name>",
-		Short:         "Generate a PKI root and record it in the store",
-		Args:          cobra.ExactArgs(2),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(_ *cobra.Command, args []string) error {
-			return runPkiAdd(*dir, args[0], args[1], topology, scope)
+func newPkiAddCmd(g globalFlags) *spec.Command {
+	topology := spec.StringFlag("topology", "trust-tree shape: two-tier (cold root + per-scope intermediates, the mesh) or root-only (the daemon)")
+	scope := spec.StringFlag("scope", "scope a root-only PKI serves (default global; not valid for two-tier)")
+	return &spec.Command{
+		Name:        "add",
+		Summary:     "Generate a PKI root and record it in the store",
+		Description: "add <env> <name>",
+		Args:        spec.ExactArgs(2),
+		Flags:       []spec.Flag{topology, scope},
+		Run: func(_ context.Context, inv *spec.Invocation) error {
+			return runPkiAdd(g.dir.Get(inv), inv.Args[0], inv.Args[1], topology.Get(inv), scope.Get(inv))
 		},
 	}
-	cmd.Flags().StringVar(&topology, "topology", "", "trust-tree shape: two-tier (cold root + per-scope intermediates, the mesh) or root-only (the daemon)")
-	cmd.Flags().StringVar(&scope, "scope", "", "scope a root-only PKI serves (default global; not valid for two-tier)")
-	return cmd
 }
 
 // runPkiAdd generates a root CA and records it. A two-tier root is cold —
@@ -205,18 +201,16 @@ func runPkiAdd(dir, env, name, topology, scope string) error {
 	return nil
 }
 
-func newPkiIntermediateCmd(dir *string) *cobra.Command {
-	cmd := &cobra.Command{
-		Use:           "intermediate <env> <name> <scope>",
-		Short:         "Mint a per-scope intermediate CA for a two-tier PKI, signed offline by its cold root",
-		Args:          cobra.ExactArgs(3),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(_ *cobra.Command, args []string) error {
-			return runPkiIntermediate(*dir, args[0], args[1], args[2])
+func newPkiIntermediateCmd(g globalFlags) *spec.Command {
+	return &spec.Command{
+		Name:        "intermediate",
+		Summary:     "Mint a per-scope intermediate CA for a two-tier PKI, signed offline by its cold root",
+		Description: "intermediate <env> <name> <scope>",
+		Args:        spec.ExactArgs(3),
+		Run: func(_ context.Context, inv *spec.Invocation) error {
+			return runPkiIntermediate(g.dir.Get(inv), inv.Args[0], inv.Args[1], inv.Args[2])
 		},
 	}
-	return cmd
 }
 
 // runPkiIntermediate is the operator-run, offline step that mints a per-scope
@@ -277,13 +271,16 @@ func runPkiIntermediate(dir, env, name, scope string) error {
 	return nil
 }
 
-func newPkiRotateCmd(dir *string) *cobra.Command {
-	var leaf, root, finalize bool
-	var intermediate string
-	cmd := &cobra.Command{
-		Use:   "rotate <env> <name>",
-		Short: "Rotate a tier of a two-tier PKI: --leaf, --intermediate <scope>, or --root",
-		Long: "Rotate one tier of a two-tier PKI. Exactly one of --leaf, --intermediate, or --root.\n\n" +
+func newPkiRotateCmd(g globalFlags) *spec.Command {
+	leaf := spec.BoolFlag("leaf", "explain how short-TTL leaves rotate (via `vipengele-infra pki renew`)")
+	intermediate := spec.StringFlag("intermediate", "re-mint the named scope's intermediate from the cold root")
+	root := spec.BoolFlag("root", "rotate the cold root with a dual-root overlap")
+	finalize := spec.BoolFlag("finalize", "with --root: drop the retained old root, ending the overlap")
+	return &spec.Command{
+		Name:    "rotate",
+		Summary: "Rotate a tier of a two-tier PKI: --leaf, --intermediate <scope>, or --root",
+		Description: "rotate <env> <name>\n\n" +
+			"Rotate one tier of a two-tier PKI. Exactly one of --leaf, --intermediate, or --root.\n\n" +
 			"  --leaf                 short-TTL leaves rotate by redeploy; this prints how (see `vipengele-infra pki renew`).\n" +
 			"  --intermediate <scope> re-mint one scope's intermediate from the cold root (offline; needs " + pki.RootIdentityEnvVar + ").\n" +
 			"                         Invisible to other regions — the mesh's regional boundary keeps each region's\n" +
@@ -291,12 +288,13 @@ func newPkiRotateCmd(dir *string) *cobra.Command {
 			"  --root                 dual-root overlap: mint a new cold root, retain the old one, and re-sign every\n" +
 			"                         intermediate from the new root (keys preserved, so live leaves keep verifying).\n" +
 			"                         Both roots verify during the overlap; run again with --finalize to drop the old root.",
-		Args:          cobra.ExactArgs(2),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(_ *cobra.Command, args []string) error {
+		Args:  spec.ExactArgs(2),
+		Flags: []spec.Flag{leaf, intermediate, root, finalize},
+		Run: func(_ context.Context, inv *spec.Invocation) error {
+			isLeaf, isRoot, doFinalize := leaf.Get(inv), root.Get(inv), finalize.Get(inv)
+			scope := intermediate.Get(inv)
 			modes := 0
-			for _, on := range []bool{leaf, intermediate != "", root} {
+			for _, on := range []bool{isLeaf, scope != "", isRoot} {
 				if on {
 					modes++
 				}
@@ -304,24 +302,20 @@ func newPkiRotateCmd(dir *string) *cobra.Command {
 			if modes != 1 {
 				return fmt.Errorf("choose exactly one of --leaf, --intermediate <scope>, or --root")
 			}
-			if finalize && !root {
+			if doFinalize && !isRoot {
 				return fmt.Errorf("--finalize is only valid with --root")
 			}
+			dir := g.dir.Get(inv)
 			switch {
-			case leaf:
-				return runPkiRotateLeaf(args[0], args[1])
-			case intermediate != "":
-				return runPkiRotateIntermediate(*dir, args[0], args[1], intermediate)
+			case isLeaf:
+				return runPkiRotateLeaf(inv.Args[0], inv.Args[1])
+			case scope != "":
+				return runPkiRotateIntermediate(dir, inv.Args[0], inv.Args[1], scope)
 			default:
-				return runPkiRotateRoot(*dir, args[0], args[1], finalize)
+				return runPkiRotateRoot(dir, inv.Args[0], inv.Args[1], doFinalize)
 			}
 		},
 	}
-	cmd.Flags().BoolVar(&leaf, "leaf", false, "explain how short-TTL leaves rotate (via `vipengele-infra pki renew`)")
-	cmd.Flags().StringVar(&intermediate, "intermediate", "", "re-mint the named scope's intermediate from the cold root")
-	cmd.Flags().BoolVar(&root, "root", false, "rotate the cold root with a dual-root overlap")
-	cmd.Flags().BoolVar(&finalize, "finalize", false, "with --root: drop the retained old root, ending the overlap")
-	return cmd
 }
 
 // runPkiRotateLeaf documents leaf rotation. Mesh leaves are short-TTL and expiry
@@ -359,18 +353,16 @@ func runPkiRotateIntermediate(dir, env, name, scope string) error {
 	return nil
 }
 
-func newPkiRecoverIntermediateCmd(dir *string) *cobra.Command {
-	cmd := &cobra.Command{
-		Use:           "recover-intermediate <env> <name> <scope>",
-		Short:         "Compromise recovery: re-mint one scope's intermediate from the cold root and force re-projection",
-		Args:          cobra.ExactArgs(3),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(_ *cobra.Command, args []string) error {
-			return runPkiRecoverIntermediate(*dir, args[0], args[1], args[2])
+func newPkiRecoverIntermediateCmd(g globalFlags) *spec.Command {
+	return &spec.Command{
+		Name:        "recover-intermediate",
+		Summary:     "Compromise recovery: re-mint one scope's intermediate from the cold root and force re-projection",
+		Description: "recover-intermediate <env> <name> <scope>",
+		Args:        spec.ExactArgs(3),
+		Run: func(_ context.Context, inv *spec.Invocation) error {
+			return runPkiRecoverIntermediate(g.dir.Get(inv), inv.Args[0], inv.Args[1], inv.Args[2])
 		},
 	}
-	return cmd
 }
 
 // runPkiRecoverIntermediate handles a *compromised* intermediate key. The crypto
@@ -614,15 +606,14 @@ func runPkiRotateRoot(dir, env, name string, finalize bool) error {
 	return nil
 }
 
-func newPkiLsCmd(dir *string) *cobra.Command {
-	return &cobra.Command{
-		Use:           "ls <env>",
-		Short:         "List the PKIs in the env's store (topology and tiers present)",
-		Args:          cobra.ExactArgs(1),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(_ *cobra.Command, args []string) error {
-			return runPkiLs(*dir, args[0])
+func newPkiLsCmd(g globalFlags) *spec.Command {
+	return &spec.Command{
+		Name:        "ls",
+		Summary:     "List the PKIs in the env's store (topology and tiers present)",
+		Description: "ls <env>",
+		Args:        spec.ExactArgs(1),
+		Run: func(_ context.Context, inv *spec.Invocation) error {
+			return runPkiLs(g.dir.Get(inv), inv.Args[0])
 		},
 	}
 }
@@ -658,20 +649,18 @@ func runPkiLs(dir, env string) error {
 	return nil
 }
 
-func newPkiRenewCmd(dir *string) *cobra.Command {
-	var sshKeyPath string
-	cmd := &cobra.Command{
-		Use:           "renew <env>",
-		Short:         "Mint fresh mesh leaf certificates for every service and SSH-push them to their hosts",
-		Args:          cobra.ExactArgs(1),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return runPkiRenew(cmd.Context(), *dir, args[0], sshKeyPath)
+func newPkiRenewCmd(g globalFlags) *spec.Command {
+	sshKeyPath := spec.StringFlag("ssh-key", "path to the SSH deploy key used to push leaf.age to each host (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
+	return &spec.Command{
+		Name:        "renew",
+		Summary:     "Mint fresh mesh leaf certificates for every service and SSH-push them to their hosts",
+		Description: "renew <env>",
+		Args:        spec.ExactArgs(1),
+		Flags:       []spec.Flag{sshKeyPath},
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			return runPkiRenew(ctx, g.dir.Get(inv), inv.Args[0], sshKeyPath.Get(inv))
 		},
 	}
-	cmd.Flags().StringVar(&sshKeyPath, "ssh-key", "", "path to the SSH deploy key used to push leaf.age to each host (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
-	return cmd
 }
 
 // runPkiRenew mints a fresh short-TTL leaf for every service's mesh `pki:` from

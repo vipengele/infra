@@ -1,25 +1,30 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os/exec"
 	"sort"
 	"strings"
 
-	"github.com/spf13/cobra"
+	"go.vipengele.org/cli/spec"
 )
 
-func newMatrixCmd() *cobra.Command {
-	var base, head string
+func newMatrixCmd(g globalFlags) *spec.Command {
+	base := spec.StringFlag("base", "base git ref (required)")
+	head := spec.StringFlag("head", "head git ref", spec.Default("HEAD"))
 
-	cmd := &cobra.Command{
-		Use:           "matrix",
-		Short:         "Compute the GHA environment matrix from a git diff",
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(_ *cobra.Command, _ []string) error {
-			out, err := exec.Command("git", "diff", "--name-only", base+"..."+head).Output() // #nosec G204 -- git binary hardcoded; base/head are operator/CI-supplied --base/--head flags, passed as a single non-shell-interpreted arg
+	return &spec.Command{
+		Name:    "matrix",
+		Summary: "Compute the GHA environment matrix from a git diff",
+		Args:    spec.NoArgs(),
+		Flags:   g.shared(base, head),
+		Run: func(_ context.Context, inv *spec.Invocation) error {
+			if base.Get(inv) == "" {
+				return fmt.Errorf("--base is required")
+			}
+			out, err := exec.Command("git", "diff", "--name-only", base.Get(inv)+"..."+head.Get(inv)).Output() // #nosec G204 -- git binary hardcoded; base/head are operator/CI-supplied --base/--head flags, passed as a single non-shell-interpreted arg
 			if err != nil {
 				return fmt.Errorf("git diff: %w", err)
 			}
@@ -59,11 +64,4 @@ func newMatrixCmd() *cobra.Command {
 			return nil
 		},
 	}
-
-	cmd.Flags().StringVar(&base, "base", "", "base git ref (required)")
-	cmd.Flags().StringVar(&head, "head", "HEAD", "head git ref")
-	if err := cmd.MarkFlagRequired("base"); err != nil {
-		panic(err)
-	}
-	return cmd
 }

@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"go.vipengele.org/infra/internal/output"
+	"go.vipengele.org/infra/v6/internal/output"
 )
 
 // writeReport renders the run's markdown report and writes it to reportPath

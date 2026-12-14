@@ -1,7 +1,7 @@
 package validate
 
 import (
-	"go.vipengele.org/infra/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
 
 // SourceKind distinguishes the forms of a secrets source.

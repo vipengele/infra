@@ -11,11 +11,11 @@ import (
 	cf "github.com/pulumi/pulumi-cloudflare/sdk/v6/go/cloudflare"
 	hcloud "github.com/pulumi/pulumi-hcloud/sdk/go/hcloud"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"go.vipengele.org/infra/internal/regions"
-	"go.vipengele.org/infra/internal/tags"
-	"go.vipengele.org/infra/internal/types"
-	cfprovider "go.vipengele.org/infra/providers/cloudflare"
-	"go.vipengele.org/infra/providers/hetzner"
+	"go.vipengele.org/infra/v6/internal/regions"
+	"go.vipengele.org/infra/v6/internal/tags"
+	"go.vipengele.org/infra/v6/internal/types"
+	cfprovider "go.vipengele.org/infra/v6/providers/cloudflare"
+	"go.vipengele.org/infra/v6/providers/hetzner"
 )
 
 // ProviderRegistry resolves provider names to provider implementations for one

@@ -9,8 +9,8 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.vipengele.org/infra/internal/meshnginx"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/meshnginx"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // meshMocks records every registered command.remote by logical name, so a test can tell

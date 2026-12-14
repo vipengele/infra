@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"sort"
 
-	"go.vipengele.org/infra/internal/grafanaalert"
-	"go.vipengele.org/infra/internal/loader"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/grafanaalert"
+	"go.vipengele.org/infra/v6/internal/loader"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // checkObservability validates the env's alert + notification authoring

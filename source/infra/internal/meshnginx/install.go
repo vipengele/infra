@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"go.vipengele.org/infra/internal/hostpaths"
-	"go.vipengele.org/infra/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/hostpaths"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
 )
 
 // The mesh proxy runs as a SECOND nginx instance (unit meshpaths.UnitName),

@@ -5,11 +5,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.vipengele.org/infra/internal/agent"
-	"go.vipengele.org/infra/internal/meshpaths"
-	"go.vipengele.org/infra/internal/naming"
-	"go.vipengele.org/infra/internal/service"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/agent"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/service"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 func TestDeployUsersByHost(t *testing.T) {

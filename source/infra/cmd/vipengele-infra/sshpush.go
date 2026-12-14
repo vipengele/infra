@@ -8,8 +8,8 @@ import (
 	"os/exec"
 	"strings"
 
-	"go.vipengele.org/infra/internal/hostpaths"
-	"go.vipengele.org/infra/internal/hostsecrets"
+	"go.vipengele.org/infra/v6/internal/hostpaths"
+	"go.vipengele.org/infra/v6/internal/hostsecrets"
 )
 
 // sshArgs returns the common raw-ssh flags: the deploy key, accept-new host

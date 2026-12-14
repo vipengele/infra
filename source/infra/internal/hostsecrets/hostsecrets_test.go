@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/ssh"
 
-	"go.vipengele.org/infra/internal/hostsecrets"
+	"go.vipengele.org/infra/v6/internal/hostsecrets"
 )
 
 // hostKeyPair mirrors internal/agehost's test helper: an SSH host key pair as

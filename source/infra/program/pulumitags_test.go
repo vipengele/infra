@@ -6,10 +6,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"go.vipengele.org/infra/internal/app"
-	"go.vipengele.org/infra/internal/dbbackup"
-	"go.vipengele.org/infra/internal/meshplan"
-	"go.vipengele.org/infra/internal/service"
+	"go.vipengele.org/infra/v6/internal/app"
+	"go.vipengele.org/infra/v6/internal/dbbackup"
+	"go.vipengele.org/infra/v6/internal/meshplan"
+	"go.vipengele.org/infra/v6/internal/service"
 )
 
 // TestDeployDescriptorsCarryPulumiTags guards a class of bug that once shipped

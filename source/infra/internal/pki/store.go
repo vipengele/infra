@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"go.vipengele.org/infra/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 	"gopkg.in/yaml.v3"
 )
 

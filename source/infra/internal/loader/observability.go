@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"go.vipengele.org/infra/internal/types"
-	"go.vipengele.org/infra/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/types"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
 
 // CustomDashboard is one Grafana-exported dashboard file discovered under an env's
