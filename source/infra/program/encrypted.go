@@ -4,9 +4,9 @@ import (
 	"errors"
 	"fmt"
 
-	"go.vipengele.org/infra/internal/secretstore"
-	"go.vipengele.org/infra/internal/types"
-	"go.vipengele.org/infra/internal/validate"
+	"go.vipengele.org/infra/v6/internal/secretstore"
+	"go.vipengele.org/infra/v6/internal/types"
+	"go.vipengele.org/infra/v6/internal/validate"
 )
 
 // encryptedPlaceholder substitutes for encrypted values during a keyless

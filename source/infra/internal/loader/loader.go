@@ -25,11 +25,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"go.vipengele.org/infra/internal/postgres"
-	"go.vipengele.org/infra/internal/regions"
-	"go.vipengele.org/infra/internal/sizes"
-	"go.vipengele.org/infra/internal/types"
-	"go.vipengele.org/infra/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/postgres"
+	"go.vipengele.org/infra/v6/internal/regions"
+	"go.vipengele.org/infra/v6/internal/sizes"
+	"go.vipengele.org/infra/v6/internal/types"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
 
 // envDir returns the directory holding one environment's definitions.

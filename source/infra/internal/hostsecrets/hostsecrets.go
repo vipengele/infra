@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"sort"
 
-	"go.vipengele.org/infra/internal/agehost"
+	"go.vipengele.org/infra/v6/internal/agehost"
 )
 
 // Blob is the plaintext content of a secrets.age: it mirrors the descriptor's

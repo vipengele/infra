@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // stampFixture builds a minimal edge: one service+app behind ingress "main", plus a

@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.vipengele.org/infra/internal/nginx"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/nginx"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // awaitScript resolves a rendered write-script (a plain string on the co-located

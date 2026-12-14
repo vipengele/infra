@@ -15,8 +15,8 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/events"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
 	"github.com/spf13/cobra"
-	"go.vipengele.org/infra/internal/output"
-	"go.vipengele.org/infra/internal/validate"
+	"go.vipengele.org/infra/v6/internal/output"
+	"go.vipengele.org/infra/v6/internal/validate"
 	"golang.org/x/term"
 )
 

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"go.vipengele.org/infra/internal/pgrole"
+	"go.vipengele.org/infra/v6/internal/pgrole"
 )
 
 // psqlDelimiter is the heredoc marker for piping SQL into psql. It is single-quoted

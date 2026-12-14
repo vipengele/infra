@@ -3,7 +3,7 @@ package nginx
 import (
 	"fmt"
 
-	"go.vipengele.org/infra/internal/aptlock"
+	"go.vipengele.org/infra/v6/internal/aptlock"
 )
 
 // InstallScript returns the host install script for the nginx ingress proxy: it

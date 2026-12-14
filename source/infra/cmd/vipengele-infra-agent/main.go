@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"os"
 
-	"go.vipengele.org/infra/internal/agent"
+	"go.vipengele.org/infra/v6/internal/agent"
 )
 
 // version is the build version, overridden at release time via -ldflags

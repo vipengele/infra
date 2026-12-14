@@ -13,7 +13,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/spf13/cobra"
-	"go.vipengele.org/infra/internal/r2"
+	"go.vipengele.org/infra/v6/internal/r2"
 )
 
 // The Pulumi DIY (object-store) backend takes a lock object under

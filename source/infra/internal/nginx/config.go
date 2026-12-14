@@ -7,9 +7,9 @@ import (
 	"strings"
 
 	crossplane "github.com/nginxinc/nginx-go-crossplane"
-	"go.vipengele.org/infra/internal/meshpaths"
-	"go.vipengele.org/infra/internal/pathglob"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/pathglob"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // dir is a small constructor for a simple (block-less) nginx directive.

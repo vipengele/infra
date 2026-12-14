@@ -13,8 +13,8 @@ package meshplan
 import (
 	"sort"
 
-	"go.vipengele.org/infra/internal/meshpaths"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // ServicesByHost groups a resource set's mesh-member services (pki: non-empty)

@@ -8,11 +8,11 @@ package service
 import (
 	"fmt"
 
-	"go.vipengele.org/infra/internal/hostpaths"
-	"go.vipengele.org/infra/internal/naming"
-	"go.vipengele.org/infra/internal/pki"
-	"go.vipengele.org/infra/internal/regions"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/hostpaths"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/regions"
+	"go.vipengele.org/infra/v6/internal/types"
 	"gopkg.in/yaml.v3"
 )
 

@@ -17,7 +17,7 @@ import (
 	"fmt"
 	"os"
 
-	"go.vipengele.org/infra/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
 
 // SupportedVersion is the descriptor schema major this agent understands.

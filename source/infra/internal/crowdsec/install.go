@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"go.vipengele.org/infra/internal/aptlock"
+	"go.vipengele.org/infra/v6/internal/aptlock"
 )
 
 // InstallScript adds the CrowdSec packagecloud apt repository (a pinned signed-by

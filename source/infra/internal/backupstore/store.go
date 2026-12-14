@@ -16,7 +16,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"go.vipengele.org/infra/internal/r2"
+	"go.vipengele.org/infra/v6/internal/r2"
 )
 
 // s3API is the subset of the S3 client the store uses. A fake implements it in

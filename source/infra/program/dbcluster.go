@@ -8,11 +8,11 @@ import (
 	"github.com/pulumi/pulumi-command/sdk/go/command/remote"
 	"github.com/pulumi/pulumi-random/sdk/v4/go/random"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"go.vipengele.org/infra/internal/naming"
-	"go.vipengele.org/infra/internal/postgres"
-	"go.vipengele.org/infra/internal/registry"
-	iremote "go.vipengele.org/infra/internal/remote"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/postgres"
+	"go.vipengele.org/infra/v6/internal/registry"
+	iremote "go.vipengele.org/infra/v6/internal/remote"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // clusterPortsByHost assigns each database-cluster its deterministic TCP port on its

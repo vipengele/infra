@@ -15,11 +15,11 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/events"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
 	"github.com/spf13/cobra"
-	iapp "go.vipengele.org/infra/internal/app"
-	"go.vipengele.org/infra/internal/loader"
-	"go.vipengele.org/infra/internal/release"
-	"go.vipengele.org/infra/internal/service"
-	"go.vipengele.org/infra/internal/types"
+	iapp "go.vipengele.org/infra/v6/internal/app"
+	"go.vipengele.org/infra/v6/internal/loader"
+	"go.vipengele.org/infra/v6/internal/release"
+	"go.vipengele.org/infra/v6/internal/service"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 func newEphemeralUpCmd(configPath, dir *string) *cobra.Command {

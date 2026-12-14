@@ -3,10 +3,10 @@ package program
 import (
 	"fmt"
 
-	"go.vipengele.org/infra/internal/dbbackup"
-	"go.vipengele.org/infra/internal/naming"
-	"go.vipengele.org/infra/internal/regions"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/dbbackup"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/regions"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // dbDefaultSSHUser mirrors the service/app/mesh deploy descriptors' fallback:

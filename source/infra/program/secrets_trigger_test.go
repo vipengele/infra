@@ -7,9 +7,9 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.vipengele.org/infra/internal/naming"
-	iremote "go.vipengele.org/infra/internal/remote"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/naming"
+	iremote "go.vipengele.org/infra/v6/internal/remote"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // TestServiceSecretsTriggerIsNotSecret guards the ADR-0035 secrets-write command

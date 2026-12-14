@@ -7,9 +7,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"go.vipengele.org/infra/internal/hostpaths"
-	"go.vipengele.org/infra/internal/hostsecrets"
-	"go.vipengele.org/infra/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/hostpaths"
+	"go.vipengele.org/infra/v6/internal/hostsecrets"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
 )
 
 // Descriptor / secrets / leaf filenames within a service's (or the mesh

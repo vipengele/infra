@@ -14,11 +14,11 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/sync/errgroup"
 
-	iapp "go.vipengele.org/infra/internal/app"
-	"go.vipengele.org/infra/internal/pki"
-	"go.vipengele.org/infra/internal/release"
-	"go.vipengele.org/infra/internal/remote"
-	"go.vipengele.org/infra/internal/service"
+	iapp "go.vipengele.org/infra/v6/internal/app"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/release"
+	"go.vipengele.org/infra/v6/internal/remote"
+	"go.vipengele.org/infra/v6/internal/service"
 )
 
 // maxConcurrentArchProbes bounds how many hosts probeAndVerifyArch SSHes into

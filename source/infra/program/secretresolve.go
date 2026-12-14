@@ -6,9 +6,9 @@ import (
 	"os"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"go.vipengele.org/infra/internal/secretstore"
-	"go.vipengele.org/infra/internal/types"
-	"go.vipengele.org/infra/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/secretstore"
+	"go.vipengele.org/infra/v6/internal/types"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
 
 // A service's environment.yaml speaks the same DSL as every other file —

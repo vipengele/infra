@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.vipengele.org/infra/internal/pki"
-	"go.vipengele.org/infra/internal/secretstore"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/secretstore"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // pkiFixture builds a resources dir whose env already has a secret store, so

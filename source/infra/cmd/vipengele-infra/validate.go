@@ -6,8 +6,8 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
-	"go.vipengele.org/infra/internal/types"
-	"go.vipengele.org/infra/internal/validate"
+	"go.vipengele.org/infra/v6/internal/types"
+	"go.vipengele.org/infra/v6/internal/validate"
 )
 
 func newValidateCmd(dir, configPath *string) *cobra.Command {

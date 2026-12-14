@@ -13,7 +13,7 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/auto"
 	"github.com/pulumi/pulumi/sdk/v3/go/common/tokens"
 	"github.com/pulumi/pulumi/sdk/v3/go/common/workspace"
-	"go.vipengele.org/infra/program"
+	"go.vipengele.org/infra/v6/program"
 )
 
 // upsertStack initialises a Pulumi stack for the given environment. For

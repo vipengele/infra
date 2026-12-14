@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"go.vipengele.org/infra/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
 
 // Config is the top-level deployments/vipengele-infra.yaml. It declares the default

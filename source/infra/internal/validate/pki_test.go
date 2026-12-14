@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.vipengele.org/infra/internal/pki"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // meshStore builds an in-memory PKI store with a two-tier `wardnet-mesh` (with

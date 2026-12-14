@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/common/apitype"
-	"go.vipengele.org/infra/internal/naming"
+	"go.vipengele.org/infra/v6/internal/naming"
 )
 
 // opInfo is the human translation of one resource operation: what the resource

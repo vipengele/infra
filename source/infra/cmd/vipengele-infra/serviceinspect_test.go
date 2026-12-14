@@ -11,7 +11,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"go.vipengele.org/infra/internal/service"
+	"go.vipengele.org/infra/v6/internal/service"
 )
 
 func targets() []service.DeployTarget {

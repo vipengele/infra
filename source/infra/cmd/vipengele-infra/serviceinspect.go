@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"go.vipengele.org/infra/internal/remote"
-	"go.vipengele.org/infra/internal/service"
+	"go.vipengele.org/infra/v6/internal/remote"
+	"go.vipengele.org/infra/v6/internal/service"
 )
 
 // The read-only half of `vipengele-infra service`: the SSH plane (ADR-0041). Every command

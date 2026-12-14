@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"go.vipengele.org/infra/internal/release"
+	"go.vipengele.org/infra/v6/internal/release"
 )
 
 // supportedArchs re-exports release.SupportedArchs (the actual single source

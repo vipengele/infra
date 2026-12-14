@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.vipengele.org/infra/internal/naming"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // gatewayFKFixture is a minimal, VALID scope: one host running both the ingress and

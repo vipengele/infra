@@ -7,9 +7,9 @@ import (
 
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 
-	"go.vipengele.org/infra/internal/grant"
-	"go.vipengele.org/infra/internal/pki"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/grant"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // The two grantable resource-type tokens (grant.For). A database grant publishes

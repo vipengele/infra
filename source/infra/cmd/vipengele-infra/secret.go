@@ -14,14 +14,14 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"go.vipengele.org/infra/internal/dbbackup"
-	"go.vipengele.org/infra/internal/grafana"
-	"go.vipengele.org/infra/internal/loader"
-	"go.vipengele.org/infra/internal/otelcol"
-	"go.vipengele.org/infra/internal/pki"
-	"go.vipengele.org/infra/internal/secretstore"
-	"go.vipengele.org/infra/internal/types"
-	"go.vipengele.org/infra/internal/validate"
+	"go.vipengele.org/infra/v6/internal/dbbackup"
+	"go.vipengele.org/infra/v6/internal/grafana"
+	"go.vipengele.org/infra/v6/internal/loader"
+	"go.vipengele.org/infra/v6/internal/otelcol"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/secretstore"
+	"go.vipengele.org/infra/v6/internal/types"
+	"go.vipengele.org/infra/v6/internal/validate"
 )
 
 // knownReservedSecrets are the (namespace → KEY) pairs vipengele-infra itself consumes

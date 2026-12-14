@@ -4,9 +4,9 @@ package cloudflare
 import (
 	cf "github.com/pulumi/pulumi-cloudflare/sdk/v6/go/cloudflare"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"go.vipengele.org/infra/internal/naming"
-	"go.vipengele.org/infra/internal/tags"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/tags"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // CloudflareDns creates Cloudflare A-records pointing at compute public IPs.

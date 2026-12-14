@@ -11,7 +11,7 @@ import (
 
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optpreview"
 	"github.com/spf13/cobra"
-	"go.vipengele.org/infra/internal/output"
+	"go.vipengele.org/infra/v6/internal/output"
 )
 
 func newPreviewCmd(configPath, dir *string) *cobra.Command {

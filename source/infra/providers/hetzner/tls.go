@@ -6,10 +6,10 @@ import (
 
 	"github.com/pulumi/pulumi-command/sdk/go/command/remote"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"go.vipengele.org/infra/internal/naming"
-	"go.vipengele.org/infra/internal/nginx"
-	iremote "go.vipengele.org/infra/internal/remote"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/nginx"
+	iremote "go.vipengele.org/infra/v6/internal/remote"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // HetznerTLS implements types.IngressProvider for Hetzner Cloud. It

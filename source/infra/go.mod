@@ -1,4 +1,4 @@
-module go.vipengele.org/infra
+module go.vipengele.org/infra/v6
 
 go 1.25.11
 

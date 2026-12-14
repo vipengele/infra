@@ -11,9 +11,9 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"go.vipengele.org/infra/internal/backupstore"
-	"go.vipengele.org/infra/internal/dbbackup"
-	"go.vipengele.org/infra/internal/remote"
+	"go.vipengele.org/infra/v6/internal/backupstore"
+	"go.vipengele.org/infra/v6/internal/dbbackup"
+	"go.vipengele.org/infra/v6/internal/remote"
 )
 
 // `vipengele-infra db` — the operator surface over the self-hosted Postgres backups

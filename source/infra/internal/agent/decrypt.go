@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"go.vipengele.org/infra/internal/hostsecrets"
+	"go.vipengele.org/infra/v6/internal/hostsecrets"
 )
 
 // defaultHostKeyPath is the host's SSH private key, used as the age identity that

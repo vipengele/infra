@@ -1,7 +1,7 @@
 # vipengele-infra
 
 [![gt CI](https://github.com/vipengele/infra/actions/workflows/ci-orchestration.yml/badge.svg)](https://github.com/vipengele/infra/actions/workflows/ci-orchestration.yml)
-[![Release](https://github.com/vipengele/infra/actions/workflows/release.yml/badge.svg)](https://github.com/vipengele/infra/actions/workflows/release.yml)
+[![Release](https://github.com/vipengele/infra/actions/workflows/toleo.yml/badge.svg)](https://github.com/vipengele/infra/actions/workflows/toleo.yml)
 [![codecov](https://codecov.io/gh/vipengele/infra/graph/badge.svg)](https://codecov.io/gh/vipengele/infra)
 [![Semgrep](https://img.shields.io/badge/semgrep-scanned-1B2733?logo=semgrep)](https://semgrep.dev/orgs/wardnet/findings?repo=vipengele/infra)
 [![Docs](https://img.shields.io/badge/docs-vipengele.github.io%2Finfra-blue)](https://vipengele.github.io/infra/)

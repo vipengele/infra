@@ -4,10 +4,10 @@ import (
 	"reflect"
 	"testing"
 
-	"go.vipengele.org/infra/internal/meshpaths"
-	"go.vipengele.org/infra/internal/naming"
-	"go.vipengele.org/infra/internal/pki"
-	"go.vipengele.org/infra/internal/types"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 func TestMeshInputsByHost(t *testing.T) {

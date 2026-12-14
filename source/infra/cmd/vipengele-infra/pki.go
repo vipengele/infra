@@ -14,18 +14,18 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"go.vipengele.org/infra/internal/hostpaths"
-	"go.vipengele.org/infra/internal/hostsecrets"
-	"go.vipengele.org/infra/internal/loader"
-	"go.vipengele.org/infra/internal/meshcert"
-	"go.vipengele.org/infra/internal/meshpaths"
-	"go.vipengele.org/infra/internal/meshplan"
-	"go.vipengele.org/infra/internal/naming"
-	"go.vipengele.org/infra/internal/pki"
-	"go.vipengele.org/infra/internal/secretstore"
-	"go.vipengele.org/infra/internal/service"
-	"go.vipengele.org/infra/internal/types"
-	"go.vipengele.org/infra/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/hostpaths"
+	"go.vipengele.org/infra/v6/internal/hostsecrets"
+	"go.vipengele.org/infra/v6/internal/loader"
+	"go.vipengele.org/infra/v6/internal/meshcert"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/meshplan"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/secretstore"
+	"go.vipengele.org/infra/v6/internal/service"
+	"go.vipengele.org/infra/v6/internal/types"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
 
 // newPkiCmd manages the env's committed encrypted PKI store

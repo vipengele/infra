@@ -9,8 +9,8 @@ import (
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
-	"go.vipengele.org/infra/internal/remote"
-	"go.vipengele.org/infra/internal/service"
+	"go.vipengele.org/infra/v6/internal/remote"
+	"go.vipengele.org/infra/v6/internal/service"
 )
 
 // The `vipengele-infra service` verbs that inspect or drive a deployed service over SSH

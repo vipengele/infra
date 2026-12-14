@@ -6,8 +6,8 @@ import (
 	"os/exec"
 
 	"github.com/spf13/cobra"
-	"go.vipengele.org/infra/internal/remote"
-	"go.vipengele.org/infra/internal/service"
+	"go.vipengele.org/infra/v6/internal/remote"
+	"go.vipengele.org/infra/v6/internal/service"
 )
 
 // newServiceCmd operates on already-deployed services over SSH — ADR-0041's SSH plane.

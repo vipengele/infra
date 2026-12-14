@@ -12,11 +12,11 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"go.vipengele.org/infra/internal/deployment"
-	"go.vipengele.org/infra/internal/loader"
-	"go.vipengele.org/infra/internal/pki"
-	"go.vipengele.org/infra/internal/release"
-	"go.vipengele.org/infra/internal/service"
+	"go.vipengele.org/infra/v6/internal/deployment"
+	"go.vipengele.org/infra/v6/internal/loader"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/release"
+	"go.vipengele.org/infra/v6/internal/service"
 )
 
 // newReleasesCmd is the `vipengele-infra releases` group: push builds + uploads an
