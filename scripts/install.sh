@@ -222,7 +222,7 @@ esac
 # controlling terminal fails to open it even though it exists.
 if command -v minisign >/dev/null 2>&1; then
 	verified=
-	for key in 'RWRMQyTJ3+9FEWzwCqoO1GAdxkPkGhapxVK3Q5C+2b336T0k7lnFrysy'; do
+	for key in 'RWSuder7AXeLxaLFBGGYsDp3yk7CvbXLGB0LjYNMIbXHPHfMp1c0q/J9'; do
 		if minisign -V -q -P "$key" -m "$tmp/checksums" -x "$tmp/checksums.minisig" >/dev/null 2>&1; then
 			verified=1
 			break
