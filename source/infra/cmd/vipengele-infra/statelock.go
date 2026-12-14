@@ -12,7 +12,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/spf13/cobra"
+	"go.vipengele.org/cli/spec"
 	"go.vipengele.org/infra/v6/internal/r2"
 )
 
@@ -138,28 +138,27 @@ func lockedStackError(locks []lockObject, stack string) error {
 }
 
 // newStackCmd is the `vipengele-infra stack` noun; `unlock` is its only verb today.
-func newStackCmd(configPath *string) *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "stack",
-		Short: "Operate on the Pulumi state backend for an environment",
+func newStackCmd(g globalFlags) *spec.Command {
+	return &spec.Command{
+		Name:     "stack",
+		Summary:  "Operate on the Pulumi state backend for an environment",
+		Flags:    g.shared(),
+		Commands: []*spec.Command{newStackUnlockCmd(g)},
 	}
-	cmd.AddCommand(newStackUnlockCmd(configPath))
-	return cmd
 }
 
-func newStackUnlockCmd(configPath *string) *cobra.Command {
-	return &cobra.Command{
-		Use:           "unlock <env>",
-		Short:         "Remove stale state locks left by a cancelled or killed deploy",
-		Args:          cobra.ExactArgs(1),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			projCfg, err := loadProjectConfig(*configPath)
+func newStackUnlockCmd(g globalFlags) *spec.Command {
+	return &spec.Command{
+		Name:        "unlock",
+		Summary:     "Remove stale state locks left by a cancelled or killed deploy",
+		Description: "Usage: unlock <env>",
+		Args:        spec.ExactArgs(1),
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			projCfg, err := loadProjectConfig(g.config.Get(inv))
 			if err != nil {
 				return err
 			}
-			return runStackUnlock(cmd.Context(), projCfg, args[0])
+			return runStackUnlock(ctx, projCfg, inv.Args[0])
 		},
 	}
 }

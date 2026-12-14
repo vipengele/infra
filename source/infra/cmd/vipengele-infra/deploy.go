@@ -14,33 +14,28 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/auto"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/events"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
-	"github.com/spf13/cobra"
+	"go.vipengele.org/cli/spec"
 	"go.vipengele.org/infra/v6/internal/output"
 	"go.vipengele.org/infra/v6/internal/validate"
 	"golang.org/x/term"
 )
 
-func newDeployCmd(configPath, dir *string) *cobra.Command {
-	var stackConfig, format, report, sshKeyPath string
-	var yes bool
+func newDeployCmd(g globalFlags) *spec.Command {
+	stackConfig := spec.StringFlag("stack-config", "path to stack config (default: vipengele-infra.<env>.yaml)")
+	format := spec.StringFlag("output", "output format: '' (default human) or 'json'", spec.Shorthand("o"))
+	report := spec.StringFlag("report", "write a markdown run report to this path (default: a temp file)")
+	sshKeyPath := spec.StringFlag("ssh-key", "path to the SSH deploy key for the mesh baseline trigger (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
+	yes := spec.BoolFlag("yes", "auto-approve without prompt", spec.Shorthand("y"))
 
-	cmd := &cobra.Command{
-		Use:           "deploy <env>",
-		Short:         "Deploy infrastructure changes for an environment",
-		Args:          cobra.ExactArgs(1),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return runDeploy(cmd.Context(), args[0], stackConfig, *configPath, *dir, format, report, sshKeyPath, yes)
+	return &spec.Command{
+		Name:    "deploy",
+		Summary: "Deploy infrastructure changes for an environment",
+		Args:    spec.ExactArgs(1),
+		Flags:   g.shared(stackConfig, format, report, sshKeyPath, yes),
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			return runDeploy(ctx, inv.Args[0], stackConfig.Get(inv), g.config.Get(inv), g.dir.Get(inv), format.Get(inv), report.Get(inv), sshKeyPath.Get(inv), yes.Get(inv))
 		},
 	}
-
-	cmd.Flags().StringVar(&stackConfig, "stack-config", "", "path to stack config (default: vipengele-infra.<env>.yaml)")
-	cmd.Flags().StringVarP(&format, "output", "o", "", "output format: '' (default human) or 'json'")
-	cmd.Flags().StringVar(&report, "report", "", "write a markdown run report to this path (default: a temp file)")
-	cmd.Flags().StringVar(&sshKeyPath, "ssh-key", "", "path to the SSH deploy key for the mesh baseline trigger (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
-	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "auto-approve without prompt")
-	return cmd
 }
 
 func runDeploy(ctx context.Context, stackName, stackConfigPath, configPath, dir, format, reportPath, sshKeyPath string, yes bool) error {

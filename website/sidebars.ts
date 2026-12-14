@@ -72,6 +72,7 @@ const sidebars: SidebarsConfig = {
         'cli/db',
         'cli/matrix',
         'cli/plugins',
+        'cli/update',
       ],
     },
     {

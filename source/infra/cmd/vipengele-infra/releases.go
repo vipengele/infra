@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/spf13/cobra"
+	"go.vipengele.org/cli/spec"
 	"go.vipengele.org/infra/v6/internal/deployment"
 	"go.vipengele.org/infra/v6/internal/loader"
 	"go.vipengele.org/infra/v6/internal/pki"
@@ -23,39 +23,42 @@ import (
 // artifact to the R2 release store and prunes; deploy ships a stored SHA to the
 // host(s) and records it in the per-env manifest; list reads that manifest. See
 // ADR-0016.
-func newReleasesCmd(configPath, dir *string) *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "releases",
-		Short: "Manage service release artifacts (R2 store + per-env manifest)",
+func newReleasesCmd(g globalFlags) *spec.Command {
+	return &spec.Command{
+		Name:    "releases",
+		Summary: "Manage service release artifacts (R2 store + per-env manifest)",
+		Flags:   g.shared(),
+		Commands: []*spec.Command{
+			newReleasesPushCmd(g),
+			newReleasesDeployCmd(g),
+			newReleasesListCmd(g),
+		},
 	}
-	cmd.AddCommand(
-		newReleasesPushCmd(configPath),
-		newReleasesDeployCmd(configPath, dir),
-		newReleasesListCmd(configPath),
-	)
-	return cmd
 }
 
 // --- releases push ------------------------------------------------------------
 
-func newReleasesPushCmd(configPath *string) *cobra.Command {
-	var svc, sha, arch, deployDir string
-	cmd := &cobra.Command{
-		Use:           "push <env>",
-		Short:         "Package a service artifact and upload it to the release store",
-		Args:          cobra.ExactArgs(1),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return runReleasesPush(cmd.Context(), *configPath, args[0], svc, sha, arch, deployDir)
+func newReleasesPushCmd(g globalFlags) *spec.Command {
+	svc := spec.StringFlag("service", "service name to push (required)", spec.Shorthand("s"))
+	sha := spec.StringFlag("sha", "artifact SHA key (default: $GITHUB_SHA)")
+	arch := spec.StringFlag("arch", "CPU architecture this artifact was built for: amd64 or arm64 (required)")
+	deployDir := spec.StringFlag("deploy-dir", "path to the deployments directory", spec.Default("./deployments"))
+	return &spec.Command{
+		Name:        "push",
+		Summary:     "Package a service artifact and upload it to the release store",
+		Description: "<env>",
+		Args:        spec.ExactArgs(1),
+		Flags:       []spec.Flag{svc, sha, arch, deployDir},
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			if svc.Get(inv) == "" {
+				return fmt.Errorf("--service is required")
+			}
+			if arch.Get(inv) == "" {
+				return fmt.Errorf("--arch is required")
+			}
+			return runReleasesPush(ctx, g.config.Get(inv), inv.Args[0], svc.Get(inv), sha.Get(inv), arch.Get(inv), deployDir.Get(inv))
 		},
 	}
-	cmd.Flags().StringVarP(&svc, "service", "s", "", "service name to push (required)")
-	cmd.Flags().StringVar(&sha, "sha", "", "artifact SHA key (default: $GITHUB_SHA)")
-	cmd.Flags().StringVar(&arch, "arch", "", "CPU architecture this artifact was built for: amd64 or arm64 (required)")
-	cmd.Flags().StringVar(&deployDir, "deploy-dir", "./deployments", "path to the deployments directory")
-	mustRequire(cmd, "service", "arch")
-	return cmd
 }
 
 func runReleasesPush(ctx context.Context, configPath, env, svc, sha, arch, deployDir string) error {
@@ -114,27 +117,26 @@ func runReleasesPush(ctx context.Context, configPath, env, svc, sha, arch, deplo
 
 // --- releases deploy ----------------------------------------------------------
 
-func newReleasesDeployCmd(configPath, dir *string) *cobra.Command {
-	var svc, sha, deployDir, stackConfig, sshKeyPath string
-	var dryRun bool
-	cmd := &cobra.Command{
-		Use:           "deploy <env>",
-		Short:         "Deploy a stored artifact SHA to its host(s) and record it in the manifest",
-		Args:          cobra.ExactArgs(1),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return runReleasesDeploy(cmd.Context(), *configPath, *dir, args[0], svc, sha, deployDir, stackConfig, sshKeyPath, dryRun)
+func newReleasesDeployCmd(g globalFlags) *spec.Command {
+	svc := spec.StringFlag("service", "service name to deploy (required)", spec.Shorthand("s"))
+	sha := spec.StringFlag("sha", "artifact SHA to deploy (required; default: $GITHUB_SHA)")
+	deployDir := spec.StringFlag("deploy-dir", "path to the deployments directory", spec.Default("./deployments"))
+	stackConfig := spec.StringFlag("stack-config", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
+	sshKeyPath := spec.StringFlag("ssh-key", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
+	dryRun := spec.BoolFlag("dry-run", "resolve targets and verify the artifact without delivering")
+	return &spec.Command{
+		Name:        "deploy",
+		Summary:     "Deploy a stored artifact SHA to its host(s) and record it in the manifest",
+		Description: "<env>",
+		Args:        spec.ExactArgs(1),
+		Flags:       []spec.Flag{svc, sha, deployDir, stackConfig, sshKeyPath, dryRun},
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			if svc.Get(inv) == "" {
+				return fmt.Errorf("--service is required")
+			}
+			return runReleasesDeploy(ctx, g.config.Get(inv), g.dir.Get(inv), inv.Args[0], svc.Get(inv), sha.Get(inv), deployDir.Get(inv), stackConfig.Get(inv), sshKeyPath.Get(inv), dryRun.Get(inv))
 		},
 	}
-	cmd.Flags().StringVarP(&svc, "service", "s", "", "service name to deploy (required)")
-	cmd.Flags().StringVar(&sha, "sha", "", "artifact SHA to deploy (required; default: $GITHUB_SHA)")
-	cmd.Flags().StringVar(&deployDir, "deploy-dir", "./deployments", "path to the deployments directory")
-	cmd.Flags().StringVar(&stackConfig, "stack-config", "", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
-	cmd.Flags().StringVar(&sshKeyPath, "ssh-key", "", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
-	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "resolve targets and verify the artifact without delivering")
-	mustRequire(cmd, "service")
-	return cmd
 }
 
 func runReleasesDeploy(ctx context.Context, configPath, dir, env, svc, sha, deployDir, stackConfigPath, sshKeyPath string, dryRun bool) error {
@@ -267,21 +269,21 @@ func anyArchPushed(ctx context.Context, svc, sha string, exists archArtifactChec
 
 // --- releases list ------------------------------------------------------------
 
-func newReleasesListCmd(configPath *string) *cobra.Command {
-	var svc string
-	cmd := &cobra.Command{
-		Use:           "list <env>",
-		Short:         "List the artifact SHA deployed to each host for a service+env",
-		Args:          cobra.ExactArgs(1),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return runReleasesList(cmd.Context(), *configPath, args[0], svc)
+func newReleasesListCmd(g globalFlags) *spec.Command {
+	svc := spec.StringFlag("service", "service name (required)", spec.Shorthand("s"))
+	return &spec.Command{
+		Name:        "list",
+		Summary:     "List the artifact SHA deployed to each host for a service+env",
+		Description: "<env>",
+		Args:        spec.ExactArgs(1),
+		Flags:       []spec.Flag{svc},
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			if svc.Get(inv) == "" {
+				return fmt.Errorf("--service is required")
+			}
+			return runReleasesList(ctx, g.config.Get(inv), inv.Args[0], svc.Get(inv))
 		},
 	}
-	cmd.Flags().StringVarP(&svc, "service", "s", "", "service name (required)")
-	mustRequire(cmd, "service")
-	return cmd
 }
 
 func runReleasesList(ctx context.Context, configPath, env, svc string) error {
@@ -544,14 +546,4 @@ func mintReleasedServiceLeaf(ctx context.Context, dir, env, svc, sshKeyPath stri
 		fmt.Printf("minted %d mesh leaf certificate(s) for %s\n", count, svc)
 	}
 	return nil
-}
-
-// mustRequire marks flags required, panicking on the impossible misconfiguration
-// (a typo'd flag name) at startup rather than silently.
-func mustRequire(cmd *cobra.Command, names ...string) {
-	for _, n := range names {
-		if err := cmd.MarkFlagRequired(n); err != nil {
-			panic(err)
-		}
-	}
 }

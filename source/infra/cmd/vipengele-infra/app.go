@@ -3,10 +3,10 @@ package main
 import (
 	"fmt"
 
-	"go.vipengele.org/infra/v6/internal/selfupdate"
 	vcli "go.vipengele.org/cli/core"
 	"go.vipengele.org/cli/core/buildinfo"
 	"go.vipengele.org/cli/spec"
+	"go.vipengele.org/infra/v6/internal/selfupdate"
 	"go.vipengele.org/update"
 	"go.vipengele.org/update/updatecmd"
 )

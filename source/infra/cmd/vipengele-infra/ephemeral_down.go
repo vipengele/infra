@@ -9,21 +9,19 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/auto"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/events"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
-	"github.com/spf13/cobra"
+	"go.vipengele.org/cli/spec"
 )
 
-func newEphemeralDownCmd(configPath *string) *cobra.Command {
-	cmd := &cobra.Command{
-		Use:           "down <slug>",
-		Short:         "Tear down an ephemeral environment and remove its stack",
-		Args:          cobra.ExactArgs(1),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return runEphemeralDown(cmd.Context(), *configPath, args[0])
+func newEphemeralDownCmd(g globalFlags) *spec.Command {
+	return &spec.Command{
+		Name:        "down",
+		Summary:     "Tear down an ephemeral environment and remove its stack",
+		Description: "Usage: down <slug>",
+		Args:        spec.ExactArgs(1),
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			return runEphemeralDown(ctx, g.config.Get(inv), inv.Args[0])
 		},
 	}
-	return cmd
 }
 
 func runEphemeralDown(ctx context.Context, configPath, slug string) error {
