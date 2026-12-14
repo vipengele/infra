@@ -12,6 +12,12 @@ go.work.sum
 # goreleaser build artifacts
 dist/
 
-# Agentic toolkit generated config
+# Agentic-toolkit generated outputs — rendered from .agentic-toolkit/manifest.yaml
+# on every toolkit sync, so never committed. The lockfile is ignored by
+# .agentic-toolkit/.gitignore.
 /.claude/
 /CLAUDE.md
+/.mcp.json
+/.agents/
+/AGENTS.md
+/.codex/
