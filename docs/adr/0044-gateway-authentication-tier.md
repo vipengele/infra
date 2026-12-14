@@ -54,7 +54,7 @@ mesh (mTLS-proven `X-Service-Identity=gateway`), never from an arbitrary caller.
 
 - **nginx stays the router; authentication is added via the built-in `auth_request`
   directive — no lua/njs JWT logic in nginx.** nginx is an excellent TLS-terminating,
-  path-routing edge and is already rendered deterministically (`internal/nginx`,
+  path-routing edge and is already rendered deterministically (`source/infra/internal/nginx`,
   ADR-0043). `auth_request` issues an internal subrequest to an auth endpoint before the
   content phase: a `2xx` admits the request (and nginx forwards headers the auth service
   returns), a `401/403` rejects it at the edge, any other status (including auth-service
@@ -147,7 +147,7 @@ client ──TLS──▶ gateway nginx ──loopback──▶ auth service    
 - A new co-located daemon on every gateway host (the auth service), deployed and
   supervised like the mesh proxy — `Restart=always` per `daemon-units-restart-on-any-exit`,
   since a dead auth service fails all gateway traffic closed.
-- The gateway nginx render (`gatewayServer`, `internal/nginx`) gains the `auth_request`
+- The gateway nginx render (`gatewayServer`, `source/infra/internal/nginx`) gains the `auth_request`
   location and the `auth_request_set`/`proxy_set_header` identity plumbing; the two-pass
   variant adds an internal server when identity-keyed rate limiting is enabled.
 - A new hot-path dependency on the issuer's JWKS (cached, rotated) for the auth service,

@@ -6,7 +6,7 @@ health endpoint), the ingress nginx reaches the backend over the **private netwo
 backend's `PrivateIP`. For that to work, both hosts must sit on the **same Hetzner Network** (subnets
 within one Network are mutually routable; cross-Network private traffic is not).
 
-`checkService` in `internal/validate/validate.go` enforces this: for any service with `routes:` **or**
+`checkService` in `source/infra/internal/validate/validate.go` enforces this: for any service with `routes:` **or**
 a `health_probes_port` whose ingress host ≠ service host, `ctx.computeNetwork[ingressHost]` must equal
 `ctx.computeNetwork[serviceHost]`, else validation fails with a "share a network" error. The check was
 deliberately hoisted out of the per-route loop so a health-only service (no routes, just
@@ -21,8 +21,8 @@ backends get no firewall rule (loopback is not filtered). Only the ingress host 
 
 ## Applies to
 
-`internal/validate/validate.go` (`checkService`, the `computeNetwork` map) and
-`program/program.go` (`firewallPlanByHost`, `ingressRoutesByHost`, `ingressHealthByHost`,
+`source/infra/internal/validate/validate.go` (`checkService`, the `computeNetwork` map) and
+`source/infra/program/program.go` (`firewallPlanByHost`, `ingressRoutesByHost`, `ingressHealthByHost`,
 `realizeIngress`). When adding a new backend-reachability path (route, health endpoint, or future
 type), scope the private firewall source to the network CIDR — never widen it to the internet, and
 never assume same-subnet (validation only guarantees same-Network). Also ensure the same-network

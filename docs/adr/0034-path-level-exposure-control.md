@@ -31,7 +31,7 @@ dropped at the first proxy that sees them.**
 - **Authoring.** `mesh.public_paths` + `mesh.internal_paths` on the service —
   absolute path globs (`*` = one segment, one-or-more chars; trailing `/**` =
   the node and any tail; charset `[A-Za-z0-9._-]`; compiled by
-  `internal/pathglob`). The gateway spec drops `routes:` for `services:
+  `source/infra/internal/pathglob`). The gateway spec drops `routes:` for `services:
   [names]`; its nginx routing table is derived: one regex location per (listed
   service, public glob), target named in `X-Mesh-Target` as before.
 - **Two-plane enforcement, one source.** The gateway serves only `public_paths`

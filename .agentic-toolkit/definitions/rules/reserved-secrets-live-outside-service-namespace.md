@@ -1,6 +1,6 @@
 # inforge-internal secrets live in the store's reserved namespace, not a service
 
-The secret store (`internal/secretstore.Store`) has two disjoint two-level maps:
+The secret store (`source/infra/internal/secretstore.Store`) has two disjoint two-level maps:
 
 - **`Services`** (`services:` in `secrets.enc.yaml`) — service secrets, keyed by
   (service, KEY), reached via `Get`/`Set`/`Delete`/`Keys` and resolved through a service's
@@ -45,11 +45,11 @@ here.
 
 ## Applies to
 
-`internal/secretstore/store.go` (the `Services`/`Reserved` split + the `ns*` shared helpers),
-`cmd/inforge/secret.go` (the `--reserved` flag on `set`/`ls`/`rm`),
-`program/encrypted.go` (`decryptEncryptedSecrets`, `decryptReservedSecret`),
-`program/secretresolve.go` (`resolveRef`), `program/program.go` (the observability read),
-`internal/validate/validate.go` (`checkSecretStoreEntries`), `internal/otelcol/paths.go`
+`source/infra/internal/secretstore/store.go` (the `Services`/`Reserved` split + the `ns*` shared helpers),
+`source/infra/cmd/inforge/secret.go` (the `--reserved` flag on `set`/`ls`/`rm`),
+`source/infra/program/encrypted.go` (`decryptEncryptedSecrets`, `decryptReservedSecret`),
+`source/infra/program/secretresolve.go` (`resolveRef`), `source/infra/program/program.go` (the observability read),
+`source/infra/internal/validate/validate.go` (`checkSecretStoreEntries`), `source/infra/internal/otelcol/paths.go`
 (`AuthSecretNamespace`). Any future env-level inforge secret is a new `reserved` namespace — never a
 service, and never a container.
 

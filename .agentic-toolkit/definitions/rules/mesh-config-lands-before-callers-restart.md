@@ -41,7 +41,7 @@ slow Warning rather than a fast page, because otherwise every deploy would fire 
 ## Applies to
 
 `program.provisionServices` → `deliverServiceSecrets` · `program.realizeMesh` (accumulates the
-reloads across scopes) · `types.MeshProvider.Realize` · `providers/hetzner.HetznerMesh.Realize`.
+reloads across scopes) · `types.MeshProvider.Realize` · `source/infra/providers/hetzner.HetznerMesh.Realize`.
 
 **Any new resource that restarts a mesh member must take the same dependency.** Adding one
 without it silently re-opens the window.

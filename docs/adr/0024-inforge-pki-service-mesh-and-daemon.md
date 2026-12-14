@@ -129,7 +129,7 @@ scope alongside the abstract regions, and an intermediate exists per active scop
 
 - **Build order (vertical slices, one PR each).** This ADR (0024) lands first and is referenced
   by the rest:
-  - **#105** — `internal/pki` x509 primitives + `inforge pki` store/CLI core (`init`, `add`,
+  - **#105** — `source/infra/internal/pki` x509 primitives + `inforge pki` store/CLI core (`init`, `add`,
     `ls`); defines `pki.enc.yaml`.
   - **#106** — `inforge pki intermediate <name> <scope>`: per-scope intermediate minting, signed
     offline by the cold root.

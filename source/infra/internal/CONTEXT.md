@@ -382,7 +382,7 @@ must declare a `deploy_user` (validated).
 The separate, repo-driven step that delivers a service's released artifact and activates it. A
 service's CI **pushes** an artifact to the release store, then **deploys** a chosen SHA onto the host
 via an inforge-provided reusable GitHub workflow that SSHes the artifact down and restarts the unit.
-See [ADR-0016](../docs/adr/0016-r2-release-artifact-store.md).
+See [ADR-0016](../../../docs/adr/0016-r2-release-artifact-store.md).
 
 **Deploy descriptor**:
 A per-environment map of service → `{host DNS, folder, unit}`, derived purely from resolved

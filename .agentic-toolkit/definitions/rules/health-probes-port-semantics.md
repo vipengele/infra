@@ -66,14 +66,14 @@ the same resolvers as nginx and the firewall so the three cannot drift.
 
 ## Applies to
 
-`internal/types/types.go` (`IngressSpec`/`GatewaySpec`/`ServiceSpec` health fields, `IngressHealth`,
+`source/infra/internal/types/types.go` (`IngressSpec`/`GatewaySpec`/`ServiceSpec` health fields, `IngressHealth`,
 `DefaultHealthProbesPort`, both `EffectiveHealthProbesPort`);
-`internal/loader/loader.go` (`NormalizeIngress`, `NormalizeGateway`);
-`internal/validate/validate.go` (`checkIngress`, `checkGateway`, `checkService`, `checkExactPaths`,
+`source/infra/internal/loader/loader.go` (`NormalizeIngress`, `NormalizeGateway`);
+`source/infra/internal/validate/validate.go` (`checkIngress`, `checkGateway`, `checkService`, `checkExactPaths`,
 `ingressHealthPort`/`gatewayServiceTargets`/`gatewayHostKey`/`gatewayHealthPort` ctx state);
-`program/program.go` (`ingressHealthByHost`, `resolveGatewayHealthServices`, `gatewayHealthByHost`,
+`source/infra/program/program.go` (`ingressHealthByHost`, `resolveGatewayHealthServices`, `gatewayHealthByHost`,
 `ingressHealthPortByHost`, `firewallPlanByHost`, `derivedRecords`, `realizeIngress`);
-`internal/nginx/config.go` (`Render`, `healthServer`, `gatewayServer`).
+`source/infra/internal/nginx/config.go` (`Render`, `healthServer`, `gatewayServer`).
 
 ## Why
 

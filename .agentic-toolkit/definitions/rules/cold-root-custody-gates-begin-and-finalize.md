@@ -9,7 +9,7 @@ was issued by the old root and has not yet been renewed.
 
 ## Applies to
 
-`cmd/inforge/pki.go` `runPkiRotateRoot` and any future root-lifecycle operation that
+`source/infra/cmd/inforge/pki.go` `runPkiRotateRoot` and any future root-lifecycle operation that
 promotes, retires, or replaces a cold root in the PKI store. The pattern: every path that
 writes to `PKI.Root` or shrinks `PKI.PreviousRoots` must first call
 `pki.RootIdentityFromEnv()` and verify it can decrypt the active root key.

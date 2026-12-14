@@ -37,7 +37,7 @@ a service:
   name `mesh` → `wardnet-<env>-<slug>-container-mesh`). Each mesh host has its own
   path `/<hostKey>/` holding `<svc>/leaf.crt` + `<svc>/leaf.key` per co-located
   service and one shared `bundle.crt` (the concatenated trust sets of every mesh
-  its services belong to). Key scheme single-sourced in `internal/meshpaths`
+  its services belong to). Key scheme single-sourced in `source/infra/internal/meshpaths`
   (`LeafCertKey`/`LeafKeyKey`/`BundleKey`) so `RuntimeDir + key == material path`
   by construction.
 - **Per-host identity.** Deploy (`infisical.ProvisionMeshHost`, wired from
@@ -61,7 +61,7 @@ a service:
   monitorable signal that prevents a silent 90-day drift to leaf expiry.
 - **Renewal stays a pure provider write.** `inforge pki renew` mints per
   (service, scope) and writes the per-host aggregates (grouped by the same
-  `internal/meshplan` derivation the deploy realizes proxies from) — no SSH, no
+  `source/infra/internal/meshplan` derivation the deploy realizes proxies from) — no SSH, no
   Pulumi, no deploy-key custody in the cron. Hosts converge on their own timer,
   the same contract services already had. Failures accumulate per host/service
   rather than aborting the run: one missing workspace must not starve every
@@ -91,7 +91,7 @@ a service:
 - Deploy needs an SSH deploy key (`--ssh-key` / `INFORGE_DEPLOY_KEY`) for the
   baseline trigger when the env has mesh hosts; a failed trigger degrades to
   timer-paced convergence, not a broken deploy target.
-- Two new single-source seams: `internal/meshplan` (host grouping shared by
+- Two new single-source seams: `source/infra/internal/meshplan` (host grouping shared by
   program + renew — rule `mesh-host-grouping-is-single-sourced`) and the
   `meshpaths` provider-key scheme.
 - An mtls_files service's own leaf and the mesh proxy's leaf for it are minted

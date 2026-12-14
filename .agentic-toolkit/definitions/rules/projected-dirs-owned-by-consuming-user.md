@@ -15,8 +15,8 @@ nested provider key (`pki/<name>/key.pem`, `mtls/leaf.crt`) then adds further `r
 
 ## Applies to
 
-`internal/agent/project.go` (`projectFiles` / `mkdirOwned` / `stageFile`) and any future code that
-creates a directory a dropped-privilege process must read through. `internal/meshnginx` solves the same
+`source/infra/internal/agent/project.go` (`projectFiles` / `mkdirOwned` / `stageFile`) and any future code that
+creates a directory a dropped-privilege process must read through. `source/infra/internal/meshnginx` solves the same
 problem in shell (`install -d -m 0700 -o nginx -g nginx`) precisely because it declares no
 `RuntimeDirectory=`; do not let the two paths diverge on the invariant.
 

@@ -2,7 +2,7 @@
 
 A run without the deploy key is refused (`program.resolveDeployKey`). It is tempting to treat the
 key as deploy-only — a preview never opens an SSH connection, so withholding it *looks* free — but
-the key is an **input** to every `remote.Command` resource (`internal/remote.Connection` sets
+the key is an **input** to every `remote.Command` resource (`source/infra/internal/remote.Connection` sets
 `ConnectionArgs.PrivateKey`). A keyless run registers all of them with `privateKey: ""`, Pulumi diffs
 that empty string against the real key in state, and previews a **spurious update for every host
 command**.
@@ -14,8 +14,8 @@ whose deploy actually replaced 6 resources: its CI preview job deliberately omit
 
 ## Applies to
 
-`program.Run` (via `resolveDeployKey`), `internal/remote.Connection`, and the backstop guards in
-`providers/hetzner/{tls,mesh}.go`. Any CI workflow that runs `inforge preview` must pass the key
+`program.Run` (via `resolveDeployKey`), `source/infra/internal/remote.Connection`, and the backstop guards in
+`source/infra/providers/hetzner/{tls,mesh}.go`. Any CI workflow that runs `inforge preview` must pass the key
 (stack config `deploy_private_key` or `INFORGE_DEPLOY_PRIVATE_KEY`) exactly as the deploy job does.
 
 Do not "fix" a keyless preview by hiding the credential from the diff:

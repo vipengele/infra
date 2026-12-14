@@ -35,8 +35,8 @@ rejected:
   vault, even though inforge is fundamentally a git-ops, deploy-driven tool.
 
 **Decision: eliminate the runtime secrets backend entirely.** inforge already has a git-committed,
-age-encrypted secret store (`internal/secretstore`, ADR-0017) as its source of truth, and already
-age-encrypts material to each host's own SSH host key for delivery (`internal/agehost`). This ADR
+age-encrypted secret store (`source/infra/internal/secretstore`, ADR-0017) as its source of truth, and already
+age-encrypts material to each host's own SSH host key for delivery (`source/infra/internal/agehost`). This ADR
 extends that existing model all the way to the runtime boundary: secret **values** (not just a
 provider login credential) are resolved at deploy/renew time, age-encrypted directly to the
 target host's SSH key, and delivered over the same SSH transport inforge already uses. There is no
@@ -103,7 +103,7 @@ an Infisical batch. No change to role minting or `interpolateGrantOutput`.
 `types.ServiceSecretsBundle`, and `registry.ServiceSecretsProvisioner`/`SecretsProviderName()` are
 deleted outright rather than gaining a second implementation. This isn't a pluggable third-party
 integration users choose between (unlike `hetzner`/`cloudflare`/`neon`) — it becomes a fixed,
-intrinsic part of `program.go`/`mesh.go`, the same way `internal/agehost` and `internal/secretstore`
+intrinsic part of `program.go`/`mesh.go`, the same way `source/infra/internal/agehost` and `source/infra/internal/secretstore`
 already are. There is consequently **no provider config surface** to replace
 `infisical.clientId/siteUrl/organizationId/...` with — nothing takes its place in `regions.yaml`.
 
@@ -115,9 +115,9 @@ versioning discipline already treats as breaking). `Descriptor.Env`/`.Files` are
 non-secret structure (which env var or file a value belongs to); only where the *values* come from
 changes, from "fetch key under a workspace path" to "key inside the decrypted `secrets.age` map."
 
-**Full removal, not deprecation.** `providers/infisical/*` (adapter, `CertWriter`, the three Pulumi
+**Full removal, not deprecation.** `source/infra/providers/infisical/*` (adapter, `CertWriter`, the three Pulumi
 custom resources, the REST client) is deleted, along with its `pulumi-resource-infisical`
-goreleaser target and README binaries-table row. `internal/agent/infisical.go` is deleted; since
+goreleaser target and README binaries-table row. `source/infra/internal/agent/infisical.go` is deleted; since
 there is no remote call left to retry, `SecretsFetcher`/`FetchWithBackoff` and the transient-error
 retry harness in `fetch.go` are deleted too, replaced by a plain local decrypt-and-parse.
 
@@ -165,7 +165,7 @@ reconciliation is recorded here rather than by rewriting the decision above (the
 - **The artifact is `leaf.age`, not `secrets.age`.** The mesh proxy has never received deploy-time
   secret material — deploy only writes the secret-free on-host mesh descriptor. The leaf + trust
   bundle content is delivered *later* by `inforge pki renew`'s SSH push as `leaf.age` at
-  `meshpaths.LeafPath` (single-sourced in `internal/meshpaths`), an aggregate of each co-located
+  `meshpaths.LeafPath` (single-sourced in `source/infra/internal/meshpaths`), an aggregate of each co-located
   service's leaf + one concatenated per-host trust bundle, age-encrypted to the host's own SSH host
   key. There is no `/etc/wardnet/mesh/secrets.age`.
 - **`mesh-project` was NOT removed; it became a purely local decrypt.** nginx cannot decrypt age

@@ -9,7 +9,7 @@ instance's actual configuration. Only `Grant(...)` may touch credentials.
 
 ## Applies to
 
-`internal/grant/*.go` — any file that adds a new type implementing `grant.Grantable`.
+`source/infra/internal/grant/*.go` — any file that adds a new type implementing `grant.Grantable`.
 
 ## Example
 

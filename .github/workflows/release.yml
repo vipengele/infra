@@ -17,10 +17,10 @@ jobs:
 
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: source/infra/go.mod
           cache: true
 
-      # Same reason as ci-test.yml: the cmd/inforge Automation API tests skip
+      # Same reason as ci-test.yml: the source/infra/cmd/inforge Automation API tests skip
       # themselves without the `pulumi` binary, and a release must not ship on a suite
       # that quietly skipped them.
       - uses: pulumi/actions@8e5e406f4007fca908480587cb9893c07090f58d # v7.0.0
@@ -28,9 +28,11 @@ jobs:
           pulumi-version: "3.253.0"
 
       - name: go build
+        working-directory: source/infra
         run: go build ./...
 
       - name: go test
+        working-directory: source/infra
         run: go test -race ./...
 
   goreleaser:
@@ -44,7 +46,7 @@ jobs:
 
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version-file: source/infra/go.mod
           cache: true
 
       - name: Run goreleaser
@@ -52,5 +54,6 @@ jobs:
         with:
           version: "~> v2"
           args: release --clean --parallelism 1
+          workdir: source/infra
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

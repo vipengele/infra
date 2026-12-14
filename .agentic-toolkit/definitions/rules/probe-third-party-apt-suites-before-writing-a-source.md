@@ -6,15 +6,15 @@ suite's `Release` object first, fall back to the newest suite the vendor is know
 publish for that distro, and **fail with the sources file absent** if none resolves.
 Remove any sources file from a previous run *before* the first `apt-get` call.
 
-`internal/crowdsec.InstallScript` + `suiteResolution` + `FallbackSuites` are the reference
-shape. `internal/nginx` and `internal/postgres` still interpolate `${VERSION_CODENAME}`
+`source/infra/internal/crowdsec.InstallScript` + `suiteResolution` + `FallbackSuites` are the reference
+shape. `source/infra/internal/nginx` and `source/infra/internal/postgres` still interpolate `${VERSION_CODENAME}`
 directly; both vendors happen to publish for our target today, but they carry the same
 latent failure and should adopt this shape when either lags a distro release.
 
 ## Applies to
 
-Any renderer that writes `/etc/apt/sources.list.d/*.list`: `internal/crowdsec/install.go`,
-`internal/nginx/install.go`, `internal/postgres/install.go`.
+Any renderer that writes `/etc/apt/sources.list.d/*.list`: `source/infra/internal/crowdsec/install.go`,
+`source/infra/internal/nginx/install.go`, `source/infra/internal/postgres/install.go`.
 
 ## Why
 

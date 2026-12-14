@@ -6,7 +6,7 @@ is scheduled, turning a safe cron operation into an unintended deploy gate.
 
 ## Applies to
 
-`cmd/inforge/pki.go` and any future subcommand added under `inforge pki renew`.
+`source/infra/cmd/inforge/pki.go` and any future subcommand added under `inforge pki renew`.
 Also applies if renew is factored into a library function — the Pulumi SDK must not
 be imported from the renewal path.
 

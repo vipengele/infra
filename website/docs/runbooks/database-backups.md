@@ -134,5 +134,5 @@ backup format. The uploaded file is removed from the host after the restore.
 The dump→restore round-trip is covered by an automated test that stands up a real throwaway Postgres,
 runs the exact `pg_dump -Fc | gzip` and `gunzip | pg_restore --clean --if-exists` pipelines the tooling
 emits, and asserts the restored rows **and object ownership** match — and that a re-restore is
-idempotent (`internal/dbbackup/restore_roundtrip_test.go`, `go test ./internal/dbbackup/`). It runs
+idempotent (`source/infra/internal/dbbackup/restore_roundtrip_test.go`, `go test ./internal/dbbackup/`). It runs
 whenever the Postgres client binaries are on `PATH` and skips cleanly otherwise.

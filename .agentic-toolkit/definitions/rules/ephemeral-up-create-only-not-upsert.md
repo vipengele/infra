@@ -13,7 +13,7 @@ already exists) rather than `upsertStack`. This is an intentional, load-bearing 
 
 ## Applies to
 
-`cmd/inforge/ephemeral_up.go` (`runEphemeralUp`) and `cmd/inforge/stack.go` (`createStack`).
+`source/infra/cmd/inforge/ephemeral_up.go` (`runEphemeralUp`) and `source/infra/cmd/inforge/stack.go` (`createStack`).
 
 ## Why
 

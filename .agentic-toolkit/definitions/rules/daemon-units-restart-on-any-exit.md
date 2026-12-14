@@ -37,10 +37,10 @@ Every long-running unit, **whether inforge writes it or merely installs it**:
 
 | | |
 |---|---|
-| `internal/service.unitTemplate` | service units |
-| `internal/meshnginx.UnitFile` | the east-west mesh proxy |
-| `internal/postgres.UnitFile` | the database cluster |
-| `internal/nginx.InstallScript` | the **north-south ingress/gateway nginx** — a **drop-in**, not a unit |
+| `source/infra/internal/service.unitTemplate` | service units |
+| `source/infra/internal/meshnginx.UnitFile` | the east-west mesh proxy |
+| `source/infra/internal/postgres.UnitFile` | the database cluster |
+| `source/infra/internal/nginx.InstallScript` | the **north-south ingress/gateway nginx** — a **drop-in**, not a unit |
 
 **The drop-in is the easy one to miss, and it guards the most exposed daemon we run.** The
 north-south nginx comes from the nginx.org apt package, and that packaged unit carries **no

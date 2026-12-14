@@ -1,11 +1,11 @@
 # What lydite builds, tests, scans and gates in vipengele/infra.
 #
-# The repository is one Go module. ci-test.yml runs the whole suite with
+# The repository is one Go module, rooted at source/infra; nothing at the repository root builds. ci-test.yml runs the whole suite with
 # -race and uploads coverage.out as the `gt-coverage` artifact, which lydite
 # consumes instead of running the suite again.
 components:
   - name: infra
-    dir: .
+    dir: source/infra
     runner: go-test
     args: ["./..."]
 

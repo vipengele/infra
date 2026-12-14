@@ -29,4 +29,4 @@ Instead:
   change. Its teardown belongs to a companion command whose delete only runs on
   true removal (`serviceDeprovisionScript`).
 
-See ADR-0042 and `program/adr0042_test.go` for the enforced contracts.
+See ADR-0042 and `source/infra/program/adr0042_test.go` for the enforced contracts.

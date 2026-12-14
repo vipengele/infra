@@ -1,9 +1,9 @@
-# Use internal/app for the atomic `current` swap — never hand-roll it
+# Use source/infra/internal/app for the atomic `current` swap — never hand-roll it
 
 An `app`'s served document root is the `current` symlink under its folder
-(`internal/app.CurrentPath`). Two paths repoint it: provisioning seeds it at the
+(`source/infra/internal/app.CurrentPath`). Two paths repoint it: provisioning seeds it at the
 placeholder (Slice C), and release swaps it to a delivered `<sha>` bundle
-(Slice D). Both MUST go through the single contract in `internal/app` so they
+(Slice D). Both MUST go through the single contract in `source/infra/internal/app` so they
 agree byte-for-byte on the symlink shape:
 
 - `app.BundleDir(name, sha)` — the per-SHA directory a bundle is delivered into
@@ -26,9 +26,9 @@ absent (it must not clobber a released bundle on re-provision); the release path
 
 ## Applies to
 
-Any code in `cmd/`, `internal/`, or `program/` that points or repoints an app's
+Any code in `cmd/`, `internal/`, or `source/infra/program/` that points or repoints an app's
 `current` symlink or names a per-SHA bundle directory. Current consumers:
-`program/program.go` (`appProvisionScript`) and `cmd/inforge/release.go`
+`source/infra/program/program.go` (`appProvisionScript`) and `source/infra/cmd/inforge/release.go`
 (`appReleaseScript`, `appRollbackScript`). Mirrors `use-internal-app-for-app-paths`.
 
 ## Example

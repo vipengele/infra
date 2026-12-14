@@ -29,8 +29,8 @@ add a fifth place that decides what to do about an unresolved gateway.
 
 ## Applies to
 
-`cmd/inforge/deploy.go` (`runDeploy`), `program/program.go` (`checkGatewayFKs`,
-`createInfra`, `resolveGateways` and its consumers), `program/gateway_fk_test.go`.
+`source/infra/cmd/inforge/deploy.go` (`runDeploy`), `source/infra/program/program.go` (`checkGatewayFKs`,
+`createInfra`, `resolveGateways` and its consumers), `source/infra/program/gateway_fk_test.go`.
 
 ## Why
 

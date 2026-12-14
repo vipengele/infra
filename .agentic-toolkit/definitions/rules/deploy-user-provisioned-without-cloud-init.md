@@ -1,6 +1,6 @@
 # A declared deploy_user is provisioned even when the compute spec has no cloud_init
 
-The first-boot step that creates a host's `deploy_user` (`internal/cloudinit/provision.sh`: `useradd`
+The first-boot step that creates a host's `deploy_user` (`source/infra/internal/cloudinit/provision.sh`: `useradd`
 + install `ssh.deployPublicKey` into the user's `authorized_keys` + passwordless sudo) is the **only**
 thing that makes the deploy account reachable. Hetzner injects the server's `SshKeys` into **root**
 only — never into the deploy user — so without this step the deploy user does not exist and every
@@ -10,7 +10,7 @@ gate still passes, so the failure surfaces one hop late and looks like a key pro
 
 ## The invariant
 
-`HetznerCompute.Create` (`providers/hetzner/compute.go`) must set the server's `UserData` whenever a
+`HetznerCompute.Create` (`source/infra/providers/hetzner/compute.go`) must set the server's `UserData` whenever a
 `deploy_user` is declared, **independent of** whether `spec.CloudInit` is set:
 
 - `spec.CloudInit != ""` → `cloudinit.Assemble(template, vars)` (the template + the appended provision
@@ -38,11 +38,11 @@ instead of silently reintroducing the gap.
 
 ## Applies to
 
-`providers/hetzner/compute.go` (`Create` UserData assembly); `internal/cloudinit/cloudinit.go`
-(`Render`, `Assemble`, `ProvisionOnly`, `provision.sh`); `internal/types` (`DeployUserSpec`,
+`source/infra/providers/hetzner/compute.go` (`Create` UserData assembly); `source/infra/internal/cloudinit/cloudinit.go`
+(`Render`, `Assemble`, `ProvisionOnly`, `provision.sh`); `source/infra/internal/types` (`DeployUserSpec`,
 `ComputeSpec.CloudInit`). Tests:
-`providers/hetzner/compute_test.go::TestComputeCreateProvisionsDeployUserWithoutCloudInit` and
-`internal/cloudinit/cloudinit_test.go::TestProvisionOnly`.
+`source/infra/providers/hetzner/compute_test.go::TestComputeCreateProvisionsDeployUserWithoutCloudInit` and
+`source/infra/internal/cloudinit/cloudinit_test.go::TestProvisionOnly`.
 
 ## Why
 

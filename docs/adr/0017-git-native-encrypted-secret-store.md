@@ -157,7 +157,7 @@ nothing on the host can provide it, and this ADR does not pretend otherwise.
   the recipient needs no private key). They cannot *read* existing values. PR review is the control; record
   it as an accepted property, not a leak.
 
-- **Two distinct age usages now coexist.** ADR-0010's host-credential encryption (`internal/agehost`,
+- **Two distinct age usages now coexist.** ADR-0010's host-credential encryption (`source/infra/internal/agehost`,
   shaped around the host's SSH key) and this store's authoring encryption (a standalone X25519 age
   identity). They are separate key materials and separate code paths; the store does not reuse `agehost`.
 

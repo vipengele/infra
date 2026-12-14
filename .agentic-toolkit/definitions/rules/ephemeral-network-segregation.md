@@ -10,19 +10,19 @@ the source's Network CIDR verbatim.
 This is **structural, not enforced by new code**. Two existing invariants combine to guarantee it:
 
 1. **Every env provisions its own Hetzner Network**, named `naming.Resource(env, slug, "net", …)`
-   (`providers/hetzner/network.go`, `ensureContainer`). The `env` segment is the slug identity, so an
+   (`source/infra/providers/hetzner/network.go`, `ensureContainer`). The `env` segment is the slug identity, so an
    ephemeral env's Network is a *different cloud object* from the source's — two unconnected Networks
    that happen to carry the same CIDR. Unpeered Hetzner Networks do not exchange traffic, so an
    identical inherited CIDR is harmless: there is no route between them.
 2. **There is no Network peering anywhere.** No `NetworkRoute`, no peering resource, no cross-Network
-   route exists in `providers/` or `program/`. Private firewall rules are within-Network only — a
+   route exists in `source/infra/providers/` or `source/infra/program/`. Private firewall rules are within-Network only — a
    cross-host backend opens its target ports solely to its own `NetworkSpec.CIDR`
    (`PrivateSourceCIDR`, see `cross-host-route-requires-same-network`).
 
 ## Applies to
 
-`program/program.go` (the per-env `BuildRegistry` → `createInfra` Network creation) and
-`providers/hetzner/network.go`. **Never introduce Network peering, a cross-Network route, or a shared
+`source/infra/program/program.go` (the per-env `BuildRegistry` → `createInfra` Network creation) and
+`source/infra/providers/hetzner/network.go`. **Never introduce Network peering, a cross-Network route, or a shared
 Network keyed on anything other than `(env, slug)`** — any of these would silently bridge an ephemeral
 env into a real env that shares its inherited CIDR. If a future feature needs cross-env connectivity,
 it must not key the Network on a value that two envs can share.
