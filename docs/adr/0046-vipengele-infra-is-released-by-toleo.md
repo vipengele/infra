@@ -1,3 +1,9 @@
+---
+status: accepted
+date: 2026-12-14
+issue: "TBD"
+---
+
 # vipengele-infra is released by toleo
 
 vipengele-infra is released by toleo, the release tool the other vipengele
