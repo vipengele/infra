@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/spf13/cobra"
+	"go.vipengele.org/cli/spec"
 )
 
 // The ephemeral command group (ADR-0028) clones a source env's resource
@@ -61,21 +61,21 @@ const (
 // (wardnet-<slug>-…), so it must be a valid DNS label fragment.
 var slugPattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)
 
-func newEphemeralCmd(configPath, dir *string) *cobra.Command {
-	cmd := &cobra.Command{
-		Use:     "ephemeral",
+func newEphemeralCmd(g globalFlags) *spec.Command {
+	return &spec.Command{
+		Name:    "ephemeral",
 		Aliases: []string{"eph"},
-		Short:   "Spin up, tear down, and reap ephemeral (preview) environments",
-		Long: "Clone a source environment's definition into a fresh, network-segregated\n" +
+		Summary: "Spin up, tear down, and reap ephemeral (preview) environments",
+		Description: "Clone a source environment's definition into a fresh, network-segregated\n" +
 			"env under a generated slug identity, running the exact service/app SHAs live\n" +
 			"in the source, with a TTL reaped out-of-band. Requires an r2/s3 state backend.",
+		Flags: g.shared(),
+		Commands: []*spec.Command{
+			newEphemeralUpCmd(g),
+			newEphemeralDownCmd(g),
+			newEphemeralReapCmd(g),
+		},
 	}
-	cmd.AddCommand(
-		newEphemeralUpCmd(configPath, dir),
-		newEphemeralDownCmd(configPath),
-		newEphemeralReapCmd(configPath),
-	)
-	return cmd
 }
 
 // generateSlug returns a fresh DNS-safe ephemeral slug ("eph-<4 base36>"). It

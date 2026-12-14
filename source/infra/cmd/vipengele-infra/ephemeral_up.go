@@ -14,7 +14,7 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/auto"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/events"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
-	"github.com/spf13/cobra"
+	"go.vipengele.org/cli/spec"
 	iapp "go.vipengele.org/infra/v6/internal/app"
 	"go.vipengele.org/infra/v6/internal/loader"
 	"go.vipengele.org/infra/v6/internal/release"
@@ -22,29 +22,29 @@ import (
 	"go.vipengele.org/infra/v6/internal/types"
 )
 
-func newEphemeralUpCmd(configPath, dir *string) *cobra.Command {
-	var from, slug, ttl, stackConfig, sshKeyPath string
-	cmd := &cobra.Command{
-		Use:   "up --from <src> [--slug <s>] [--ttl <dur>]",
-		Short: "Provision a fresh ephemeral clone of a source env and replicate its live releases",
-		Long: "Provision a fresh, network-segregated clone of --from's resource definition\n" +
+func newEphemeralUpCmd(g globalFlags) *spec.Command {
+	from := spec.StringFlag("from", "source environment to clone (required)")
+	slug := spec.StringFlag("slug", "ephemeral env identity slug (default: auto-generated eph-XXXX)")
+	ttl := spec.StringFlag("ttl", "time-to-live as a Go duration, e.g. 90m or 2h (default 2h, capped by ephemeral.maxTtl)")
+	stackConfig := spec.StringFlag("stack-config", "path to the source stack config (default: vipengele-infra.<src>.yaml)")
+	sshKeyPath := spec.StringFlag("ssh-key", "path to the SSH deploy key for release replication (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
+	return &spec.Command{
+		Name:    "up",
+		Summary: "Provision a fresh ephemeral clone of a source env and replicate its live releases",
+		Description: "up --from <src> [--slug <s>] [--ttl <dur>]\n\n" +
+			"Provision a fresh, network-segregated clone of --from's resource definition\n" +
 			"under a generated slug identity, then deliver the exact service/app SHAs\n" +
 			"currently live in the source env. The env self-expires after --ttl (default\n" +
 			"2h) and is torn down by `vipengele-infra ephemeral reap`. Requires an r2/s3 backend.",
-		Args:          cobra.NoArgs,
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			return runEphemeralUp(cmd.Context(), *configPath, *dir, from, slug, ttl, stackConfig, sshKeyPath)
+		Args:  spec.NoArgs(),
+		Flags: []spec.Flag{from, slug, ttl, stackConfig, sshKeyPath},
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			if from.Get(inv) == "" {
+				return fmt.Errorf("--from is required")
+			}
+			return runEphemeralUp(ctx, g.config.Get(inv), g.dir.Get(inv), from.Get(inv), slug.Get(inv), ttl.Get(inv), stackConfig.Get(inv), sshKeyPath.Get(inv))
 		},
 	}
-	cmd.Flags().StringVar(&from, "from", "", "source environment to clone (required)")
-	cmd.Flags().StringVar(&slug, "slug", "", "ephemeral env identity slug (default: auto-generated eph-XXXX)")
-	cmd.Flags().StringVar(&ttl, "ttl", "", "time-to-live as a Go duration, e.g. 90m or 2h (default 2h, capped by ephemeral.maxTtl)")
-	cmd.Flags().StringVar(&stackConfig, "stack-config", "", "path to the source stack config (default: vipengele-infra.<src>.yaml)")
-	cmd.Flags().StringVar(&sshKeyPath, "ssh-key", "", "path to the SSH deploy key for release replication (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
-	mustRequire(cmd, "from")
-	return cmd
 }
 
 func runEphemeralUp(ctx context.Context, configPath, dir, from, slugFlag, ttlFlag, stackConfigPath, sshKeyPath string) error {

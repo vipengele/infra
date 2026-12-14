@@ -11,9 +11,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/spf13/cobra"
 	"golang.org/x/sync/errgroup"
 
+	"go.vipengele.org/cli/spec"
 	iapp "go.vipengele.org/infra/v6/internal/app"
 	"go.vipengele.org/infra/v6/internal/pki"
 	"go.vipengele.org/infra/v6/internal/release"
@@ -455,40 +455,37 @@ func appArtifactSlug(name string) string { return "app/" + name }
 
 // --- vipengele-infra release app ------------------------------------------------------
 
-func newReleaseCmd(configPath *string) *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "release",
-		Short: "Deliver a front-end (app) release to its ingress host",
+func newReleaseCmd(g globalFlags) *spec.Command {
+	return &spec.Command{
+		Name:     "release",
+		Summary:  "Deliver a front-end (app) release to its ingress host",
+		Flags:    g.shared(),
+		Commands: []*spec.Command{newReleaseAppCmd(g)},
 	}
-	cmd.AddCommand(newReleaseAppCmd(configPath))
-	return cmd
 }
 
-func newReleaseAppCmd(configPath *string) *cobra.Command {
-	var sha, bundleDir, stackConfig, sshKeyPath string
-	var rollback, dryRun bool
-	cmd := &cobra.Command{
-		Use:   "app <env> <name>",
-		Short: "Release (or roll back) a static app bundle to its ingress host",
-		Long: "Deliver an app's static bundle to its ingress host and atomically swap\n" +
+func newReleaseAppCmd(g globalFlags) *spec.Command {
+	sha := spec.StringFlag("sha", "bundle SHA to release (default: $GITHUB_SHA)")
+	bundleDir := spec.StringFlag("bundle", "local SPA build directory to package + push before releasing")
+	rollback := spec.BoolFlag("rollback", "re-point `current` at a SHA already on the host (no store fetch; incompatible with --bundle)")
+	stackConfig := spec.StringFlag("stack-config", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
+	sshKeyPath := spec.StringFlag("ssh-key", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
+	dryRun := spec.BoolFlag("dry-run", "resolve targets and verify the artifact without delivering")
+	return &spec.Command{
+		Name:    "app",
+		Summary: "Release (or roll back) a static app bundle to its ingress host",
+		Description: "app <env> <name>\n\n" +
+			"Deliver an app's static bundle to its ingress host and atomically swap\n" +
 			"the served document root. With --bundle the local SPA build is packaged and\n" +
 			"pushed to the release store first; otherwise the bundle for --sha must already\n" +
 			"be in the store. --rollback re-points `current` at a SHA already on the host\n" +
 			"without re-fetching it.",
-		Args:          cobra.ExactArgs(2),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return runReleaseApp(cmd.Context(), *configPath, args[0], args[1], sha, bundleDir, stackConfig, sshKeyPath, rollback, dryRun)
+		Args:  spec.ExactArgs(2),
+		Flags: []spec.Flag{sha, bundleDir, rollback, stackConfig, sshKeyPath, dryRun},
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			return runReleaseApp(ctx, g.config.Get(inv), inv.Args[0], inv.Args[1], sha.Get(inv), bundleDir.Get(inv), stackConfig.Get(inv), sshKeyPath.Get(inv), rollback.Get(inv), dryRun.Get(inv))
 		},
 	}
-	cmd.Flags().StringVar(&sha, "sha", "", "bundle SHA to release (default: $GITHUB_SHA)")
-	cmd.Flags().StringVar(&bundleDir, "bundle", "", "local SPA build directory to package + push before releasing")
-	cmd.Flags().BoolVar(&rollback, "rollback", false, "re-point `current` at a SHA already on the host (no store fetch; incompatible with --bundle)")
-	cmd.Flags().StringVar(&stackConfig, "stack-config", "", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
-	cmd.Flags().StringVar(&sshKeyPath, "ssh-key", "", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
-	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "resolve targets and verify the artifact without delivering")
-	return cmd
 }
 
 func runReleaseApp(ctx context.Context, configPath, env, name, sha, bundleDir, stackConfigPath, sshKeyPath string, rollback, dryRun bool) error {

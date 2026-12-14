@@ -8,7 +8,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/spf13/cobra"
+	"go.vipengele.org/cli/spec"
 	"go.vipengele.org/infra/v6/internal/remote"
 	"go.vipengele.org/infra/v6/internal/service"
 )
@@ -17,15 +17,42 @@ import (
 // (ADR-0041's SSH plane). They share one selector grammar and one target-resolution
 // path with `service restart` and `releases deploy`.
 
-// addSelectorFlags wires the shared selector. `--region`/`--host` narrow which targets a
+// selectorFlags are the handles of the shared selector flags; selector builds the value
+// from them inside a command's Run.
+type selectorFlags struct {
+	region, host, instance *spec.FlagOf[string]
+}
+
+// newSelectorFlags declares the shared selector. `--region`/`--host` narrow which targets a
 // command acts on; `--instance` asserts WHICH running process it acts on (see
 // requireInstance) and is only meaningful for commands that touch a live process.
-func addSelectorFlags(cmd *cobra.Command, sel *selector, withInstance bool) {
-	cmd.Flags().StringVar(&sel.region, "region", "", "act only on targets in this region (e.g. eu-central)")
-	cmd.Flags().StringVar(&sel.host, "host", "", "act only on this host (compute name or full DNS)")
-	if withInstance {
-		cmd.Flags().StringVar(&sel.instance, "instance", "", "act only if the live process still has this instance id (from `service instances`)")
+func newSelectorFlags(withInstance bool) selectorFlags {
+	f := selectorFlags{
+		region: spec.StringFlag("region", "act only on targets in this region (e.g. eu-central)"),
+		host:   spec.StringFlag("host", "act only on this host (compute name or full DNS)"),
 	}
+	if withInstance {
+		f.instance = spec.StringFlag("instance", "act only if the live process still has this instance id (from `service instances`)")
+	}
+	return f
+}
+
+// flags lists the declared selector flags.
+func (f selectorFlags) flags() []spec.Flag {
+	out := []spec.Flag{f.region, f.host}
+	if f.instance != nil {
+		out = append(out, f.instance)
+	}
+	return out
+}
+
+// selector reads the selector from an invocation.
+func (f selectorFlags) selector(inv *spec.Invocation) selector {
+	sel := selector{region: f.region.Get(inv), host: f.host.Get(inv)}
+	if f.instance != nil {
+		sel.instance = f.instance.Get(inv)
+	}
+	return sel
 }
 
 // serviceTargets resolves a service's deploy targets and applies the selector's filters.
@@ -51,13 +78,16 @@ func serviceTargets(ctx context.Context, configPath, env, svc, stackConfigPath s
 
 // ── instances ────────────────────────────────────────────────────────────────────
 
-func newServiceInstancesCmd(configPath *string) *cobra.Command {
-	var stackConfig, sshKeyPath string
-	var sel selector
-	cmd := &cobra.Command{
-		Use:   "instances <env> <service>",
-		Short: "List the live processes of a service, with artifact integrity",
-		Long: `List every live process of a service across the hosts it deploys to.
+func newServiceInstancesCmd(g globalFlags) *spec.Command {
+	stackConfig := spec.StringFlag("stack-config", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
+	sshKeyPath := spec.StringFlag("ssh-key", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
+	sel := newSelectorFlags(false)
+	return &spec.Command{
+		Name:    "instances",
+		Summary: "List the live processes of a service, with artifact integrity",
+		Description: `instances <env> <service>
+
+List every live process of a service across the hosts it deploys to.
 
 The instance id is regenerated on every restart, so it identifies this incarnation of
 the process — pass it to another command's --instance to assert you are acting on the
@@ -67,17 +97,12 @@ INTEGRITY compares the image the process is EXECUTING (/proc/<pid>/exe, which su
 the on-disk file being replaced) against the image on disk. STALE means a new binary is
 staged but the process never restarted onto it: it is running the old code while every
 dashboard claims otherwise.`,
-		Args:          cobra.ExactArgs(2),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return runServiceInstances(cmd.Context(), *configPath, args[0], args[1], stackConfig, sshKeyPath, sel)
+		Args:  spec.ExactArgs(2),
+		Flags: append([]spec.Flag{stackConfig, sshKeyPath}, sel.flags()...),
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			return runServiceInstances(ctx, g.config.Get(inv), inv.Args[0], inv.Args[1], stackConfig.Get(inv), sshKeyPath.Get(inv), sel.selector(inv))
 		},
 	}
-	cmd.Flags().StringVar(&stackConfig, "stack-config", "", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
-	cmd.Flags().StringVar(&sshKeyPath, "ssh-key", "", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
-	addSelectorFlags(cmd, &sel, false)
-	return cmd
 }
 
 func runServiceInstances(ctx context.Context, configPath, env, svc, stackConfigPath, sshKeyPath string, sel selector) error {
@@ -136,34 +161,30 @@ func dash(s string) string {
 
 // ── logs ─────────────────────────────────────────────────────────────────────────
 
-func newServiceLogsCmd(configPath *string) *cobra.Command {
-	var stackConfig, sshKeyPath, since string
-	var lines int
-	var follow bool
-	var sel selector
-	cmd := &cobra.Command{
-		Use:   "logs <env> <service>",
-		Short: "Read a service's journal on the hosts it runs on",
-		Long: `Read a service's systemd journal directly on its hosts — no Grafana round-trip.
+func newServiceLogsCmd(g globalFlags) *spec.Command {
+	stackConfig := spec.StringFlag("stack-config", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
+	sshKeyPath := spec.StringFlag("ssh-key", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
+	sel := newSelectorFlags(false)
+	lines := spec.IntFlag("lines", "number of journal lines per host", spec.Shorthand("n"), spec.Default(100))
+	since := spec.StringFlag("since", "only entries newer than this (journalctl syntax, e.g. \"-30min\", \"2026-07-13 09:00\")")
+	follow := spec.BoolFlag("follow", "stream new entries (requires a single target)", spec.Shorthand("f"))
+	return &spec.Command{
+		Name:    "logs",
+		Summary: "Read a service's journal on the hosts it runs on",
+		Description: `logs <env> <service>
+
+Read a service's systemd journal directly on its hosts — no Grafana round-trip.
 
 journald is persistent on our hosts, so this survives reboots.
 
 --follow requires a single target (a merged live tail across hosts would interleave
 unreadably); narrow with --host or --region.`,
-		Args:          cobra.ExactArgs(2),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return runServiceLogs(cmd.Context(), *configPath, args[0], args[1], stackConfig, sshKeyPath, sel, lines, since, follow)
+		Args:  spec.ExactArgs(2),
+		Flags: append([]spec.Flag{stackConfig, sshKeyPath, lines, since, follow}, sel.flags()...),
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			return runServiceLogs(ctx, g.config.Get(inv), inv.Args[0], inv.Args[1], stackConfig.Get(inv), sshKeyPath.Get(inv), sel.selector(inv), lines.Get(inv), since.Get(inv), follow.Get(inv))
 		},
 	}
-	cmd.Flags().StringVar(&stackConfig, "stack-config", "", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
-	cmd.Flags().StringVar(&sshKeyPath, "ssh-key", "", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
-	cmd.Flags().IntVarP(&lines, "lines", "n", 100, "number of journal lines per host")
-	cmd.Flags().StringVar(&since, "since", "", "only entries newer than this (journalctl syntax, e.g. \"-30min\", \"2026-07-13 09:00\")")
-	cmd.Flags().BoolVarP(&follow, "follow", "f", false, "stream new entries (requires a single target)")
-	addSelectorFlags(cmd, &sel, false)
-	return cmd
 }
 
 // journalScript builds the remote journalctl invocation. Every argument is shell-quoted:
@@ -215,32 +236,29 @@ func streamLogs(ctx context.Context, out io.Writer, targets []service.DeployTarg
 
 // ── status ───────────────────────────────────────────────────────────────────────
 
-func newServiceStatusCmd(configPath *string) *cobra.Command {
-	var stackConfig, sshKeyPath string
-	var sel selector
-	cmd := &cobra.Command{
-		Use:           "status <env> <service>",
-		Short:         "Show systemd unit status on the hosts a service runs on",
-		Args:          cobra.ExactArgs(2),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			targets, err := serviceTargets(cmd.Context(), *configPath, args[0], args[1], stackConfig, sel)
+func newServiceStatusCmd(g globalFlags) *spec.Command {
+	stackConfig := spec.StringFlag("stack-config", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
+	sshKeyPath := spec.StringFlag("ssh-key", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
+	sel := newSelectorFlags(false)
+	return &spec.Command{
+		Name:        "status",
+		Summary:     "Show systemd unit status on the hosts a service runs on",
+		Description: "status <env> <service>",
+		Args:        spec.ExactArgs(2),
+		Flags:       append([]spec.Flag{stackConfig, sshKeyPath}, sel.flags()...),
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			targets, err := serviceTargets(ctx, g.config.Get(inv), inv.Args[0], inv.Args[1], stackConfig.Get(inv), sel.selector(inv))
 			if err != nil {
 				return err
 			}
-			key, cleanup, err := resolveSSHKey(sshKeyPath)
+			key, cleanup, err := resolveSSHKey(sshKeyPath.Get(inv))
 			if err != nil {
 				return err
 			}
 			defer cleanup()
-			return streamStatus(cmd.Context(), os.Stdout, targets, key, sshRun)
+			return streamStatus(ctx, os.Stdout, targets, key, sshRun)
 		},
 	}
-	cmd.Flags().StringVar(&stackConfig, "stack-config", "", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
-	cmd.Flags().StringVar(&sshKeyPath, "ssh-key", "", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
-	addSelectorFlags(cmd, &sel, false)
-	return cmd
 }
 
 // statusScript builds the remote `systemctl status`. The `|| true` is load-bearing:
@@ -265,13 +283,18 @@ func streamStatus(ctx context.Context, out io.Writer, targets []service.DeployTa
 
 // ── mesh-check ───────────────────────────────────────────────────────────────────
 
-func newServiceMeshCheckCmd(configPath *string) *cobra.Command {
-	var stackConfig, sshKeyPath, target, path string
-	var sel selector
-	cmd := &cobra.Command{
-		Use:   "mesh-check <env> <service> --target <callee>",
-		Short: "Call a mesh peer as this service, from its own host, and report the status",
-		Long: `Make a real, fully-authenticated mesh call from <service> to <callee> and report
+func newServiceMeshCheckCmd(g globalFlags) *spec.Command {
+	stackConfig := spec.StringFlag("stack-config", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
+	sshKeyPath := spec.StringFlag("ssh-key", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
+	sel := newSelectorFlags(false)
+	target := spec.StringFlag("target", "the mesh peer to call (the X-Mesh-Target service name)")
+	path := spec.StringFlag("path", "request path (default probes the callee's catch-all: 404 = reachable and allowed)", spec.Default("/"))
+	return &spec.Command{
+		Name:    "mesh-check",
+		Summary: "Call a mesh peer as this service, from its own host, and report the status",
+		Description: `mesh-check <env> <service> --target <callee>
+
+Make a real, fully-authenticated mesh call from <service> to <callee> and report
 what came back.
 
 This needs no code in the service. The mesh egress listener is plain HTTP on loopback and
@@ -292,22 +315,15 @@ Reading the result (with the default path, which no callee declares):
        behind a healthy mesh proxy. The status alone cannot tell them apart.
 
 Pass --path to probe a specific declared endpoint instead.`,
-		Args:          cobra.ExactArgs(2),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if target == "" {
+		Args:  spec.ExactArgs(2),
+		Flags: append([]spec.Flag{stackConfig, sshKeyPath, target, path}, sel.flags()...),
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			if target.Get(inv) == "" {
 				return fmt.Errorf("--target is required: the mesh peer to call")
 			}
-			return runServiceMeshCheck(cmd.Context(), *configPath, args[0], args[1], stackConfig, sshKeyPath, sel, target, path)
+			return runServiceMeshCheck(ctx, g.config.Get(inv), inv.Args[0], inv.Args[1], stackConfig.Get(inv), sshKeyPath.Get(inv), sel.selector(inv), target.Get(inv), path.Get(inv))
 		},
 	}
-	cmd.Flags().StringVar(&stackConfig, "stack-config", "", "path to the infra stack config file (default: vipengele-infra.<env>.yaml)")
-	cmd.Flags().StringVar(&sshKeyPath, "ssh-key", "", "path to the SSH deploy key (overrides VIPENGELE_INFRA_DEPLOY_KEY)")
-	cmd.Flags().StringVar(&target, "target", "", "the mesh peer to call (the X-Mesh-Target service name)")
-	cmd.Flags().StringVar(&path, "path", "/", "request path (default probes the callee's catch-all: 404 = reachable and allowed)")
-	addSelectorFlags(cmd, &sel, false)
-	return cmd
 }
 
 // meshCheckScript reads the caller's mesh egress URL out of its on-host descriptor —

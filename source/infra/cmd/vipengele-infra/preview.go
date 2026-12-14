@@ -10,28 +10,25 @@ import (
 	"sync"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optpreview"
-	"github.com/spf13/cobra"
+	"go.vipengele.org/cli/spec"
 	"go.vipengele.org/infra/v6/internal/output"
 )
 
-func newPreviewCmd(configPath, dir *string) *cobra.Command {
-	var stackConfig, format, report string
+func newPreviewCmd(g globalFlags) *spec.Command {
+	stackConfig := spec.StringFlag("stack-config", "path to stack config (default: vipengele-infra.<env>.yaml)")
+	format := spec.StringFlag("output", "output format: '' (default human) or 'json'", spec.Shorthand("o"))
+	report := spec.StringFlag("report", "write a markdown run report to this path (default: a temp file)")
 
-	cmd := &cobra.Command{
-		Use:           "preview <env>",
-		Short:         "Preview infrastructure changes for an environment",
-		Args:          cobra.ExactArgs(1),
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return runPreview(cmd.Context(), args[0], stackConfig, *configPath, *dir, format, report)
+	return &spec.Command{
+		Name:        "preview",
+		Summary:     "Preview infrastructure changes for an environment",
+		Description: "preview <env>",
+		Args:        spec.ExactArgs(1),
+		Flags:       g.shared(stackConfig, format, report),
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			return runPreview(ctx, inv.Args[0], stackConfig.Get(inv), g.config.Get(inv), g.dir.Get(inv), format.Get(inv), report.Get(inv))
 		},
 	}
-
-	cmd.Flags().StringVar(&stackConfig, "stack-config", "", "path to stack config (default: vipengele-infra.<env>.yaml)")
-	cmd.Flags().StringVarP(&format, "output", "o", "", "output format: '' (default human) or 'json'")
-	cmd.Flags().StringVar(&report, "report", "", "write a markdown run report to this path (default: a temp file)")
-	return cmd
 }
 
 func runPreview(ctx context.Context, stackName, stackConfigPath, configPath, dir, format, reportPath string) error {

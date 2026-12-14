@@ -117,12 +117,10 @@ func TestStateLockClient(t *testing.T) {
 
 // The thin shells: command construction and the backend-gated early returns.
 func TestStackCommandSurface(t *testing.T) {
-	cfg := "vipengele-infra.yaml"
-	cmd := newStackCmd(&cfg)
-	assert.Equal(t, "stack", cmd.Use)
-	sub, _, err := cmd.Find([]string{"unlock"})
-	require.NoError(t, err)
-	assert.Contains(t, sub.Use, "unlock")
+	cmd := newStackCmd(newGlobalFlags())
+	assert.Equal(t, "stack", cmd.Name)
+	require.Len(t, cmd.Commands, 1)
+	assert.Equal(t, "unlock", cmd.Commands[0].Name)
 }
 
 func TestFailOnStackLockSkipsLocklessBackends(t *testing.T) {
