@@ -84,7 +84,7 @@ func TestPkiRotateGuidance(t *testing.T) {
 }
 
 func TestSecretGuidance(t *testing.T) {
-	dir := t.TempDir()
+	dir := secretFixture(t)
 	stdout, stderr, err := captureBoth(t, func() error { return runSecretInit(dir, "prd", "") })
 	require.NoError(t, err)
 	assert.Contains(t, stdout, "AGE-SECRET-KEY-")
