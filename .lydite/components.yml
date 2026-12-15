@@ -8,12 +8,16 @@ components:
     dir: source/infra
     runner: go-test
     args: ["./..."]
-    # gosec type-checks by building every dependency, and Go builds as many packages at
-    # once as there are CPUs. Pulumi's generated provider SDKs take about 4 GB each to
-    # compile, so four at once exhausted the 16 GB hosted runner (it was shut down at
-    # 15.9 GB used, load 33, swapping). Two at a time peaks at about half of that.
+    # The scan compiles every dependency (gosec builds them for export data), and Go
+    # starts one compile per CPU. The Pulumi Cloudflare SDK is a single 550,000-line
+    # package whose compile takes 8-11 GB, so four at once exhausted the 16 GB hosted
+    # runner and the scan was shut down on every run (exit 143). One compile at a time
+    # fits; the soft limit sits just above that compile's working set so the garbage
+    # collector does not thrash. This also reaches the tests, which run on one CPU too;
+    # the proper fix is a Go build cache in the scan job (lydite/actions#36).
     env:
-      GOFLAGS: -p=2
+      GOMAXPROCS: "1"
+      GOMEMLIMIT: 10GiB
 
 # website/ is a Docusaurus docs site, not application code. Patterns are anchored, so a
 # subtree is spelled "dir/**". scripts/install.sh is a shell installer that no component
