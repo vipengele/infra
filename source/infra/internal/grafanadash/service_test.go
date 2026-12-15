@@ -8,11 +8,11 @@ import (
 )
 
 func TestServiceRenders(t *testing.T) {
-	out, err := Service("prd", "inforge-prd-service")
+	out, err := Service("prd", "vipengele-infra-prd-service")
 	require.NoError(t, err)
 	m := parse(t, out)
 
-	assert.Equal(t, "inforge-prd-service", m["uid"])
+	assert.Equal(t, "vipengele-infra-prd-service", m["uid"])
 	assert.Equal(t, "Service Monitoring", m["title"])
 	// Every query is env-scoped, and the RED + domain signals are present.
 	assert.Contains(t, out, `deployment_environment_name=\"prd\"`)

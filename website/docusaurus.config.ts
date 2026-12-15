@@ -5,7 +5,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
 const config: Config = {
-  title: 'inforge',
+  title: 'vipengele-infra',
   tagline: 'Declarative infrastructure-as-code for the Wardnet stack',
   favicon: 'img/favicon.ico',
 
@@ -13,11 +13,11 @@ const config: Config = {
     v4: true,
   },
 
-  url: 'https://wardnet.github.io',
-  baseUrl: '/inforge/',
+  url: 'https://vipengele.github.io',
+  baseUrl: '/infra/',
 
-  organizationName: 'wardnet',
-  projectName: 'inforge',
+  organizationName: 'vipengele',
+  projectName: 'infra',
 
   onBrokenLinks: 'throw',
 
@@ -39,7 +39,7 @@ const config: Config = {
       {
         docs: {
           sidebarPath: './sidebars.ts',
-          editUrl: 'https://github.com/wardnet/inforge/tree/main/website/',
+          editUrl: 'https://github.com/vipengele/infra/tree/main/website/',
           routeBasePath: '/',
         },
         blog: false,
@@ -56,7 +56,7 @@ const config: Config = {
       respectPrefersColorScheme: true,
     },
     navbar: {
-      title: 'inforge',
+      title: 'vipengele-infra',
       items: [
         {
           type: 'docSidebar',
@@ -65,7 +65,7 @@ const config: Config = {
           label: 'Docs',
         },
         {
-          href: 'https://github.com/wardnet/inforge',
+          href: 'https://github.com/vipengele/infra',
           label: 'GitHub',
           position: 'right',
         },
@@ -85,7 +85,7 @@ const config: Config = {
         {
           title: 'More',
           items: [
-            { label: 'GitHub', href: 'https://github.com/wardnet/inforge' },
+            { label: 'GitHub', href: 'https://github.com/vipengele/infra' },
           ],
         },
       ],

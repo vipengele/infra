@@ -64,5 +64,5 @@ func Infrastructure(env, uid string) (string, error) {
 			thresholds([2]any{"green", nil}, [2]any{"orange", 1})),
 	}
 
-	return dashboard("Infrastructure Monitoring", uid, []string{"inforge", "otel", "host"}, vars, panels)
+	return dashboard("Infrastructure Monitoring", uid, []string{"vipengele-infra", "otel", "host"}, vars, panels)
 }

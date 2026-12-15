@@ -49,7 +49,7 @@ health_probe_paths:       # optional — edge liveness: nginx answers 200 "ok" (
 | `subdomain` | string | Yes | Public subdomain daemons connect to. The FQDN is the flat app-style form: `<subdomain>.<slug>.<base>` regional, `<subdomain>.<base>` global (an ephemeral env inserts its slug). Must not collide with an app subdomain in the scope, and must not be the reserved `ingress` label (the scope's [ingress host record](./ingress#the-ingress-dns-name)). |
 | `services` | array | Yes (min 1) | The services (same scope) exposed at the internet edge. The routing table is **derived**: one nginx regex location per (listed service, [`mesh.public_paths`](./service#path-level-exposure) glob), target named in `X-Mesh-Target`. A request matching no public glob is answered at the edge with an `application/json` `404` body `{"error":"not_found"}` — it never traverses to any service. |
 | `health_probes_port` | int | No | Public **plain-HTTP** port the listed services' health checks are exposed on (default `81`), demuxed by request `Host` (the service's FQDN). Because the gateway is private, this listener renders on the **fronting ingress host** (ADR-0045), not the gateway host. Opened only when a listed service declares its own [`health_probes_port`](./service#health-probes). Must not be `80` or `443`, and must **match** the fronting ingress's health port (one public health port per host). |
-| `health_probe_paths` | array | No | Exact paths the gateway answers `200 "ok"` directly — edge liveness over the real public path (reached **through the ingress**), proving DNS + cert + termination + the gateway routing server without touching any backend. `inforge validate` rejects a path that any listed service's public glob claims. |
+| `health_probe_paths` | array | No | Exact paths the gateway answers `200 "ok"` directly — edge liveness over the real public path (reached **through the ingress**), proving DNS + cert + termination + the gateway routing server without touching any backend. `vipengele-infra validate` rejects a path that any listed service's public glob claims. |
 | `security` | bool | No | Set `false` to opt this gateway's traffic out of the env-level [security tier](/configuration/variables-yaml#security)'s rate limiting at the fronting ingress. A gateway is never a public edge, so this no longer affects CrowdSec. Absent/`true` = the env policy applies. Health-probe locations are never rate-limited regardless. |
 
 **A gateway is a scope singleton** — at most one per scope: it is the scope's one daemon API front
@@ -59,7 +59,7 @@ door. It may only list services in the **same scope**, and must be fronted by th
 [`mesh.allowed_services`](./service#east-west-service-mesh) — otherwise the callee's mesh proxy
 rejects the gateway's calls — **and** declare at least one
 [`mesh.public_paths`](./service#path-level-exposure) glob (a listed service with nothing public is
-meaningless); `inforge validate` rejects both up front. Public globs of **different** listed
+meaningless); `vipengele-infra validate` rejects both up front. Public globs of **different** listed
 services must not overlap — with a derived table, overlap checking is what prevents two services
 claiming one path. The service name `gateway` itself is **reserved** (it is the gateway's mesh
 identity).
@@ -180,7 +180,7 @@ public listeners render on the **fronting ingress host** (ADR-0045):
   [`health_probe_paths`](./service#health-probes) are proxied — anything else is `404`. A service
   with **both** an ingress and a gateway listing keeps its health at that ingress (one canonical
   health address). The health port must **match** the fronting ingress's health port (one public
-  health listener per host); `inforge validate` rejects a mismatch or a collision with a route port.
+  health listener per host); `vipengele-infra validate` rejects a mismatch or a collision with a route port.
 - **The gateway's own liveness** — `health_probe_paths` on the gateway spec are exact paths the
   gateway's **routing server** answers with `200 "ok"`, no backend involved, reached **through the
   ingress** over the real public path. Because the probe rides DNS resolution → the ACME cert on the
@@ -192,7 +192,7 @@ public listeners render on the **fronting ingress host** (ADR-0045):
 The gateway's public cert is ACME (Let's Encrypt) on its FQDN, issued and held by the **fronting
 ingress** (which terminates its TLS) — the gateway itself has no cert. Its **mesh client leaf**
 (`CN=<scope>/gateway`, minted from its `pki:`) is delivered like every mesh leaf: SSH-pushed into the
-gateway host's `leaf.age` by `inforge deploy` (baseline) and [`inforge pki renew`](/cli/pki), which
+gateway host's `leaf.age` by `vipengele-infra deploy` (baseline) and [`vipengele-infra pki renew`](/cli/pki), which
 also reload-or-restarts the mesh proxy. Nothing to run per gateway.
 
 ## See also
@@ -202,4 +202,4 @@ also reload-or-restarts the mesh proxy. Nothing to run per gateway.
 - [Service — East-west service mesh](./service#east-west-service-mesh) (`mesh.allowed_services`,
   the `gateway` token)
 - [Ingress](./ingress) (apps and web/SNI routes — the other north-south tier)
-- [`inforge pki`](/cli/pki) (leaf delivery and renewal)
+- [`vipengele-infra pki`](/cli/pki) (leaf delivery and renewal)

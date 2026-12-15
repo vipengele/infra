@@ -22,7 +22,7 @@ const (
 	MTLSPort = 8443
 
 	// EgressBase is the first 127.0.0.1 port the mesh proxy assigns as a service's
-	// egress endpoint: INFORGE_MESH_URL points at http://127.0.0.1:<egress port>, and
+	// egress endpoint: VIPENGELE_INFRA_MESH_URL points at http://127.0.0.1:<egress port>, and
 	// the port identifies the calling service (v1 identity mechanism, ADR-0032). Each
 	// mesh service co-located on a host gets a distinct port from
 	// [EgressBase, EgressBase+MaxServices).
@@ -42,7 +42,7 @@ const (
 	// the mesh descriptor (descriptor.yaml, secret-free — just the co-located
 	// Services list, written by deploy) and the host-key-encrypted, renew-owned
 	// leaf material (leaf.age — every co-located service's leaf + the shared
-	// trust bundle, written by `inforge pki renew`'s SSH push, ADR-0035). Unlike a
+	// trust bundle, written by `vipengele-infra pki renew`'s SSH push, ADR-0035). Unlike a
 	// service, the mesh proxy never gets a deploy-owned secrets.age: deploy has
 	// no leaf material to give it. The persistent sibling of the tmpfs RuntimeDir.
 	AgentDir = "/etc/wardnet/mesh"
@@ -79,8 +79,8 @@ const (
 
 // LeafCertKey / LeafKeyKey / BundleKey are the provider secret keys of a mesh host's
 // material, relative to the host's provider path (/<hostKey>). They are the single
-// source both sides of the pull agree on: `inforge pki renew` (and the deploy
-// baseline) writes them, and the mesh projection (`inforge-agent mesh-project`)
+// source both sides of the pull agree on: `vipengele-infra pki renew` (and the deploy
+// baseline) writes them, and the mesh projection (`vipengele-infra-agent mesh-project`)
 // fetches each and writes it under RuntimeDir at the SAME relative path — so
 // RuntimeDir+"/"+LeafCertKey(svc) == LeafCertPath(svc) by construction (ADR-0033).
 func LeafCertKey(service string) string { return service + "/" + LeafCertFile }
@@ -108,7 +108,7 @@ func EgressPort(index int) int { return EgressBase + index }
 // leaf identity (<scope>/gateway), its material paths (LeafCertPath("gateway")), and
 // its provider keys. It is a FIXED, reserved member: never part of the positional
 // service egress-port math (inserting it there would shift every co-located
-// service's already-injected INFORGE_MESH_URL).
+// service's already-injected VIPENGELE_INFRA_MESH_URL).
 const GatewayMember = "gateway"
 
 // GatewayEgressPort is the gateway's loopback egress listener — the port the

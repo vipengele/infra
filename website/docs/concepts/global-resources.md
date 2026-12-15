@@ -67,7 +67,7 @@ global:
 
 `placementRegion` resolves provider-registration lookups only. It does not affect global resource
 names (no slug is inserted). Omitting it when a `global:` block is present is a validation error.
-See [ADR-0023](https://github.com/wardnet/inforge/blob/main/docs/adr/0023-global-placement-region.md).
+See [ADR-0023](https://github.com/vipengele/infra/blob/main/docs/adr/0023-global-placement-region.md).
 
 ## Region-less naming
 
@@ -107,7 +107,7 @@ service's region.
 | `compute.network: global/<name>` | Recognized, but cross-region networking is not trivial to materialize and is **not supported yet**. |
 | A **global** resource referencing a **regional** one | Within the global slice, a global resource may reference only other global resources. The global slice is validated in a global-only context, so a regional name is simply not found. |
 
-`inforge validate` enforces all three with explicit messages.
+`vipengele-infra validate` enforces all three with explicit messages.
 
 ## What realizes today
 
@@ -122,9 +122,9 @@ once, with region-less names:
   authority of the `placementRegion` (`regions.<placementRegion>.dns`). Global records carry no slug,
   so they never collide with the slug-bearing regional records.
 
-Because a global slice realizes DNS and ACME against the placement region's authority, `inforge
+Because a global slice realizes DNS and ACME against the placement region's authority, `vipengele-infra
 validate` **rejects** a global slice with any compute (every host derives a `.vm` record) when the
-`placementRegion` has no `dns:` block; `inforge deploy` re-checks and fails fast if validate was
+`placementRegion` has no `dns:` block; `vipengele-infra deploy` re-checks and fails fast if validate was
 skipped. Validation also enforces the full per-type rules (e.g. a global service host must declare a
 `deploy_user`).
 

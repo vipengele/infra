@@ -4,7 +4,7 @@ import "fmt"
 
 // Service renders the built-in application dashboard for one env from wardnet-cloud's
 // RED metrics (`http_server_request_duration_seconds_*`, ADR-0038) plus the domain
-// counters/gauges inforge's telemetry contract carries: a RED fleet overview, a
+// counters/gauges vipengele-infra's telemetry contract carries: a RED fleet overview, a
 // per-service section filtered by a Service template variable, and a domain row for the
 // wardnet-cloud application metrics (DDNS provisioning, active tunnels, tenant tombstone
 // sweeps). Grouping is by `service_name` (the OTLP service.name Grafana Cloud promotes to
@@ -94,5 +94,5 @@ func Service(env, uid string) (string, error) {
 			), "ops"),
 	}
 
-	return dashboard("Service Monitoring", uid, []string{"inforge", "otel", "service"}, vars, panels)
+	return dashboard("Service Monitoring", uid, []string{"vipengele-infra", "otel", "service"}, vars, panels)
 }

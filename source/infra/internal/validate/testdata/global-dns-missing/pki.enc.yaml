@@ -1,4 +1,4 @@
-# managed by `inforge pki` — do not edit by hand
+# managed by `vipengele-infra pki` — do not edit by hand
 rootRecipient: age1testrootrecipient000000000000000000000000000000000000
 recipient: age1testcirecipient00000000000000000000000000000000000000000
 pkis:

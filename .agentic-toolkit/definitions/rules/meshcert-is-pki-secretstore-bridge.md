@@ -9,7 +9,7 @@ intermediate key and mint a leaf anywhere else.
 
 Note this is about the *custody logic*, not the import graph: a caller may read the
 CI identity (`secretstore.IdentityFromEnv`) and the store (`pki.Load`) and pass them
-to `meshcert` — `source/infra/cmd/inforge` legitimately does both. What must not be duplicated is
+to `meshcert` — `source/infra/cmd/vipengele-infra` legitimately does both. What must not be duplicated is
 the decrypt-intermediate-then-`GenerateLeaf` sequence.
 
 ## Applies to

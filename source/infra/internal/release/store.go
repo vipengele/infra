@@ -6,7 +6,7 @@
 // <service>/<SHA>.tar.gz (pass NoArch). A per-environment manifest
 // (<service>/manifest.<env>.yaml) records which SHA (and, for services, which
 // detected arch) each host runs. The store is the producer/consumer substrate
-// for the `inforge releases` commands — push uploads + prunes, deploy
+// for the `vipengele-infra releases` commands — push uploads + prunes, deploy
 // downloads + writes the manifest, list reads it.
 package release
 
@@ -21,7 +21,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	smithy "github.com/aws/smithy-go"
-	"github.com/wardnet/inforge/internal/r2"
+	"go.vipengele.org/infra/v6/internal/r2"
 )
 
 // artifactExt is the suffix every artifact object carries; the SHA is the key
@@ -67,7 +67,7 @@ func newStoreWithAPI(api s3API, bucket string) *Store {
 }
 
 // NewStoreWithAPI is newStoreWithAPI, exported so unit tests in OTHER
-// packages (e.g. cmd/inforge) can wire their own minimal fake against a real
+// packages (e.g. cmd/vipengele-infra) can wire their own minimal fake against a real
 // *Store without a live bucket — the same seam this package's own tests use.
 // A caller doesn't need to name the unexported s3API type: any value whose
 // method set satisfies it (PutObject/GetObject/HeadObject/ListObjectsV2/
@@ -81,7 +81,7 @@ func NewStoreWithAPI(api s3API, bucket string) *Store {
 // <service>/<sha>.tar.gz key format exactly — no suffix is appended.
 const NoArch = ""
 
-// SupportedArchs is the closed set of CPU architectures inforge builds
+// SupportedArchs is the closed set of CPU architectures vipengele-infra builds
 // release artifacts for. It is the single source of truth artifactKey's
 // suffix and shaFromKey's suffix-stripping both rely on: shaFromKey matches
 // against this exact, known set rather than guessing "the text after the last
@@ -90,7 +90,7 @@ const NoArch = ""
 // last-dash cut would misparse a dash-containing custom SHA (e.g.
 // "preview-42") on an unsuffixed (NoArch) key, desyncing it from the
 // manifest's pinned SHA and defeating Prune's live-deployment protection.
-// cmd/inforge's --arch flag validation reuses this list too, so a pushed
+// cmd/vipengele-infra's --arch flag validation reuses this list too, so a pushed
 // --arch value and a probed host arch are always directly comparable.
 var SupportedArchs = []string{"amd64", "arm64"}
 
@@ -197,7 +197,7 @@ func (s *Store) GetArtifact(ctx context.Context, service, sha, arch string) (io.
 	})
 	if err != nil {
 		if isNotFound(err) {
-			return nil, fmt.Errorf("artifact %s not found in release store — run `inforge releases push` first", key)
+			return nil, fmt.Errorf("artifact %s not found in release store — run `vipengele-infra releases push` first", key)
 		}
 		return nil, fmt.Errorf("download artifact %s: %w", key, err)
 	}

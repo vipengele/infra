@@ -9,10 +9,10 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/registry"
-	"github.com/wardnet/inforge/internal/tags"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/registry"
+	"go.vipengele.org/infra/v6/internal/tags"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // commandType is the Pulumi type token for the pulumi-command remote command

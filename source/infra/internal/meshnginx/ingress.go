@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	crossplane "github.com/nginxinc/nginx-go-crossplane"
-	"github.com/wardnet/inforge/internal/meshpaths"
-	"github.com/wardnet/inforge/internal/pathglob"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/pathglob"
 )
 
 // LocalService is one mesh service co-located on the host being rendered — the callee

@@ -3,10 +3,10 @@ package meshplan
 import (
 	"fmt"
 
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/pki"
-	"github.com/wardnet/inforge/internal/regions"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/regions"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // defaultSSHUser mirrors the service deploy descriptor's fallback: hosts with

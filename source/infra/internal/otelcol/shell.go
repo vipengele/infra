@@ -7,7 +7,7 @@ import (
 )
 
 // shQuote single-quotes s for safe interpolation into a POSIX shell command,
-// escaping any embedded single quote as the standard '\'' sequence. The package
+// escaping any embedded single quote as the standard '\” sequence. The package
 // renders host shell but stays Pulumi-free (it is pure, like internal/nginx), so it
 // carries its own minimal quoting rather than importing the remote helpers.
 func shQuote(s string) string {

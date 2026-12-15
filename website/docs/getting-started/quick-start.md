@@ -4,14 +4,14 @@ sidebar_position: 3
 
 # Quick Start
 
-This guide walks you through setting up a new inforge project from scratch.
+This guide walks you through setting up a new vipengele-infra project from scratch.
 
 ## 1. Create the project structure
 
 ```
 my-infra/
-├── inforge.yaml              # project config (+ optional provider defaults)
-├── inforge.prd.yaml          # stack config for prd environment
+├── vipengele-infra.yaml              # project config (+ optional provider defaults)
+├── vipengele-infra.prd.yaml          # stack config for prd environment
 └── resources/
     └── prd/                  # defined once, instantiated into every region
         ├── variables.yaml    # base_domain + SSH config
@@ -29,7 +29,7 @@ my-infra/
                     └── environment.yaml
 ```
 
-## 2. Write `inforge.yaml`
+## 2. Write `vipengele-infra.yaml`
 
 ```yaml
 name: my-infra
@@ -43,9 +43,9 @@ providers:            # project-level defaults — resources can omit provider:
     postgresql: self-hosted
 ```
 
-See [inforge.yaml reference](/configuration/inforge-yaml) for all backend types (file, git-branch, s3, r2).
+See [vipengele-infra.yaml reference](/configuration/vipengele-infra-yaml) for all backend types (file, git-branch, s3, r2).
 
-## 3. Write `inforge.prd.yaml`
+## 3. Write `vipengele-infra.prd.yaml`
 
 ```yaml
 config:
@@ -88,7 +88,7 @@ regions:
 ```yaml title="resources/prd/regional/compute/bridge/manifest.yaml"
 name: bridge
 container: bridge
-# provider: omitted — inherits providers.compute: hetzner from inforge.yaml
+# provider: omitted — inherits providers.compute: hetzner from vipengele-infra.yaml
 network: ingress
 size: SMALL
 image: ubuntu-24.04
@@ -98,19 +98,19 @@ cloud_init: cloud-init.sh
 ## 6. Validate
 
 ```bash
-inforge validate prd
+vipengele-infra validate prd
 ```
 
 ## 7. Preview
 
 ```bash
-inforge preview --stack prd --stack-config inforge.prd.yaml
+vipengele-infra preview --stack prd --stack-config vipengele-infra.prd.yaml
 ```
 
 ## 8. Deploy
 
 ```bash
-inforge deploy --stack prd --stack-config inforge.prd.yaml --yes
+vipengele-infra deploy --stack prd --stack-config vipengele-infra.prd.yaml --yes
 ```
 
 ## Next steps

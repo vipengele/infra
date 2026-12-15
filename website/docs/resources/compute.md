@@ -4,7 +4,7 @@ sidebar_position: 2
 
 # Compute
 
-A **Compute** resource defines a virtual machine (or future cluster). inforge expands a single
+A **Compute** resource defines a virtual machine (or future cluster). vipengele-infra expands a single
 spec into one or more VM instances based on `instance_count`.
 
 A compute resource lives in a folder under `regional/compute/<name>/`:
@@ -23,7 +23,7 @@ regional/compute/bridge/
 name: bridge             # required
 instance_count: 1        # optional — defaults to 1; expands into bridge-01..bridge-NN
 container: bridge        # required
-provider: hetzner        # optional — inherits from inforge.yaml providers.compute if omitted
+provider: hetzner        # optional — inherits from vipengele-infra.yaml providers.compute if omitted
 network: ingress         # required — name of the Network resource to join
 size: SMALL              # required — resolved against the size table
 image: ubuntu-24.04      # required — canonical OS image name
@@ -46,7 +46,7 @@ firewall:                # optional — declarative inbound rules; omit to use d
 | `name` | string | Yes | Resource name. |
 | `instance_count` | int | No | How many VMs to create (default 1). Each gets a specKey `name-01` … `name-NN`. |
 | `container` | string | Yes | Grouping label. |
-| `provider` | string | No | Provider name (e.g. `hetzner`). Inherits from `inforge.yaml` `providers.compute` if omitted; explicit value takes precedence. A validation error is raised if neither is set. |
+| `provider` | string | No | Provider name (e.g. `hetzner`). Inherits from `vipengele-infra.yaml` `providers.compute` if omitted; explicit value takes precedence. A validation error is raised if neither is set. |
 | `network` | string | Yes | Name of the Network resource to attach this VM to. |
 | `size` | string | Yes | Size name from the size table: `SMALL`, `MEDIUM`, or `LARGE`. |
 | `image` | string | Yes | OS image. See [supported images](#supported-images). |
@@ -81,10 +81,10 @@ Override by placing `sizes.yaml` in `resources/<env>/`. The file is a YAML list 
 
 ## Deploy user
 
-When `deploy_user` is set, inforge provisions the named account at VM-init time with a first-boot
+When `deploy_user` is set, vipengele-infra provisions the named account at VM-init time with a first-boot
 step. The step creates a login-shell user, installs the authorized key from `ssh.deployPublicKey`
 in `variables.yaml`, and grants passwordless sudo. This happens **whether or not** the compute spec
-declares a `cloud_init` template — with a template, the step is appended to it; without one, inforge
+declares a `cloud_init` template — with a template, the step is appended to it; without one, vipengele-infra
 emits a minimal cloud-init that runs only this step.
 
 Two conditions must hold for the deploy account to come up: `ssh.deployPublicKey` must be set (the
@@ -93,7 +93,7 @@ script** (the provision step is appended as shell — a `#cloud-config` template
 
 `deploy_user.name` must be a portable login name — `^[a-z_][a-z0-9_-]*$` — and `ssh.deployPublicKey`
 must be a single-line OpenSSH public key (`<type> <base64> [comment]`, with no `'` in the comment).
-Both are substituted into the root-run first-boot script, so `inforge validate` rejects a name outside
+Both are substituted into the root-run first-boot script, so `vipengele-infra validate` rejects a name outside
 that charset and the deploy fails fast on a malformed key rather than booting a host with an account
 nobody asked for.
 
@@ -108,7 +108,7 @@ deploy_user:
 
 The SSH key material is not set here — it comes from [`ssh.deployPublicKey`](/configuration/variables-yaml#ssh)
 in `variables.yaml`. This keeps the key in one env-level location so rotating it only requires
-updating `variables.yaml` and re-running `inforge deploy`.
+updating `variables.yaml` and re-running `vipengele-infra deploy`.
 
 ## Cloud-init templates
 
@@ -122,11 +122,11 @@ Cloud-init scripts support these placeholders:
 | `{{instance}}` | Instance number (integer) |
 | `{{manifest}}` | Assembled service manifest (YAML, secret-free) |
 
-inforge adds one first-boot step automatically: user provisioning (creates the deploy user when
-declared). With a `cloud_init` template it is appended to your script; without one inforge still emits
+vipengele-infra adds one first-boot step automatically: user provisioning (creates the deploy user when
+declared). With a `cloud_init` template it is appended to your script; without one vipengele-infra still emits
 a minimal cloud-init carrying just this step, so a `deploy_user` host is provisioned even with no
 template. Secrets are not a first-boot concern — each service fetches its own at runtime via
-`inforge-agent`.
+`vipengele-infra-agent`.
 
 ## Firewall rules
 
@@ -168,11 +168,11 @@ firewall:
 ## Placement groups (Hetzner)
 
 Every Hetzner VM automatically joins a **spread placement group**, which keeps servers on distinct
-physical hosts to reduce correlated failure. This is on by default with no field to configure — inforge
+physical hosts to reduce correlated failure. This is on by default with no field to configure — vipengele-infra
 creates the groups (`wardnet-<env>-<region>-pg-NN`) and assigns each server as it is provisioned.
 
 Hetzner caps a spread group at **10 servers**, so servers bin-pack across as many groups as needed
-(`-pg-01`, `-pg-02`, …). Assignment is deterministic in creation order, so re-running `inforge deploy`
+(`-pg-01`, `-pg-02`, …). Assignment is deterministic in creation order, so re-running `vipengele-infra deploy`
 keeps a server in the same group.
 
 ## Example
@@ -193,16 +193,16 @@ deploy_user:
 #!/bin/bash
 set -euo pipefail
 
-# Write the service manifest (inforge substitutes {{manifest}} at provision time).
+# Write the service manifest (vipengele-infra substitutes {{manifest}} at provision time).
 mkdir -p /etc/wardnet
 cat > /etc/wardnet/manifest.yaml << 'EOF'
 {{manifest}}
 EOF
 ```
 
-inforge appends the deploy-user provisioning step automatically — no need to write `useradd` or
+vipengele-infra appends the deploy-user provisioning step automatically — no need to write `useradd` or
 key-installation logic in your cloud-init template. Secrets are not a first-boot concern; each service
-fetches its own at runtime via `inforge-agent`.
+fetches its own at runtime via `vipengele-infra-agent`.
 
 ## Outputs
 

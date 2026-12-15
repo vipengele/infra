@@ -16,7 +16,7 @@ matching `website/docs/` page must change in the **same** PR. Concretely, this i
   the page's **schema example block** and its **field table**;
 - change a validation rule that constrains what is authorable (a new required field, a new collision
   rule, a relaxed/!tightened constraint) — update the prose so the documented rules match what
-  `inforge validate` enforces;
+  `vipengele-infra validate` enforces;
 - change a default (e.g. a port that defaults to `81`) — state the new default on the page;
 - change runtime behaviour an operator can observe (a new listener, a new derived DNS record, a changed
   proxy path) — update the behaviour section.
@@ -35,6 +35,6 @@ they serve a different reader.
 
 The website is the only documentation an operator reads before writing a manifest. If a field or rule
 ships in the schema and validator but not on the resource page, operators either can't discover it or
-hit `inforge validate` errors the docs don't explain — and the gap is invisible from the code review,
+hit `vipengele-infra validate` errors the docs don't explain — and the gap is invisible from the code review,
 since the build and tests pass without the doc. Treating the user-facing page as part of the change set
 (not a follow-up) keeps the authored contract and its documentation from drifting.

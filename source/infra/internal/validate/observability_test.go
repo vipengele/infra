@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 func writeNotif(t *testing.T, dir, body string) {

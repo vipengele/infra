@@ -1,4 +1,4 @@
-# `inforge pki renew` must never invoke the Pulumi program
+# `vipengele-infra pki renew` must never invoke the Pulumi program
 
 Leaf certificate renewal is intentionally decoupled from infrastructure deployment.
 Running Pulumi inside `renew` would push un-shipped infra changes whenever cert renewal
@@ -6,7 +6,7 @@ is scheduled, turning a safe cron operation into an unintended deploy gate.
 
 ## Applies to
 
-`source/infra/cmd/inforge/pki.go` and any future subcommand added under `inforge pki renew`.
+`source/infra/cmd/vipengele-infra/pki.go` and any future subcommand added under `vipengele-infra pki renew`.
 Also applies if renew is factored into a library function — the Pulumi SDK must not
 be imported from the renewal path.
 

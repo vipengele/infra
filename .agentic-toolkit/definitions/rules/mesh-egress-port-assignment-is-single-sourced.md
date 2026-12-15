@@ -1,14 +1,14 @@
 # A mesh service's egress port must be derived identically for the proxy listener and the injected URL
 
 Each mesh (`pki:`) service is assigned a deterministic loopback **egress port** — the port its local
-mesh proxy binds to accept that service's outbound calls, and the port its `INFORGE_MESH_URL` points at.
+mesh proxy binds to accept that service's outbound calls, and the port its `VIPENGELE_INFRA_MESH_URL` points at.
 Two independent code paths compute this port, and they MUST produce the same number for the same service,
-or the service dials `INFORGE_MESH_URL` at a port no listener answers on (every outbound mesh call fails):
+or the service dials `VIPENGELE_INFRA_MESH_URL` at a port no listener answers on (every outbound mesh call fails):
 
 - **`program.meshInputsByHost`** (`source/infra/program/mesh.go`) — builds the proxy's `Egress` listeners:
   `meshpaths.EgressPort(index)` over the host's `pki:` services in **sorted-name** order.
 - **`program.meshEgressPortsByService`** (`source/infra/program/mesh.go`) — builds the map the descriptor render path
-  (`renderDescriptor` → `INFORGE_MESH_URL`) reads.
+  (`renderDescriptor` → `VIPENGELE_INFRA_MESH_URL`) reads.
 
 Both MUST group by the same canonical host, filter on the same membership (`svc.Pki != ""`), and order by
 the same key (service name). The assignment is `meshpaths.EgressPort(i) = meshpaths.EgressBase + i` — the

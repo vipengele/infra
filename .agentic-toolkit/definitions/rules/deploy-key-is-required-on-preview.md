@@ -9,14 +9,14 @@ command**.
 
 This is not hypothetical. `wardnet-infrastructure` PR #46 previewed `~ 52 to update` on a change
 whose deploy actually replaced 6 resources: its CI preview job deliberately omitted
-`INFORGE_DEPLOY_PRIVATE_KEY` on exactly the reasoning above. Every one of the 52 phantom diffs was a
+`VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY` on exactly the reasoning above. Every one of the 52 phantom diffs was a
 `command:Command`; no cloud resource diffed — the fingerprint of a connection-level diff.
 
 ## Applies to
 
 `program.Run` (via `resolveDeployKey`), `source/infra/internal/remote.Connection`, and the backstop guards in
-`source/infra/providers/hetzner/{tls,mesh}.go`. Any CI workflow that runs `inforge preview` must pass the key
-(stack config `deploy_private_key` or `INFORGE_DEPLOY_PRIVATE_KEY`) exactly as the deploy job does.
+`source/infra/providers/hetzner/{tls,mesh}.go`. Any CI workflow that runs `vipengele-infra preview` must pass the key
+(stack config `deploy_private_key` or `VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY`) exactly as the deploy job does.
 
 Do not "fix" a keyless preview by hiding the credential from the diff:
 

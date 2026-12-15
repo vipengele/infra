@@ -1,9 +1,9 @@
 # Toolkit
 
-The declarative-infrastructure domain of inforge: how a project's YAML resource definitions are
+The declarative-infrastructure domain of vipengele-infra: how a project's YAML resource definitions are
 loaded, validated, named, and turned into a Pulumi deployment — plus the model for hosting services
 on VMs and delivering their secrets at runtime. This is the language shared by `internal/`, `program/`, and
-`cmd/inforge/`.
+`cmd/vipengele-infra/`.
 
 ## Language
 
@@ -11,12 +11,12 @@ on VMs and delivering their secrets at runtime. This is the language shared by `
 
 **Environment**:
 A top-level deployment target the whole config is scoped to (e.g. `prd`, `dev`). Every command takes
-exactly one; inforge never acts on multiple environments at once.
+exactly one; vipengele-infra never acts on multiple environments at once.
 _Avoid_: stage, tier.
 
 **Ephemeral environment**:
 A TTL-bounded, network-segregated clone of a source **Environment**, created on demand by
-`inforge ephemeral up` and torn down by `reap`/`down` (ADR-0028). Its defining property is that
+`vipengele-infra ephemeral up` and torn down by `reap`/`down` (ADR-0028). Its defining property is that
 **identity is decoupled from config source**: the env's identity (a generated slug, e.g. `eph-7f3k`)
 drives every name, FQDN, label, and trust scope, while a `source_environment` stack-config value
 points the loaders, secret store, and PKI store at the source's `resources/<src>/` tree. So it deploys
@@ -90,7 +90,7 @@ type — a service's secret/non-secret env vars live in its `environment.yaml` s
 The on-disk shape of a resource: `<type>/<name>/manifest.yaml`, with sidecars alongside the manifest
 in the same folder. Regional resources live under `resources/<env>/regional/<type>/<name>/`;
 global resources under `resources/<env>/global/<type>/<name>/`. The env-root directory holds only
-environment-scoped config (`regions.yaml`, `variables.yaml`, `inforge.yaml`, `secrets.enc.yaml`,
+environment-scoped config (`regions.yaml`, `variables.yaml`, `vipengele-infra.yaml`, `secrets.enc.yaml`,
 `sizes.yaml`).
 See ADR-0018 and ADR-0019.
 
@@ -161,7 +161,7 @@ server to match any Host.
 
 **Exposed port**:
 A service's optional `exposed_ports` entry (`{proto: tcp|udp, port}`): a port the service binds that
-inforge opens on the host's **private-network CIDR only** — never the public internet — for
+vipengele-infra opens on the host's **private-network CIDR only** — never the public internet — for
 peer/service-to-service traffic. It is the **private sibling** of `compute.firewall.inbound` (raw port,
 no proxy, but private not public) and is distinct from an **Ingress route** (no nginx, no `listen`) and
 from mesh `pki:` membership. Realized as a private inbound firewall rule on the service's **own** host
@@ -169,11 +169,11 @@ from mesh `pki:` membership. Realized as a private inbound firewall rule on the 
 path. Needs **no** ingress — a *private-only* service (exposed ports, no routes, no ingress) is valid.
 Collisions are proto-aware (`tcp/N` and `udp/N` may coexist). See ADR-0029. _Avoid_: using
 `firewall.inbound` for a private port (it is always public); expecting service discovery / private DNS
-(inforge opens the port, reachability is the operator's contract).
+(vipengele-infra opens the port, reachability is the operator's contract).
 
 **DNS authority**:
 The single DNS provider + zone for one (env, region), declared in `regions.yaml` under `dns:`
-(sibling of `providers:`; credentials stay in the providers block). inforge authors no DNS records —
+(sibling of `providers:`; credentials stay in the providers block). vipengele-infra authors no DNS records —
 it derives them and creates them on the authority: a host record `<compute>.vm.<env>.<slug>.<base>`,
 a service record `<svc>.svc.<env>.<slug>.<base>` per ingress-bearing service, and one per vanity FQDN.
 `tls-termination` routes also get an ACME cert per FQDN; a `forward` route gets a record only (the
@@ -181,7 +181,7 @@ backend owns TLS). See ADR-0014.
 _Avoid_: "DNS resource" / `DnsSpec` (removed); a free-form per-host `subdomain`.
 
 **Host ingress proxy (nginx)**:
-The nginx instance inforge installs on any host that has ingress — there is **no** resource to declare
+The nginx instance vipengele-infra installs on any host that has ingress — there is **no** resource to declare
 it (the old `tls-termination/` resource type was removed in ADR-0015). Realization is driven by ingress
 presence: `program.realizeIngress` iterates the hosts that have ingress routes and asks the host's
 compute provider to realize nginx. The Hetzner realization (`internal/nginx` renders the whole
@@ -189,14 +189,14 @@ compute provider to realize nginx. The Hetzner realization (`internal/nginx` ren
 `deploy_user`, installs nginx + the native ACME module from nginx.org, writes `nginx.conf`, runs
 `nginx -t`, and reloads. So an ingress host **must** declare a `deploy_user` (already required for any
 service). The deploy SSH **private** key is transport-only (it authenticates the connection, encrypts
-nothing) and is a deploy-time secret injected via stack config / `INFORGE_DEPLOY_PRIVATE_KEY`, never
+nothing) and is a deploy-time secret injected via stack config / `VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY`, never
 committed to `variables.yaml`.
 _Avoid_: "TLS termination resource" / Caddy (removed); "load balancer"; calling it a resource.
 
-**Deployment context (`INFORGE_DEPLOYMENT_*`)**:
+**Deployment context (`VIPENGELE_INFRA_DEPLOYMENT_*`)**:
 The secret-free `deployment` block of a service's agent descriptor — region, region slug,
 environment, base domain, `namespace` (`<env>.<slug>.<service>`), and `fqdn` (the `<svc>.svc` FQDN).
-`inforge-agent` injects each as an `INFORGE_DEPLOYMENT_*` env var alongside the service's secrets,
+`vipengele-infra-agent` injects each as an `VIPENGELE_INFRA_DEPLOYMENT_*` env var alongside the service's secrets,
 for every service (secret-bearing or not). Derived, never authored.
 
 **Source DSL**:
@@ -276,7 +276,7 @@ and holds no service locations). It does **not** validate the daemon JWT — it 
 to validate. Distinct from **Ingress** (apps/web) and from the **Mesh** (east-west).
 Its mesh member name "gateway" is **reserved** — no service may claim it (it would forge the
 gateway's identity at every callee).
-_Avoid_: "API gateway" as the east-west router (removed); a single `INFORGE_GATEWAY_URL` / scope-singleton
+_Avoid_: "API gateway" as the east-west router (removed); a single `VIPENGELE_INFRA_GATEWAY_URL` / scope-singleton
 gateway (removed); a `type: gateway` service route (removed).
 
 **Mesh**:
@@ -288,13 +288,13 @@ service).
 **Mesh proxy**:
 The per-host nginx (a **second**, private nginx, separate from the north-south one) that realizes the
 Mesh on a host. A service reaches it over **plain HTTP on loopback** at a stable per-service endpoint
-(`INFORGE_MESH_URL`); the proxy owns the routing table and does the **mTLS** hop to peer proxies,
+(`VIPENGELE_INFRA_MESH_URL`); the proxy owns the routing table and does the **mTLS** hop to peer proxies,
 presenting the caller's leaf. It holds the co-located services' leaf keys and enforces the callee's
 `allowed_services`. On regional hosts it never binds the public IP.
 
 **Mesh secrets blob** *(formerly "mesh identity", ADR-0035 — reverses ADR-0033's pull decision)*:
 The per-host, host-key-encrypted `secrets.age` aggregating every co-located service's leaf + the
-trust bundle for that host's mesh proxy. Deploy writes it initially; `inforge pki renew` SSH-pushes
+trust bundle for that host's mesh proxy. Deploy writes it initially; `vipengele-infra pki renew` SSH-pushes
 fresh leaf material into it directly and signals a reload-or-restart — there is no pull, no
 per-host machine identity, and no renewal timer. A leak exposes only that host's own material
 (blast radius unchanged from the retired per-host identity model), but there is no login step: the
@@ -307,7 +307,7 @@ The **global-scope-only** public mesh entry (SNI L4 passthrough, ADR-0027) for c
 
 **Location transparency**:
 The invariant that a caller never addresses a callee's *location* — it names the target service
-(`$INFORGE_MESH_URL/<target>/…`) and the local Mesh proxy resolves the current location (loopback /
+(`$VIPENGELE_INFRA_MESH_URL/<target>/…`) and the local Mesh proxy resolves the current location (loopback /
 private IP / mesh gateway). Scaling a service onto its own host regenerates the mesh routing tables only;
 no caller code, manifest, or URL changes.
 
@@ -317,7 +317,7 @@ no caller code, manifest, or URL changes.
 A named cloud/service integration (`hetzner`, `cloudflare`, `self-hosted`) selected per resource by its
 `provider` field. Secrets delivery is **not** provider-selected (ADR-0035) — it is a fixed,
 intrinsic part of the toolkit, like the git-committed secret store itself. The `provider` field is optional when a project-level default is
-set for the resource's class in `inforge.yaml`'s `providers:` block; an explicit field always takes
+set for the resource's class in `vipengele-infra.yaml`'s `providers:` block; an explicit field always takes
 precedence (see ADR-0021).
 _Avoid_: confusing with a Pulumi provider object (an implementation detail inside a provider).
 
@@ -343,15 +343,15 @@ _Avoid_: "region override" (it is not an override of anything), "region config".
 **Manifest**:
 The per-instance, **secret-free** document materialised onto a VM via cloud-init, carrying only base
 coordinates (version, region, namespace). Secrets are no longer baked into it — they are fetched at
-runtime by `inforge-agent`.
+runtime by `vipengele-infra-agent`.
 
 **Secret value**:
 A secret a service consumes, declared in the service's `environment.yaml` sidecar via a `vault:KEY` or
-`ref:` source. inforge never bakes secret values into the manifest or any other artifact; it writes them
+`ref:` source. vipengele-infra never bakes secret values into the manifest or any other artifact; it writes them
 to the secrets provider under the service's scoped path, and the service fetches them at runtime.
 
-**Runtime secret fetch** (`inforge-agent`):
-Every inforge-managed service's systemd `ExecStart` is `inforge-agent`, a small statically-linked
+**Runtime secret fetch** (`vipengele-infra-agent`):
+Every vipengele-infra-managed service's systemd `ExecStart` is `vipengele-infra-agent`, a small statically-linked
 Go binary. At start it reads the service's on-host `descriptor.yaml` (secret-free: which env vars
 and files a service expects) and decrypts `secrets.age` — a git-committed-store-derived,
 age-encrypted-to-the-host's-SSH-key blob written at deploy/renew time — with the host SSH key,
@@ -363,7 +363,7 @@ entirely. There is no runtime backend to log into — see ADR-0035, which retire
 fetch this term used to describe (superseding that half of ADR-0010).
 
 **Per-service identity** *(retired, ADR-0035)*:
-Formerly, inforge minted a machine identity scoped read-only to a service's path and delivered it
+Formerly, vipengele-infra minted a machine identity scoped read-only to a service's path and delivered it
 host-key-encrypted so the service could log into Infisical and fetch its secrets. There is no
 identity to mint anymore — the resolved secret values themselves are host-key-encrypted directly
 into `secrets.age` at deploy/renew time. A leak of that file still exposes only that one service's
@@ -372,8 +372,8 @@ own secrets (blast radius unchanged), but there is no longer a credential or a l
 ### Provisioning vs deployment
 
 **Provision**:
-Creating a service's host-side scaffolding during `inforge deploy` — its folder, the no-login service
-user, and an inforge-managed systemd unit — written over SSH (command.remote, as the host's
+Creating a service's host-side scaffolding during `vipengele-infra deploy` — its folder, the no-login service
+user, and an vipengele-infra-managed systemd unit — written over SSH (command.remote, as the host's
 `deploy_user`). The unit is enabled but **never started** at provision time (its `ExecStart` target
 doesn't exist until code is released), and provisioning delivers *no* service code. A service host
 must declare a `deploy_user` (validated).
@@ -381,7 +381,7 @@ must declare a `deploy_user` (validated).
 **Deployment**:
 The separate, repo-driven step that delivers a service's released artifact and activates it. A
 service's CI **pushes** an artifact to the release store, then **deploys** a chosen SHA onto the host
-via an inforge-provided reusable GitHub workflow that SSHes the artifact down and restarts the unit.
+via an vipengele-infra-provided reusable GitHub workflow that SSHes the artifact down and restarts the unit.
 See [ADR-0016](../../../docs/adr/0016-r2-release-artifact-store.md).
 
 **Deploy descriptor**:
@@ -397,7 +397,7 @@ _Avoid_: build, package, image (an image is the deferred `container` delivery mo
 
 **Release store**:
 The R2 bucket holding release artifacts and manifests, **distinct from the Pulumi state bucket**.
-Configured under `artifacts:` in `inforge.yaml` (`backend` + `keep`).
+Configured under `artifacts:` in `vipengele-infra.yaml` (`backend` + `keep`).
 
 **Release manifest**:
 The single mutable object per service+env, `<service>/manifest.<env>.yaml`, mapping **host** →
@@ -431,7 +431,7 @@ The number of *unpinned* (historical, rollback) artifacts a service retains. Pru
 
 > **Dev:** For the `api` service in `prd`, `host: bridge` — is that the folder name?
 > **Expert:** It's the compute resource's `name` field, which matches its folder name by convention:
-> `regional/compute/bridge/manifest.yaml` declares `name: bridge`. inforge expands it to the specKey
+> `regional/compute/bridge/manifest.yaml` declares `name: bridge`. vipengele-infra expands it to the specKey
 > `bridge-01` internally for DNS and display names, but users always write the bare name.
 > **Dev:** And `bridge` lives in `us-east-1` — that's the region target?
 > **Expert:** Right, the region target. Its slug `use1` is what shows up in the display name and the
@@ -439,11 +439,11 @@ The number of *unpinned* (historical, rollback) artifacts a service retains. Pru
 > realization under that region's `providers.hetzner` block in `regions.yaml`, not the target itself.
 > **Dev:** The service manifest has `grants: [{resource: database/bridge, permission: rw, outputs:
 > {DATABASE_URL: "..."}}]`. How does the service get that secret?
-> **Expert:** At deploy, inforge mints a scoped per-service Postgres role on `bridge` (not the owner
+> **Expert:** At deploy, vipengele-infra mints a scoped per-service Postgres role on `bridge` (not the owner
 > credential), composes the `DATABASE_URL` from the role's connection fields, and writes it to the
 > secrets provider under the service's path alongside a per-service identity — then drops a secret-free
 > `descriptor.yaml` and a host-key-encrypted `credential.age` on the host. At service start,
-> `inforge-agent` decrypts the credential, fetches the secret, and execs the service with it in the
+> `vipengele-infra-agent` decrypts the credential, fetches the secret, and execs the service with it in the
 > environment. No secret value is ever baked into the manifest, and there is no `ref:database` — a
 > database exposes no referenceable output. Provision set all that up — shipping the binary is a
 > separate deployment.

@@ -9,7 +9,7 @@ issue: "#138"
 ADR-0015 split a service host's ingress into two contexts: `tls-termination` routes in `http{}`
 (nginx terminates ACME TLS, demuxing shared ports by `server_name`/SNI) and `forward` routes in
 `stream{}` (raw L4 + the PROXY protocol, single-service-exclusive). It deliberately ruled out SNI
-inspection — *"inforge's nginx needs no `ssl_preread` and no catch-all route"* — punting SNI
+inspection — *"vipengele-infra's nginx needs no `ssl_preread` and no catch-all route"* — punting SNI
 passthrough to the bridge daemon. ADR-0026 then made `ingress` a shared proxy tier fronting services
 and apps, with apps always served as `listen 443 ssl` in `http{}`.
 
@@ -20,7 +20,7 @@ untouched is impossible — wardnet's first topology needed **two hosts** purely
 here" from "pass through there." Separately, nothing surfaced a service **health endpoint** through
 the ingress for an external prober.
 
-We decided to **bring `ngx_stream_ssl_preread` into inforge's nginx** (reversing ADR-0015's
+We decided to **bring `ngx_stream_ssl_preread` into vipengele-infra's nginx** (reversing ADR-0015's
 no-preread stance) so a forward can coexist with tls-termination on one port, and to **add an
 ingress-level health tier**.
 
@@ -40,7 +40,7 @@ forward backend learn the real client address. `http{}` recovers it via `set_rea
 real_ip_header proxy_protocol;`. Loopback ports are assigned deterministically from a reserved base
 (`nginx.LoopbackBase` = 11443), one per mixed public port.
 
-**Why one forward per port:** the forward owns its own TLS, so inforge does not know its SNI — it is
+**Why one forward per port:** the forward owns its own TLS, so vipengele-infra does not know its SNI — it is
 the map `default`, and a `map` has exactly one default. tls-termination routes still share a port
 freely (SNI demux); only the passthrough is single-per-port. This is the only rule the architecture
 forces; a forward on its own dedicated port stays a plain `stream` server, any number per host.
@@ -86,6 +86,6 @@ a cross-host route target).
   every existing rendered config for the common no-forward case. Collision-triggered keeps non-mixed
   hosts byte-identical.
 - **Let a forward declare an SNI (multiple forwards per port).** Rejected: the forward owns its TLS,
-  so its SNI is not inforge's to know; it is the catch-all default, and there is one default.
+  so its SNI is not vipengele-infra's to know; it is the catch-all default, and there is one default.
 - **TLS-terminate the health port / one health port per service.** Rejected: probes are plain HTTP
   and a single Host-demuxed port is simpler for an external load balancer than a port per service.

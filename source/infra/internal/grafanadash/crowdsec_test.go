@@ -8,11 +8,11 @@ import (
 )
 
 func TestCrowdsecRenders(t *testing.T) {
-	out, err := Crowdsec("prd", "inforge-prd-crowdsec")
+	out, err := Crowdsec("prd", "vipengele-infra-prd-crowdsec")
 	require.NoError(t, err)
 	m := parse(t, out)
 
-	assert.Equal(t, "inforge-prd-crowdsec", m["uid"])
+	assert.Equal(t, "vipengele-infra-prd-crowdsec", m["uid"])
 	assert.Equal(t, "CrowdSec Monitoring", m["title"])
 	// Every query is env-scoped, and the CrowdSec signals + sections are present.
 	assert.Contains(t, out, `deployment_environment_name=\"prd\"`)

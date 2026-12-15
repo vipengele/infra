@@ -1,7 +1,7 @@
 // Package deployment loads the service-repo deployment manifests that tell
-// inforge which services to release and where their artifacts live per
+// vipengele-infra which services to release and where their artifacts live per
 // environment. The manifests live in a deployments/ directory alongside the
-// service code; inforge never writes to them.
+// service code; vipengele-infra never writes to them.
 package deployment
 
 import (
@@ -9,13 +9,13 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/wardnet/inforge/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
 
-// Config is the top-level deployments/inforge.yaml. It declares the default
+// Config is the top-level deployments/vipengele-infra.yaml. It declares the default
 // platform repo and the list of services this repo ships.
 type Config struct {
-	// Platform is the GitHub repo (owner/repo) that runs inforge for the
+	// Platform is the GitHub repo (owner/repo) that runs vipengele-infra for the
 	// infrastructure this repo's services are deployed onto.
 	// Example: "wardnet/infra"
 	Platform string `yaml:"platform"`
@@ -46,10 +46,10 @@ type EnvConfig struct {
 	HealthCheck string `yaml:"health_check,omitempty"`
 }
 
-// LoadConfig reads deployments/inforge.yaml from dir.
+// LoadConfig reads deployments/vipengele-infra.yaml from dir.
 func LoadConfig(dir string) (Config, error) {
 	var cfg Config
-	path := filepath.Join(dir, "inforge.yaml")
+	path := filepath.Join(dir, "vipengele-infra.yaml")
 	data, err := os.ReadFile(path) // #nosec G304 -- dir is the operator-supplied --deploy-dir flag
 	if err != nil {
 		if os.IsNotExist(err) {

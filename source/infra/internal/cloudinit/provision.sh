@@ -1,4 +1,4 @@
-# --- inforge user provisioning (appended) -----------------------------------
+# --- vipengele-infra user provisioning (appended) -----------------------------------
 # Runs at first boot. Creates the deploy user when one is declared on the
 # compute spec. The SSH key material comes from the environment-level
 # deployPublicKey substituted at provision time.
@@ -19,4 +19,4 @@ if [ -n "$DEPLOY_USER" ] && [ -n "$DEPLOY_KEY" ]; then
   printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$DEPLOY_USER" > "/etc/sudoers.d/$DEPLOY_USER"
   chmod 440 "/etc/sudoers.d/$DEPLOY_USER"
 fi
-# --- end inforge user provisioning ------------------------------------------
+# --- end vipengele-infra user provisioning ------------------------------------------

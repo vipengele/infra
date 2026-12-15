@@ -8,11 +8,11 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/postgres"
-	iremote "github.com/wardnet/inforge/internal/remote"
-	"github.com/wardnet/inforge/internal/service"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/postgres"
+	iremote "go.vipengele.org/infra/v6/internal/remote"
+	"go.vipengele.org/infra/v6/internal/service"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // ADR-0042: a command whose Delete script destroys host state must never carry

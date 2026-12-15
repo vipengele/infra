@@ -4,26 +4,26 @@ sidebar_position: 1
 
 # GitHub Actions Overview
 
-inforge is a toolkit, not a set of opinionated pipelines. It ships **one** GitHub Action — a
-composite action that installs the `inforge` CLI — and you own your workflows. Your workflow injects
-your secrets as environment variables and runs `inforge <command>`; inforge never enumerates a fixed
+vipengele-infra is a toolkit, not a set of opinionated pipelines. It ships **one** GitHub Action — a
+composite action that installs the `vipengele-infra` CLI — and you own your workflows. Your workflow injects
+your secrets as environment variables and runs `vipengele-infra <command>`; vipengele-infra never enumerates a fixed
 list of provider secrets, so it stays decoupled from which clouds you use.
 
 ## The install action
 
 ```yaml
-- uses: wardnet/inforge@v6
+- uses: vipengele/infra@v6
 ```
 
-Downloads the `inforge` binary and runs `inforge plugins install`. Pin the CLI version with the
+Downloads the `vipengele-infra` binary and runs `vipengele-infra plugins install`. Pin the CLI version with the
 `version` input:
 
 ```yaml
-- uses: wardnet/inforge@v6   # installs the latest inforge release
+- uses: vipengele/infra@v6   # installs the latest vipengele-infra release
 ```
 
 :::warning `@v6` pins the action, not the CLI
-`wardnet/inforge@v6` pins the *action code* to the rolling `v6` tag; the CLI it installs comes from
+`vipengele/infra@v6` pins the *action code* to the rolling `v6` tag; the CLI it installs comes from
 the release marked **Latest**. To pin the CLI instead, set the `version:` input to a **full release
 tag** (e.g. `version: v6.1.1`) — never a major alias like `v6`: the alias is a git tag with no
 release assets, and the action rejects it. The two refs are independent: the action ref controls the
@@ -32,12 +32,12 @@ install glue, `version:` controls the binary it downloads.
 
 That is the whole toolkit-provided surface. Everything else is a normal `run:` step calling the CLI.
 
-## How secrets reach inforge
+## How secrets reach vipengele-infra
 
-inforge resolves `${ENV_VAR}` references in your `regions.yaml` / `variables.yaml`, and the `env:<VAR>`
+vipengele-infra resolves `${ENV_VAR}` references in your `regions.yaml` / `variables.yaml`, and the `env:<VAR>`
 secret sources on your services, from the **process environment**. So you decide the vocabulary: set whatever
 environment variables your config references, from whatever secrets you keep next to your infra
-definition. inforge does not know — and does not need to know — that a secret is named
+definition. vipengele-infra does not know — and does not need to know — that a secret is named
 `CLOUDFLARE_API_TOKEN`.
 
 ```yaml
@@ -60,7 +60,7 @@ Copy these into your infrastructure repo and adjust the `env:` block to your pro
 name: PR Checks
 on:
   pull_request:
-    paths: ["resources/**", "inforge*.yaml"]
+    paths: ["resources/**", "vipengele-infra*.yaml"]
 
 permissions:
   contents: read
@@ -76,9 +76,9 @@ jobs:
       CLOUDFLARE_ZONE_ID:       ${{ secrets.CLOUDFLARE_ZONE_ID }}
     steps:
       - uses: actions/checkout@v4
-      - uses: wardnet/inforge@v6
-      - run: inforge validate prd
-      - run: inforge preview prd --report report.md
+      - uses: vipengele/infra@v6
+      - run: vipengele-infra validate prd
+      - run: vipengele-infra preview prd --report report.md
       - if: github.event_name == 'pull_request'
         run: gh pr comment "${{ github.event.pull_request.number }}" --body-file report.md
         env:
@@ -90,7 +90,7 @@ name: Deploy
 on:
   push:
     branches: [main]
-    paths: ["resources/**", "inforge*.yaml"]
+    paths: ["resources/**", "vipengele-infra*.yaml"]
 
 permissions:
   contents: read
@@ -103,22 +103,22 @@ jobs:
       HCLOUD_TOKEN:               ${{ secrets.HCLOUD_TOKEN }}
       CLOUDFLARE_API_TOKEN:       ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ZONE_ID:         ${{ secrets.CLOUDFLARE_ZONE_ID }}
-      INFORGE_SECRETS_KEY:        ${{ secrets.INFORGE_SECRETS_KEY }}
-      INFORGE_DEPLOY_PRIVATE_KEY: ${{ secrets.DEPLOY_PRIVATE_KEY }}
+      VIPENGELE_INFRA_SECRETS_KEY:        ${{ secrets.VIPENGELE_INFRA_SECRETS_KEY }}
+      VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY: ${{ secrets.DEPLOY_PRIVATE_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - uses: wardnet/inforge@v6
-      - run: inforge deploy prd --yes
+      - uses: vipengele/infra@v6
+      - run: vipengele-infra deploy prd --yes
 ```
 
-`INFORGE_SECRETS_KEY` is only needed when the environment uses
+`VIPENGELE_INFRA_SECRETS_KEY` is only needed when the environment uses
 [`vault:` secret sources](/resources/secrets#vaultkey) — it is the age master identity printed by
-[`inforge secret init`](/cli/secret). The PR validate/preview workflow does **not** need it: previews
+[`vipengele-infra secret init`](/cli/secret). The PR validate/preview workflow does **not** need it: previews
 substitute a placeholder for encrypted values.
 
 ### Scheduled drift reconcile (optional)
 
-`inforge matrix` prints the environments whose resources changed between two git refs, so a scheduled
+`vipengele-infra matrix` prints the environments whose resources changed between two git refs, so a scheduled
 job can re-deploy only what drifted. Run it on a cron and feed the result into a matrix:
 
 ```yaml title=".github/workflows/reconcile.yml"
@@ -139,9 +139,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: wardnet/inforge@v6
+      - uses: vipengele/infra@v6
       - id: m
-        run: echo "environments=$(inforge matrix --base main --head HEAD)" >> "$GITHUB_OUTPUT"
+        run: echo "environments=$(vipengele-infra matrix --base main --head HEAD)" >> "$GITHUB_OUTPUT"
 
   deploy:
     needs: matrix
@@ -154,17 +154,17 @@ jobs:
       PULUMI_CONFIG_PASSPHRASE:   ${{ secrets.PULUMI_CONFIG_PASSPHRASE }}
       HCLOUD_TOKEN:               ${{ secrets.HCLOUD_TOKEN }}
       CLOUDFLARE_API_TOKEN:       ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      INFORGE_SECRETS_KEY:        ${{ secrets.INFORGE_SECRETS_KEY }}
-      INFORGE_DEPLOY_PRIVATE_KEY: ${{ secrets.DEPLOY_PRIVATE_KEY }}
+      VIPENGELE_INFRA_SECRETS_KEY:        ${{ secrets.VIPENGELE_INFRA_SECRETS_KEY }}
+      VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY: ${{ secrets.DEPLOY_PRIVATE_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - uses: wardnet/inforge@v6
-      - run: inforge deploy "${{ matrix.environment }}" --yes
+      - uses: vipengele/infra@v6
+      - run: vipengele-infra deploy "${{ matrix.environment }}" --yes
 ```
 
 ### Service release (optional)
 
-A **service** repo builds its own artifact, then uses inforge to push it to the release store and roll
+A **service** repo builds its own artifact, then uses vipengele-infra to push it to the release store and roll
 it out. This lives in the service repo, not the infra repo:
 
 ```yaml title=".github/workflows/release.yml"
@@ -177,7 +177,7 @@ permissions:
   contents: read
 
 concurrency:                                   # one release per service+env at a time
-  group: inforge-release-${{ github.ref_name }}
+  group: vipengele-infra-release-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -185,27 +185,27 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PULUMI_CONFIG_PASSPHRASE: ${{ secrets.PULUMI_CONFIG_PASSPHRASE }}
-      INFORGE_DEPLOY_PRIVATE_KEY: ${{ secrets.DEPLOY_PRIVATE_KEY }}
+      VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY: ${{ secrets.DEPLOY_PRIVATE_KEY }}
     steps:
       - uses: actions/checkout@v4
       # ...your build steps produce the artifact under ./deployments...
-      - uses: wardnet/inforge@v6
-      - run: inforge releases push   prd --service api-server --sha "$GITHUB_SHA"
-      - run: inforge releases deploy prd --service api-server --sha "$GITHUB_SHA"
+      - uses: vipengele/infra@v6
+      - run: vipengele-infra releases push   prd --service api-server --sha "$GITHUB_SHA"
+      - run: vipengele-infra releases deploy prd --service api-server --sha "$GITHUB_SHA"
 ```
 
-`inforge releases deploy` resolves the host, folder, and systemd unit from the infra Pulumi stack at
+`vipengele-infra releases deploy` resolves the host, folder, and systemd unit from the infra Pulumi stack at
 runtime — nothing about the deploy target needs to be committed to the service repo.
 
-`inforge deploy`/`preview` always write a markdown run report to `--report <path>` (or a temp file,
+`vipengele-infra deploy`/`preview` always write a markdown run report to `--report <path>` (or a temp file,
 whose path they print) and, when `$GITHUB_STEP_SUMMARY` is set, append it to the job summary
 automatically. Posting it as a PR comment is a one-liner (`gh pr comment --body-file`) you own — the
 CLI never calls the GitHub API itself.
 
 ## Notes
 
-- The environment is the first positional argument (`inforge deploy prd`) — it is the Pulumi stack
-  name. You do not need an `inforge.<env>.yaml` just to name it; if the file is absent, the run uses no
+- The environment is the first positional argument (`vipengele-infra deploy prd`) — it is the Pulumi stack
+  name. You do not need an `vipengele-infra.<env>.yaml` just to name it; if the file is absent, the run uses no
   extra stack config.
 - `${ENV_VAR}` references that are unset fail the run loudly — only set the ones your config uses.
 - Backend credentials (`AWS_*`, `CLOUDFLARE_ACCOUNT_ID`) are needed only for an `r2`/`s3` state
@@ -213,12 +213,12 @@ CLI never calls the GitHub API itself.
 
 ## Migrating to 1.6
 
-1.6 makes inforge a provider-agnostic toolkit: it stops shipping reusable workflows that enumerated a
+1.6 makes vipengele-infra a provider-agnostic toolkit: it stops shipping reusable workflows that enumerated a
 fixed set of provider secrets. Three things change for consumers.
 
 **Reusable workflows → your own workflow + the action.** Replace every
-`uses: wardnet/inforge/.github/workflows/<name>.yml@v1` caller with a normal job that installs the CLI
-via `wardnet/inforge@v6` and runs `inforge <command>` directly. Start from the [starter
+`uses: vipengele/infra/.github/workflows/<name>.yml@v1` caller with a normal job that installs the CLI
+via `vipengele/infra@v6` and runs `vipengele-infra <command>` directly. Start from the [starter
 workflows](#starter-workflows) above — the `deploy`, `preview`, `reconcile`, and `service-release`
 reusable workflows all map onto one of them.
 

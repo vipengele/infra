@@ -10,7 +10,7 @@ issue: "#122"
 
 Issue #117. Spun out of the ADR-0024 amendment, which **removed** the two bespoke daemon service
 fields (`issues:` / `verifies:`) on the grounds that exposing a PKI to a service *with a permission*
-is one instance of a capability inforge did not have yet:
+is one instance of a capability vipengele-infra did not have yet:
 
 > **granting a service a permission on a resource, materialized as a credential/secret delivered to
 > that service** — the same shape as "a service creating a user on a database and receiving its
@@ -19,7 +19,7 @@ is one instance of a capability inforge did not have yet:
 This ADR designs that general capability — the **Grant** — and lands its two first real consumers
 together: a **Database** (per-service DB user) and a **PKI resource** (the daemon's standalone CA).
 Building both at once is deliberate: a `Grantable` abstraction with a single implementation would be
-the speculative generality inforge has burned itself on before; two concrete, dissimilar consumers
+the speculative generality vipengele-infra has burned itself on before; two concrete, dissimilar consumers
 (stateful Pulumi user vs. stateless minted cert; value fields vs. file fields) are what make the
 interface earn its keep.
 
@@ -95,21 +95,21 @@ delivery pipelines unchanged:
   the provider and projected to the service's tmpfs `RuntimeDir` via the existing
   `files:` / `projectFiles` mechanism (ADR-0024 / slice #109). The env var holds the path.
 
-Consequently **`inforge-bootstrap` needs no new mechanism**: value outputs are secrets, file outputs
+Consequently **`vipengele-infra-bootstrap` needs no new mechanism**: value outputs are secrets, file outputs
 are the mesh `files:` path it already runs. A template that mixes a file field with anything else is a
 validation error — a file field must stand alone (it is a path, not a substring).
 
 ## Lifecycle: materialized once at deploy, no renewal timer
 
-All grant material is produced during `inforge deploy`, and **grants are not hooked to the per-service
+All grant material is produced during `vipengele-infra deploy`, and **grants are not hooked to the per-service
 renewal timer**. This is correct, not merely simple, because grant material is long-lived:
 
 - A DB password is stable until rotated.
 - A PKI-resource `verify` grant delivers the **root cert** (~10y); an `issue` grant delivers the
   **root signing key**. The daemon that holds the key mints its own short-TTL leaves at runtime —
-  inforge delivers the long-lived root once.
+  vipengele-infra delivers the long-lived root once.
 
-Short-TTL re-minting remains a mesh-*membership* concern (`inforge pki renew` + the daily timer),
+Short-TTL re-minting remains a mesh-*membership* concern (`vipengele-infra pki renew` + the daily timer),
 which Grants deliberately do not touch.
 
 **Database grants are Pulumi-managed.** The per-service DB user is a Pulumi resource created during
@@ -122,7 +122,7 @@ The mesh-auth PKI and the grantable PKI are different concepts in different cont
 them apart **structurally**, not by convention:
 
 - The **mesh-auth PKI** stays the special, env-root `pki.enc.yaml` store (two-tier), managed by
-  `inforge pki`, consumed via `pki:` membership. Untouched by this ADR.
+  `vipengele-infra pki`, consumed via `pki:` membership. Untouched by this ADR.
 - The **PKI resource** is a new, full **resource type** — a folder
   `…/pki/<name>/manifest.yaml` peer to `database/`, **root-only** topology, the daemon's standalone CA.
 
@@ -147,11 +147,11 @@ The PKI resource's root key is sensitive, and ADR-0017's invariant is **git-only
 writes secrets**. So the material is **CLI-generated and committed**, exactly like the mesh store:
 
 - `manifest.yaml` declares the shape (topology `root-only`, scope, validity).
-- An `inforge pki generate <env> <name>`-style command generates the root CA and writes an
+- An `vipengele-infra pki generate <env> <name>`-style command generates the root CA and writes an
   age-encrypted `pki.enc.yaml` sidecar **in the resource folder** — the key encrypted to the **CI
-  recipient** (`INFORGE_SECRETS_KEY`), the cert in plaintext. The operator commits it.
-- `inforge deploy` only **reads** the sidecar. A `verify` grant delivers the plaintext cert; an
-  `issue` grant decrypts the key with `INFORGE_SECRETS_KEY` and delivers it.
+  recipient** (`VIPENGELE_INFRA_SECRETS_KEY`), the cert in plaintext. The operator commits it.
+- `vipengele-infra deploy` only **reads** the sidecar. A `verify` grant delivers the plaintext cert; an
+  `issue` grant decrypts the key with `VIPENGELE_INFRA_SECRETS_KEY` and delivers it.
 
 A **regional** PKI resource has **one independent root per region**, since the regional set is isolated
 (no cross-region access) and a root-only topology has no shared intermediate to bridge regions: the
@@ -204,7 +204,7 @@ type Grantable interface {
 interpolates each grant's `outputs:` over the returned `Fields`, emitting value secrets and descriptor
 `files:` entries.
 
-## Validation (credential-free, `inforge validate`)
+## Validation (credential-free, `vipengele-infra validate`)
 
 - `resource` resolves to an existing Grantable of a supported type (`database/*`, `pki/*`).
 - `permission ∈ {ro, rw}`.
@@ -212,7 +212,7 @@ interpolates each grant's `outputs:` over the returned `Fields`, emitting value 
 - A template mixing a file field with any other token → error.
 - `pki/*` grant target must be **root-only**; `pki:` membership must be **two-tier**.
 - Grant respects the cross-region boundary (regional service → own region or global; no cross-region).
-- Output env-var names don't collide with reserved `INFORGE_*` / `MTLS_*` or with each other across the
+- Output env-var names don't collide with reserved `VIPENGELE_INFRA_*` / `MTLS_*` or with each other across the
   service's grants.
 
 ## Consequences
@@ -251,7 +251,7 @@ interpolates each grant's `outputs:` over the returned `Fields`, emitting value 
 - **Role lifecycle:** the `NeonRole` resource ignores drift in the (transient) owner connection URI and
   API key, so a non-byte-stable Neon connection string never churns every consumer role. A `permission`
   change is a replace (drop + re-mint, rotating the role password) — acceptable for a short-lived
-  per-service role, since `inforge releases deploy` restarts the unit and re-fetches. Delete is
+  per-service role, since `vipengele-infra releases deploy` restarts the unit and re-fetches. Delete is
   best-effort on the SQL cleanup (REASSIGN/DROP OWNED) and always proceeds to the control-plane role
   drop, so a suspended endpoint at destroy time does not wedge teardown.
 

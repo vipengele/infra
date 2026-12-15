@@ -87,7 +87,7 @@ func TestPutGetExistsArtifact(t *testing.T) {
 	_, err = s.GetArtifact(ctx, "bridge", "sha1", NoArch)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "bridge/sha1.tar.gz not found")
-	assert.Contains(t, err.Error(), "run `inforge releases push` first")
+	assert.Contains(t, err.Error(), "run `vipengele-infra releases push` first")
 
 	require.NoError(t, s.PutArtifact(ctx, "bridge", "sha1", NoArch, strings.NewReader("payload-bytes")))
 

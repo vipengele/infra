@@ -202,7 +202,7 @@ func TestRevokeAllSQL(t *testing.T) {
 		// that left the writer membership in place would keep granting write.
 		`REVOKE "app_ro", "app_rw" FROM "svc"`,
 		// The role's own default-privilege entries (defaclrole = the role), plus the
-		// mis-keyed superuser entries older inforge versions minted.
+		// mis-keyed superuser entries older vipengele-infra versions minted.
 		`ALTER DEFAULT PRIVILEGES FOR ROLE "svc" IN SCHEMA public REVOKE ALL ON TABLES FROM "app_ro", "app_rw"`,
 		`ALTER DEFAULT PRIVILEGES FOR ROLE "svc" IN SCHEMA public REVOKE ALL ON SEQUENCES FROM "app_ro", "app_rw"`,
 		`ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM "svc"`,
@@ -268,7 +268,7 @@ func TestCheckGroupRoleNamesRejectsTruncatedIdentifiers(t *testing.T) {
 	if err := CheckGroupRoleNames("svc", "app", strings.Repeat("o", MaxIdentifierLen+1)); err == nil {
 		t.Error("an over-long owner role must be rejected")
 	}
-	// A too-long database must also fail the mint, not just `inforge validate`.
+	// A too-long database must also fail the mint, not just `vipengele-infra validate`.
 	if _, err := MintRoleSQL("svc", "pw", long, "app", "rw"); err == nil {
 		t.Error("MintRoleSQL must reject a database whose derived group roles truncate")
 	}

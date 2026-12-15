@@ -6,7 +6,7 @@ import (
 )
 
 // ServiceScope is one service's alert eligibility, derived from its manifest — never
-// authored. inforge already knows everything here, so a second source of truth (a
+// authored. vipengele-infra already knows everything here, so a second source of truth (a
 // `telemetry:` block on the spec) could only drift from reality: an author who set it wrong
 // would get either dead alert rules or, worse, a silently unmonitored service.
 type ServiceScope struct {
@@ -165,8 +165,8 @@ func ServiceBuiltIns(env string, services []ServiceScope) []Alert {
 	// flips positive ~5m after the last sample and is a real series the math node can read.
 	//
 	// The `count_over_time(m[24h]) > 0` gate is what stops a DECLARED-BUT-NEVER-RELEASED
-	// service paging Critical forever. `inforge deploy` creates these rules at Pulumi time,
-	// but a service's binary only lands later (`inforge releases deploy`) — and an ephemeral
+	// service paging Critical forever. `vipengele-infra deploy` creates these rules at Pulumi time,
+	// but a service's binary only lands later (`vipengele-infra releases deploy`) — and an ephemeral
 	// preview may skip a workload entirely. Without the gate, every such service pages
 	// immediately and never stops. With it, a service that has never reported simply has no
 	// right-hand series, the product is empty, and the rule stays silent until the thing has
@@ -298,7 +298,7 @@ func ServiceBuiltIns(env string, services []ServiceScope) []Alert {
 		NoDataOK,
 	))
 
-	// DORMANT BY DESIGN until inforge imposes a per-service memory cap (#232).
+	// DORMANT BY DESIGN until vipengele-infra imposes a per-service memory cap (#232).
 	//
 	// `process_memory_limit_bytes` is read from the service's own cgroup. Today the units set
 	// no `MemoryMax=`, so the cgroup reports `max`, wardnet-cloud reports NOTHING, and the

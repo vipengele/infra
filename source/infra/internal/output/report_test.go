@@ -8,8 +8,8 @@ import (
 )
 
 func TestMarkdownCounts(t *testing.T) {
-	md := Markdown("inforge deploy — prd", map[string]int{"create": 14, "update": 2}, nil, nil)
-	assert.Contains(t, md, "## inforge deploy — prd")
+	md := Markdown("vipengele-infra deploy — prd", map[string]int{"create": 14, "update": 2}, nil, nil)
+	assert.Contains(t, md, "## vipengele-infra deploy — prd")
 	assert.Contains(t, md, "| 14 | 2 | 0 | 0 | 0 |")
 	assert.NotContains(t, md, "### Failed")
 }
@@ -27,7 +27,7 @@ func TestMarkdownCountsReplacements(t *testing.T) {
 		"summary fallback (logical)":    {"replace": 3},
 	} {
 		t.Run(name, func(t *testing.T) {
-			md := Markdown("inforge deploy — prd", changes, nil, nil)
+			md := Markdown("vipengele-infra deploy — prd", changes, nil, nil)
 			assert.Contains(t, md, "| 0 | 0 | 0 | 3 | 0 |",
 				"3 replaced resources are 3 replacements — not deletions, not nothing")
 		})
@@ -38,7 +38,7 @@ func TestMarkdownCountsReplacements(t *testing.T) {
 // resources that actually go away. A run that deletes one resource and replaces
 // three must not read as four deletions.
 func TestMarkdownDeletedExcludesReplacements(t *testing.T) {
-	md := Markdown("inforge deploy — prd",
+	md := Markdown("vipengele-infra deploy — prd",
 		map[string]int{"delete": 1, "create-replacement": 3, "replace": 3, "delete-replaced": 3},
 		nil, nil,
 	)
@@ -46,7 +46,7 @@ func TestMarkdownDeletedExcludesReplacements(t *testing.T) {
 }
 
 func TestMarkdownFailures(t *testing.T) {
-	md := Markdown("inforge deploy — prd",
+	md := Markdown("vipengele-infra deploy — prd",
 		map[string]int{"create": 14},
 		[]Failure{{Type: "infisical:InfisicalIdentity", Name: "wardnet-prd-use1-identity-bridge", Message: "HTTP 404"}},
 		nil,
@@ -64,7 +64,7 @@ func TestMarkdownFailures(t *testing.T) {
 // The destructive section must reach the report — it is the artifact a PR
 // reviewer reads; the terminal ⚠ section alone helps nobody in CI.
 func TestMarkdownDestructiveSection(t *testing.T) {
-	md := Markdown("inforge preview — prd", map[string]int{"delete": 1}, nil,
+	md := Markdown("vipengele-infra preview — prd", map[string]int{"delete": 1}, nil,
 		[]string{`data volume pg (use1): DESTROYS data volume "pg"`})
 	assert.Contains(t, md, "### ⚠ Destructive operations")
 	assert.Contains(t, md, `DESTROYS data volume "pg"`)

@@ -22,7 +22,7 @@ func (c RestoreConfig) validate() error {
 	return nil
 }
 
-// RemoteRestorePath is the on-host path `inforge db restore --from-dump` streams a
+// RemoteRestorePath is the on-host path `vipengele-infra db restore --from-dump` streams a
 // local dump to before restoring from it. It lives under ConfDir (created by the
 // stream write even on a host with no backups configured) and is namespaced by
 // cluster+database so concurrent restores of different databases never collide.
@@ -32,7 +32,7 @@ func RemoteRestorePath(cluster, database string) string {
 
 // pgRestoreTail is the shared restore invocation both source paths pipe a gzipped
 // custom-format dump into. Restore is DATA-ONLY (roles are re-minted by
-// `inforge deploy`, never captured in a single-database pg_dump): --clean
+// `vipengele-infra deploy`, never captured in a single-database pg_dump): --clean
 // --if-exists makes a re-restore idempotent by dropping existing objects first,
 // and ownership/ACLs are preserved (the owner role exists — deploy minted it), so
 // restored objects land owned by the real owner. It runs as the postgres OS user
@@ -42,7 +42,7 @@ func pgRestoreTail(c RestoreConfig) string {
 	return fmt.Sprintf("sudo -u postgres pg_restore -p %d -w --clean --if-exists -d %s", c.Port, shQuote(c.Database))
 }
 
-// RestoreFromKeyScript renders the bash `inforge db restore` SSH-triggers to
+// RestoreFromKeyScript renders the bash `vipengele-infra db restore` SSH-triggers to
 // restore an R2 backup key on the cluster host. It sources the backup-scoped R2
 // credential already delivered to the host (CredentialPath, slice #4), streams
 // the object down, gunzips it, and pipes into pg_restore. The whole script is run

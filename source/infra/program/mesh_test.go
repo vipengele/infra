@@ -4,10 +4,10 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/wardnet/inforge/internal/meshpaths"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/pki"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 func TestMeshInputsByHost(t *testing.T) {
@@ -56,7 +56,7 @@ func TestMeshInputsByHost(t *testing.T) {
 // TestMeshInputsByHostGateway: the gateway is one extra egress caller on its host
 // at the FIXED reserved port — appended after the positional services, whose
 // ports MUST be identical with or without a gateway present (adding a gateway to
-// an env must never shift a service's INFORGE_MESH_URL). A gateway-only host
+// an env must never shift a service's VIPENGELE_INFRA_MESH_URL). A gateway-only host
 // gets an egress-only mesh proxy.
 func TestMeshInputsByHostGateway(t *testing.T) {
 	base := types.Resources{Service: []types.ServiceSpec{

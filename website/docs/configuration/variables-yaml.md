@@ -46,10 +46,10 @@ SSH keys placed on every provisioned VM:
 
 - `authorizedKeys` — added to the VM's authorized_keys for human (admin) access.
 - `deployPublicKey` — the SSH public key installed for the deploy user. When a compute
-  resource declares a [`deploy_user`](/resources/compute#deploy-user), inforge provisions
+  resource declares a [`deploy_user`](/resources/compute#deploy-user), vipengele-infra provisions
   that account at VM-init time and installs this key into its `authorized_keys`. The
   username itself is set per-compute in `deploy_user.name`; the key material lives here
-  so that rotating it only requires updating `variables.yaml` and re-running `inforge deploy`.
+  so that rotating it only requires updating `variables.yaml` and re-running `vipengele-infra deploy`.
 
 ### `observability`
 
@@ -57,21 +57,21 @@ Optional Grafana Cloud integration. Both fields are non-secret URLs; their crede
 are [reserved secrets](/cli/secret) in `secrets.enc.yaml`, never committed here.
 
 - `otlp_endpoint` — the OTLP/HTTP base URL for the host VM-metrics and Postgres-metrics
-  collector (ADR-0031/0037). When set, inforge installs the collector on every VM; its
+  collector (ADR-0031/0037). When set, vipengele-infra installs the collector on every VM; its
   Basic-auth credential is the reserved secret `observability/otlp_auth`
-  (`inforge secret set <env> observability otlp_auth --reserved`). Empty ⇒ no collector.
-- `grafana_url` — the base URL of the Grafana instance inforge pushes the built-in
-  dashboards (and, in later slices, alerts) to (ADR-0038). When set, `inforge deploy`
+  (`vipengele-infra secret set <env> observability otlp_auth --reserved`). Empty ⇒ no collector.
+- `grafana_url` — the base URL of the Grafana instance vipengele-infra pushes the built-in
+  dashboards (and, in later slices, alerts) to (ADR-0038). When set, `vipengele-infra deploy`
   realizes this env's [dashboards](/configuration/observability) under an
-  `inforge / <env>` folder, prefixed by env so multiple environments can share one
+  `vipengele-infra / <env>` folder, prefixed by env so multiple environments can share one
   Grafana org. Its service-account token is the
   reserved secret `observability/grafana_token`
-  (`inforge secret set <env> observability grafana_token --reserved`). A `grafana_url`
+  (`vipengele-infra secret set <env> observability grafana_token --reserved`). A `grafana_url`
   set with no token fails the deploy. Empty ⇒ no dashboards are managed.
-- `built_in_dashboards` — whether inforge manages the generated Infrastructure/Database/
+- `built_in_dashboards` — whether vipengele-infra manages the generated Infrastructure/Database/
   Service [dashboards](/configuration/observability) for this env. Default `true`; set
   `false` to opt out (custom dashboards are unaffected).
-- `built_in_alerts` — whether inforge manages the generated [alert rules](/configuration/observability#alerts)
+- `built_in_alerts` — whether vipengele-infra manages the generated [alert rules](/configuration/observability#alerts)
   for this env. Default `true`; set `false` to opt out (custom alerts are unaffected).
 - `default_profile` — the notification [profile](/configuration/observability#notifications)
   (from `observability/notifications.yaml`) that built-in alerts and any alert omitting
@@ -103,7 +103,7 @@ opts the whole tier out with `security: false` on its own spec.
     versions independently, so it is never pinned; omit to install the repo's current pair.
   - `console` — enroll the host in the CrowdSec console dashboard. Requires the reserved
     secret `security/crowdsec_enroll`
-    (`inforge secret set <env> security crowdsec_enroll --reserved`). The community
+    (`vipengele-infra secret set <env> security crowdsec_enroll --reserved`). The community
     blocklist itself needs no secret.
 
   When `observability.otlp_endpoint` is set, CrowdSec's own metrics (log-acquisition rate,

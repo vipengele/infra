@@ -11,7 +11,7 @@ consumers come to trust both roots, then drop the old root. During the overlap *
 **Posture:** offline (you must hold the current root identity to rotate it).
 
 :::danger Cross-repo coordination required
-**Mesh-root rotation is not just an inforge command.** Mesh *services* anchor on per-scope
+**Mesh-root rotation is not just an vipengele-infra command.** Mesh *services* anchor on per-scope
 *intermediate* bundles, not the root, so re-signing intermediates with their keys preserved leaves the
 mesh undisturbed. The overlap exists for **root-anchoring consumers** — chiefly the **daemon fleet**,
 which lives in a different repo (#610). Daemons reach mesh services over public Let's Encrypt certs and
@@ -26,8 +26,8 @@ old root.
 1. **Begin the overlap (offline):**
 
    ```bash
-   export INFORGE_PKI_ROOT_KEY="AGE-SECRET-KEY-…"   # the CURRENT offline root identity
-   inforge pki rotate <env> <mesh-name> --root      # e.g. … prd wardnet-mesh
+   export VIPENGELE_INFRA_PKI_ROOT_KEY="AGE-SECRET-KEY-…"   # the CURRENT offline root identity
+   vipengele-infra pki rotate <env> <mesh-name> --root      # e.g. … prd wardnet-mesh
    ```
 
    This:
@@ -44,15 +44,15 @@ old root.
    services need **no** change (they anchor on intermediate keys, which were preserved). Coordinate
    with the daemon/consumer owners; wait until every consumer has the new root.
 
-4. **Optionally renew leaves** (`inforge pki renew <env>`) so new leaves chain through the re-signed
+4. **Optionally renew leaves** (`vipengele-infra pki renew <env>`) so new leaves chain through the re-signed
    intermediates to the new root. Not required for the mesh — existing leaves already verify under both
    roots — but it advances consumers toward new-root-only chains.
 
 5. **Finalize the overlap (offline)** once *every* consumer trusts the new root:
 
    ```bash
-   export INFORGE_PKI_ROOT_KEY="AGE-SECRET-KEY-…"   # the offline root identity
-   inforge pki rotate <env> <mesh-name> --root --finalize
+   export VIPENGELE_INFRA_PKI_ROOT_KEY="AGE-SECRET-KEY-…"   # the offline root identity
+   vipengele-infra pki rotate <env> <mesh-name> --root --finalize
    ```
 
    Finalize is **custody-gated** like the begin step — it proves you hold the (new) cold root before
@@ -61,7 +61,7 @@ old root.
 
 ## Verify
 
-- After step 1: `inforge pki ls <env>` is unchanged in shape; the store's `previousRoots` /
+- After step 1: `vipengele-infra pki ls <env>` is unchanged in shape; the store's `previousRoots` /
   `previousIntermediates` are populated. The same live leaf verifies under **both** roots (old chain:
   leaf → old-intermediate → old root; new chain: leaf → new-intermediate → new root).
 - After step 5: only the new root remains; `previousRoots` is empty.

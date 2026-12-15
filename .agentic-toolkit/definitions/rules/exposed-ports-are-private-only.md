@@ -1,6 +1,6 @@
 # exposed_ports open only to the private network — never publicSources
 
-A service's `exposed_ports` (`[]types.ExposedPort{Proto, Port}`, ADR-0029) are ports inforge opens on
+A service's `exposed_ports` (`[]types.ExposedPort{Proto, Port}`, ADR-0029) are ports vipengele-infra opens on
 the host's **private-network CIDR only**. They must **never** be added to the public source set
 (`0.0.0.0/0` + `::/0`). A port that must be reachable from the internet is a `compute.firewall.inbound`
 rule — that is the public primitive; `exposed_ports` is its private sibling. The two must not converge.

@@ -7,8 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/meshpaths"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // TestRenderGolden pins the full nginx.conf for the bridge shape (a multi-SNI
@@ -21,10 +21,10 @@ func TestRenderGolden(t *testing.T) {
 	routes := []types.IngressRoute{
 		{Service: "bridge", Type: types.IngressTypeForward, Listen: 853, Target: 5353, Backend: "127.0.0.1"},
 		{Service: "api", Type: types.IngressTypeTLSTermination, Listen: 443, Target: 8080, Backend: "127.0.0.1",
-			FQDNs: []string{"api.svc.prd.use1.wardnet.network", "key-broker.wardnet.network"}},
+			FQDNs: []string{"api.svc.prd.use1.wardnet.network", "portal.wardnet.network"}},
 	}
 
-	const want = `# Managed by inforge — do not edit by hand.
+	const want = `# Managed by vipengele-infra — do not edit by hand.
 load_module modules/ngx_http_acme_module.so;
 user nginx;
 worker_processes auto;
@@ -44,7 +44,7 @@ http {
     acme_shared_zone zone=ngx_acme_shared:1M;
     server {
         listen 443 ssl;
-        server_name api.svc.prd.use1.wardnet.network key-broker.wardnet.network;
+        server_name api.svc.prd.use1.wardnet.network portal.wardnet.network;
         acme_certificate letsencrypt;
         ssl_certificate $acme_certificate;
         ssl_certificate_key $acme_certificate_key;
@@ -153,7 +153,7 @@ func TestRenderMixedPreread(t *testing.T) {
 			FQDNs: []string{"api.svc.prd.use1.wardnet.network"}},
 	}
 
-	const want = `# Managed by inforge — do not edit by hand.
+	const want = `# Managed by vipengele-infra — do not edit by hand.
 load_module modules/ngx_http_acme_module.so;
 user nginx;
 worker_processes auto;
@@ -260,7 +260,7 @@ func TestRenderAppGolden(t *testing.T) {
 		{Name: "dashboard", FQDN: "my.use1.wardnet.network", Root: "/srv/wardnet/app/dashboard/current", Spa: true},
 	}
 
-	const want = `# Managed by inforge — do not edit by hand.
+	const want = `# Managed by vipengele-infra — do not edit by hand.
 load_module modules/ngx_http_acme_module.so;
 user nginx;
 worker_processes auto;

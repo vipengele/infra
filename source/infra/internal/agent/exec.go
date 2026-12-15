@@ -48,7 +48,7 @@ func dropAndExec(execPath string, uid, gid int, envv []string) error {
 	// Same audit as the #nosec below: execPath comes from a root-owned, ParseDescriptor-validated
 	// descriptor (ADR-0035), and the process has already dropped privileges irrevocably by this point.
 	// nosemgrep: go.lang.security.audit.dangerous-syscall-exec.dangerous-syscall-exec
-	if err := syscall.Exec(execPath, []string{execPath}, envv); err != nil { // #nosec G204 -- execPath is desc.Exec from the root-owned, inforge-written descriptor.yaml validated by ParseDescriptor (ADR-0035); not user or network input, and this runs only after an irrevocable privilege drop
+	if err := syscall.Exec(execPath, []string{execPath}, envv); err != nil { // #nosec G204 -- execPath is desc.Exec from the root-owned, vipengele-infra-written descriptor.yaml validated by ParseDescriptor (ADR-0035); not user or network input, and this runs only after an irrevocable privilege drop
 		return fmt.Errorf("exec %s: %w", execPath, err)
 	}
 	// syscall.Exec only returns on error; reaching here means it did not replace

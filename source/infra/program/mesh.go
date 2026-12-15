@@ -6,15 +6,15 @@ import (
 	"strings"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"github.com/wardnet/inforge/internal/agent"
-	"github.com/wardnet/inforge/internal/meshnginx"
-	"github.com/wardnet/inforge/internal/meshpaths"
-	"github.com/wardnet/inforge/internal/meshplan"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/pki"
-	"github.com/wardnet/inforge/internal/registry"
-	iremote "github.com/wardnet/inforge/internal/remote"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/agent"
+	"go.vipengele.org/infra/v6/internal/meshnginx"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/meshplan"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/registry"
+	iremote "go.vipengele.org/infra/v6/internal/remote"
+	"go.vipengele.org/infra/v6/internal/types"
 	"gopkg.in/yaml.v3"
 )
 
@@ -103,7 +103,7 @@ type meshHostInputs struct {
 // also declares a mesh: block is additionally a local callee (it receives). Egress
 // ports are assigned deterministically per host — meshpaths.EgressPort(index) over
 // the host's services in sorted-name order — so the deploy side and the injected
-// INFORGE_MESH_URL agree. Leaf paths are the mesh proxy's on-host material paths
+// VIPENGELE_INFRA_MESH_URL agree. Leaf paths are the mesh proxy's on-host material paths
 // (the custody shift). allowedFor expands a callee's authored allow-list to caller
 // identities (see expandAllowedCallers).
 func meshInputsByHost(res types.Resources, canonical map[string]string, scope string, allowedFor func(types.ServiceSpec) []string) map[string]*meshHostInputs {
@@ -139,7 +139,7 @@ func meshInputsByHost(res types.Resources, canonical map[string]string, scope st
 	// The north-south gateway is an extra egress caller on its host (ADR-0032: a
 	// mesh client, never a callee) — appended AFTER the positional services with
 	// its FIXED reserved port, so the sorted-index port math above (and the
-	// INFORGE_MESH_URL injection that mirrors it) is untouched. A gateway-only
+	// VIPENGELE_INFRA_MESH_URL injection that mirrors it) is untouched. A gateway-only
 	// host gets an egress-only mesh proxy.
 	for host, gw := range meshplan.GatewayMemberByHost(res, canonical) {
 		mh := out[host]
@@ -158,12 +158,12 @@ func meshInputsByHost(res types.Resources, canonical map[string]string, scope st
 }
 
 // meshEgressPortsByService maps each pki: service name in a scope to its
-// deterministic loopback egress port — the port its INFORGE_MESH_URL points at.
+// deterministic loopback egress port — the port its VIPENGELE_INFRA_MESH_URL points at.
 // It MUST agree byte-for-byte with meshInputsByHost's per-host assignment (the
 // mesh proxy binds those egress listeners), so both consume the same shared
 // meshplan grouping: per canonical host, sorted by service name,
 // meshpaths.EgressPort(index). The descriptor render path calls this to inject
-// INFORGE_MESH_URL; the realization binds the matching listener, so the
+// VIPENGELE_INFRA_MESH_URL; the realization binds the matching listener, so the
 // caller's URL and the mesh port never drift.
 func meshEgressPortsByService(res types.Resources, canonical map[string]string) map[string]int {
 	out := map[string]int{}
@@ -391,7 +391,7 @@ func realizeMesh(ctx *pulumi.Context, reg registry.ProviderRegistry, scopeRes, r
 		// The on-host mesh descriptor (secret-free): the service list is the
 		// egress set — every co-located pki: service, already sorted. There is no
 		// material to deliver here (ADR-0035): the mesh proxy's leaf.age is
-		// written later, directly, by `inforge pki renew`'s SSH push.
+		// written later, directly, by `vipengele-infra pki renew`'s SSH push.
 		services := make([]string, 0, len(mh.egress))
 		for _, e := range mh.egress {
 			services = append(services, e.Name)
@@ -408,7 +408,7 @@ func realizeMesh(ctx *pulumi.Context, reg registry.ProviderRegistry, scopeRes, r
 // service, a mesh host gets no secrets.age/leaf.age from deploy: the mesh
 // proxy has never received deploy-time secrets (ProvisionMeshHost only ever
 // minted pull-access identity, never material), and under ADR-0035 the actual
-// leaf + trust-bundle content is delivered later, directly, by `inforge pki
+// leaf + trust-bundle content is delivered later, directly, by `vipengele-infra pki
 // renew`'s SSH push as leaf.age — a separate persistent artifact this deploy
 // pass does not write (see docs/adr/0035, the "as-shipped mesh delivery"
 // amendment). So there is no host key to read and nothing to encrypt here — a

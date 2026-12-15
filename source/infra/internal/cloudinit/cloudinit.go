@@ -1,7 +1,7 @@
 // Package cloudinit assembles a compute instance's cloud-init script: it
 // substitutes the per-instance placeholders in a project's template and appends
-// the inforge first-boot user-provisioning step. Secret delivery is no longer a
-// first-boot concern — secrets are fetched at runtime by inforge-agent — so
+// the vipengele-infra first-boot user-provisioning step. Secret delivery is no longer a
+// first-boot concern — secrets are fetched at runtime by vipengele-infra-agent — so
 // the former SOPS/age re-key bootstrap step has been retired.
 package cloudinit
 
@@ -48,7 +48,7 @@ func (v Vars) placeholders() *strings.Replacer {
 }
 
 // escapeSingleQuoted makes s safe to interpolate BETWEEN single quotes in a POSIX
-// shell script: '\'' ends the quoted run, emits a literal quote, and reopens it.
+// shell script: '\” ends the quoted run, emits a literal quote, and reopens it.
 func escapeSingleQuoted(s string) string {
 	return strings.ReplaceAll(s, "'", `'\''`)
 }
@@ -66,7 +66,7 @@ var deployUserRe = regexp.MustCompile(`^[a-z_][a-z0-9_-]*$`)
 // also substitutes the key into the PROJECT's cloud_init template, which need not be
 // a single-quoted shell run (a #cloud-config template embeds it in YAML): a quote in
 // the comment would be escaped for a context that template does not have, and the
-// key would land there as "…'\''…". A key comment is a label; it has no need of one.
+// key would land there as "…'\”…". A key comment is a label; it has no need of one.
 var deployKeyRe = regexp.MustCompile(`^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com) [A-Za-z0-9+/]+=*( [^\n']*)?$`)
 
 // Validate rejects deploy material provision.sh must not be handed: a deploy user
@@ -85,7 +85,7 @@ func (v Vars) Validate() error {
 }
 
 // Assemble reads the template at absolutePath, substitutes the cloud-init
-// placeholders, and appends the inforge-managed first-boot steps.
+// placeholders, and appends the vipengele-infra-managed first-boot steps.
 func Assemble(absolutePath string, vars Vars) (string, error) {
 	template, err := os.ReadFile(absolutePath) // #nosec G304 -- absolutePath comes from the operator-authored, schema-validated resource manifest
 	if err != nil {
@@ -95,7 +95,7 @@ func Assemble(absolutePath string, vars Vars) (string, error) {
 }
 
 // Render substitutes the placeholders in a cloud-init template string and
-// appends the inforge-managed first-boot user-provisioning step. It is the pure
+// appends the vipengele-infra-managed first-boot user-provisioning step. It is the pure
 // core of Assemble.
 func Render(template string, vars Vars) string {
 	r := vars.placeholders()
@@ -113,7 +113,7 @@ func ProvisionScript() string {
 const provisionShebang = "#!/bin/bash"
 
 // ProvisionOnly renders a complete cloud-init user-data script that runs ONLY
-// the inforge first-boot provisioning step (deploy-user creation), for compute
+// the vipengele-infra first-boot provisioning step (deploy-user creation), for compute
 // specs that declare a deploy_user but supply no project cloud_init template.
 // It mirrors what Render produces from a bare shebang template, so the deploy
 // user is created identically whether or not a project supplies its own

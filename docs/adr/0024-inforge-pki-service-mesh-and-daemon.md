@@ -6,21 +6,21 @@ issue: "#111"
 
 # PKI material is minted from cold-rooted trees in CI and delivered through the provider; a service host never holds a sign-capable key
 
-> _Note: the PKI model (two-tier, cold root, short-TTL leaves) still holds, but the delivery mechanism described below (provider/Infisical write + `inforge-bootstrap` fetch) was superseded — mesh leaf custody and delivery now run through the per-host mesh proxy ([ADR-0032](0032-east-west-service-mesh.md), [ADR-0035](0035-git-backed-per-host-secrets-delivery.md))._
+> _Note: the PKI model (two-tier, cold root, short-TTL leaves) still holds, but the delivery mechanism described below (provider/Infisical write + `vipengele-infra-bootstrap` fetch) was superseded — mesh leaf custody and delivery now run through the per-host mesh proxy ([ADR-0032](0032-east-west-service-mesh.md), [ADR-0035](0035-git-backed-per-host-secrets-delivery.md))._
 
 The Wardnet bridge is being split into three separately-deployed services — Tenant (global),
 DDNS (regional), and Tunneler (regional) — and every hop between them is secured by mTLS from
-day one. That split happens in the app repo (#610); **inforge's job is only to mint the
-certificate material and to inject it.** inforge is the issuance and secret-distribution layer,
+day one. That split happens in the app repo (#610); **vipengele-infra's job is only to mint the
+certificate material and to inject it.** vipengele-infra is the issuance and secret-distribution layer,
 not the consumer: rustls wiring, client-identity loading, and the Tenant's online CSR endpoint
 all live in #610.
 
 There are two independent trust trees, and every verifier trusts both roots:
 
-1. **Service-mesh PKI** — a cold global root signs one intermediate per active scope; inforge
+1. **Service-mesh PKI** — a cold global root signs one intermediate per active scope; vipengele-infra
    mints a short-lived leaf per service instance from that scope's intermediate at deploy. No
    online CA serves leaves on demand; short TTL is the revocation mechanism.
-2. **Daemon PKI** — a separate root. inforge does **not** mint its leaves (the Tenant issues
+2. **Daemon PKI** — a separate root. vipengele-infra does **not** mint its leaves (the Tenant issues
    them online). The root *key* goes to the Tenant only; the root *cert* goes to everyone as a
    verify-only anchor.
 
@@ -35,14 +35,14 @@ existing ones:
 
 - **Delivery rides ADR-0010 (runtime secret fetch) unchanged.** Cert material is written to the
   secrets provider (Infisical), scoped per service identity, exactly like every other secret.
-  `inforge-bootstrap` fetches it at process start and projects it to a tmpfs PEM file. The
+  `vipengele-infra-bootstrap` fetches it at process start and projects it to a tmpfs PEM file. The
   durable source of truth is the provider; the PEM file is a per-boot projection, re-fetched
   after every reboot. The only standing secret on host disk remains `credential.age` — the
   least-privilege machine-identity credential ADR-0010 already established.
 - **Storage and encryption reuse ADR-0017 (git-native encrypted store).** The PKI store is the
   structural twin of `secrets.enc.yaml`: a git-committed `*.enc.yaml`, age X25519, keys
   encrypted to a committed recipient, decrypted in CI with an identity from an environment
-  variable. The CLI writes git only; the provider is written exclusively by `inforge deploy` on
+  variable. The CLI writes git only; the provider is written exclusively by `vipengele-infra deploy` on
   merge — the same single-writer invariant 0017 establishes, so a deploy can never roll back
   material the provider already serves.
 
@@ -58,38 +58,38 @@ scope alongside the abstract regions, and an intermediate exists per active scop
 
 ## Decisions
 
-- **PKI is a first-class concept: a general store of N named PKIs.** `inforge pki` mirrors
-  `inforge secret`, and `resources/<env>/pki.enc.yaml` mirrors `secrets.enc.yaml`. The mesh and
+- **PKI is a first-class concept: a general store of N named PKIs.** `vipengele-infra pki` mirrors
+  `vipengele-infra secret`, and `resources/<env>/pki.enc.yaml` mirrors `secrets.enc.yaml`. The mesh and
   the daemon are two named entries in that store, not two hard-coded special cases — adding a
   third PKI later is a store entry, not a code change.
 
 - **The store has two recipients.** `rootRecipient` is an offline, operator-held age key; cold
   root keys are encrypted to it, and **CI never holds the matching identity**, so CI literally
-  cannot sign with a cold root. `recipient` is `INFORGE_SECRETS_KEY` (the CI master, as in
+  cannot sign with a cold root. `recipient` is `VIPENGELE_INFRA_SECRETS_KEY` (the CI master, as in
   0017); intermediate keys and root-only issuer keys are encrypted to it and used at deploy.
   Certificates are stored inline as **plaintext PEM** (they are public); private keys are stored
   as **age ciphertext**. The store's *structure* — PKI names, topology, which scopes have
-  intermediates, and all certs — is readable with no key at all, so `inforge validate` checks
+  intermediates, and all certs — is readable with no key at all, so `vipengele-infra validate` checks
   `pki:`/`issues:`/`verifies:` references against it exactly as it checks `vault:` against the
   secret store today, without decrypting anything.
 
-- **Two topologies, derived from scope and from whether inforge mints the leaves.**
+- **Two topologies, derived from scope and from whether vipengele-infra mints the leaves.**
   - **`two-tier`** — a cold (offline) root plus **one intermediate per active scope** (the
     global scope *and* each region). Intermediate keys are CI-accessible; the root stays fully
-    cold. inforge mints leaves from the *service's scope* intermediate at deploy. This is the
+    cold. vipengele-infra mints leaves from the *service's scope* intermediate at deploy. This is the
     **service mesh**. The global intermediate is mandatory: the cold root cannot sign at deploy,
     so the Tenant (global) leaf must come from a global intermediate.
-  - **`root-only`** — a root, no intermediate, and no inforge leaf minting. The root key is
+  - **`root-only`** — a root, no intermediate, and no vipengele-infra leaf minting. The root key is
     delivered to a designated online issuer. This is the **daemon** PKI.
 
 - **Delivery is ADR-0010 runtime-fetch, projected to tmpfs.** At deploy, the Pulumi `program`
-  decrypts the service's *scope* intermediate key with `INFORGE_SECRETS_KEY`, mints a
+  decrypts the service's *scope* intermediate key with `VIPENGELE_INFRA_SECRETS_KEY`, mints a
   short-TTL leaf cert + key, and writes the leaf plus the relevant root cert(s) — and, for the
   daemon issuer, the daemon root *key* — into the provider under that service's existing scoped
   path. The on-host descriptor (ADR-0010) gains a `files:` map (path-env-var → provider key)
   alongside its `env:` map.
 
-- **Per-boot projection via systemd `RuntimeDirectory`.** `inforge-bootstrap` fetches the
+- **Per-boot projection via systemd `RuntimeDirectory`.** `vipengele-infra-bootstrap` fetches the
   designated cert secrets and writes PEM files atomically (write-temp + rename) into a
   RAM-backed `RuntimeDirectory=` directory, mode `0400`, owned by the service user, before it
   execs the service; it sets the `*_PATH` env vars to those file paths. A reboot wipes `/run`,
@@ -121,7 +121,7 @@ scope alongside the abstract regions, and an intermediate exists per active scop
 - **Validation rules.** `pki`/`issues`/`verifies` must each name an existing PKI in the store; a
   `two-tier` service's scope must have an intermediate; `issues` requires a `root-only` PKI and a
   single, global issuer (the online signer is a singleton). All checks run against the store's
-  plaintext structure, credential-free, at `inforge validate` time.
+  plaintext structure, credential-free, at `vipengele-infra validate` time.
 
 - **Pure-Go `crypto/x509` only.** All binaries are `CGO_ENABLED=0` static, so PKI uses stdlib
   `crypto/x509` plus `crypto/ed25519`/`ecdsa` — no openssl shell-out, no cgo. There is **no leaf
@@ -129,9 +129,9 @@ scope alongside the abstract regions, and an intermediate exists per active scop
 
 - **Build order (vertical slices, one PR each).** This ADR (0024) lands first and is referenced
   by the rest:
-  - **#105** — `source/infra/internal/pki` x509 primitives + `inforge pki` store/CLI core (`init`, `add`,
+  - **#105** — `source/infra/internal/pki` x509 primitives + `vipengele-infra pki` store/CLI core (`init`, `add`,
     `ls`); defines `pki.enc.yaml`.
-  - **#106** — `inforge pki intermediate <name> <scope>`: per-scope intermediate minting, signed
+  - **#106** — `vipengele-infra pki intermediate <name> <scope>`: per-scope intermediate minting, signed
     offline by the cold root.
   - **#107** — the `pki`/`issues`/`verifies` service schema, loader, JSON schema, and validator.
   - **#108** — deploy-time leaf minting + scoped provider write + descriptor `files:`.
@@ -175,12 +175,12 @@ scope alongside the abstract regions, and an intermediate exists per active scop
 ## Lifecycle operations (#110)
 
 Slice #110 closes the lifecycle with rotation/recovery tooling and operator runbooks. The CLI gains
-`inforge pki rotate <env> <name>` (`--leaf` documents leaf renewal; `--intermediate <scope>` re-mints
+`vipengele-infra pki rotate <env> <name>` (`--leaf` documents leaf renewal; `--intermediate <scope>` re-mints
 one scope's intermediate from the cold root; `--root` runs a dual-root overlap, `--root --finalize`
-ends it) and `inforge pki recover-intermediate <env> <name> <scope>` (compromise recovery). The
+ends it) and `vipengele-infra pki recover-intermediate <env> <name> <scope>` (compromise recovery). The
 operator runbooks — add a region, rotate a leaf, rotate an intermediate, rotate the root, recover a
 compromised intermediate — live under `website/docs/runbooks/` (see
-[the PKI runbooks index](https://github.com/wardnet/inforge/blob/main/website/docs/runbooks/pki.md)).
+[the PKI runbooks index](https://github.com/vipengele/infra/blob/main/website/docs/runbooks/pki.md)).
 
 Two facts ground every rotation, both per the #107 amendment below:
 
@@ -192,7 +192,7 @@ Two facts ground every rotation, both per the #107 amendment below:
   leaves keep verifying and the mesh is undisturbed. The overlap (the store holds `previousRoots` +
   `previousIntermediates` until `--finalize`) exists so consumers that anchor on the mesh *root* — the
   daemon fleet, cross-repo (#610) — can come to trust `{old, new}` before the old root is retired.
-  Mesh-root rotation is therefore cross-repo coordination, not just an inforge command.
+  Mesh-root rotation is therefore cross-repo coordination, not just an vipengele-infra command.
 
 ## Amendment — 2026-06-14 (#107)
 
@@ -230,7 +230,7 @@ delivery, leaf SAN/scope encoding, and the acceptor check.
 
 The two daemon fields over-fit one consumer (the bridge). Exposing a PKI to a service *with a
 permission* — `verify` (CA cert delivered, trust-only) or `issue` (signing key delivered, online
-signer) — is an instance of a capability inforge does not yet have: **granting a service a
+signer) — is an instance of a capability vipengele-infra does not yet have: **granting a service a
 permission on a resource, materialized as a credential/secret on that service** (the same shape as
 "a service creating a user on a database"). It should ride that general model, not bespoke fields.
 
@@ -241,7 +241,7 @@ and the "single global issuer" rule with them. Custom/daemon PKI exposure is tra
 the resource-permission-grant work (#117) and supersedes the "concrete three-field service DSL" /
 "generic asset schema" decision above for the daemon case.
 
-`inforge validate` (#107) enforces the mesh rules credential-free against the store's plaintext
+`vipengele-infra validate` (#107) enforces the mesh rules credential-free against the store's plaintext
 structure: `pki:` must name an existing **two-tier** PKI whose intermediate exists for **every scope
 the service is deployed under** (a global service → `global`; a regional service → every region,
 since the regional set deploys to all of them). A missing intermediate fails validation — deploy
