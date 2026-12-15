@@ -10,7 +10,7 @@ the root rotation first.
 
 ## Applies to
 
-`source/infra/cmd/inforge/pki.go`: `runPkiIntermediate` (first-mint of a new scope),
+`source/infra/cmd/vipengele-infra/pki.go`: `runPkiIntermediate` (first-mint of a new scope),
 `runPkiRotateIntermediate` and `runPkiRecoverIntermediate` (re-mint, both via
 `reissueIntermediate`). Any code path that calls `mintScopeIntermediate` — first-mint or
 re-mint — must apply the same `len(p.PreviousRoots) > 0` guard.

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/wardnet/inforge/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
 )
 
 const validMeshDescriptor = `

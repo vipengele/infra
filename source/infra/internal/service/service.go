@@ -1,5 +1,5 @@
-// Package service models the host-side scaffolding inforge provisions for a
-// service — a per-service folder and an inforge-managed systemd unit — and
+// Package service models the host-side scaffolding vipengele-infra provisions for a
+// service — a per-service folder and an vipengele-infra-managed systemd unit — and
 // derives the per-environment deploy descriptor the reusable deployment
 // workflow consumes. Provisioning (folder + unit) is separate from deployment
 // (delivering the code); see docs/adr/0007.
@@ -8,11 +8,11 @@ package service
 import (
 	"fmt"
 
-	"github.com/wardnet/inforge/internal/hostpaths"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/pki"
-	"github.com/wardnet/inforge/internal/regions"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/hostpaths"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/regions"
+	"go.vipengele.org/infra/v6/internal/types"
 	"gopkg.in/yaml.v3"
 )
 
@@ -21,8 +21,8 @@ func Folder(name string) string {
 	return "/srv/wardnet/" + name
 }
 
-// UnitName returns the systemd unit name inforge manages for a service. The
-// scheme lives in internal/hostpaths so inforge-agent (which reloads the
+// UnitName returns the systemd unit name vipengele-infra manages for a service. The
+// scheme lives in internal/hostpaths so vipengele-infra-agent (which reloads the
 // unit at renewal) shares one definition.
 func UnitName(name string) string {
 	return hostpaths.UnitName(name)
@@ -33,31 +33,31 @@ func UnitPath(name string) string {
 	return "/etc/systemd/system/" + UnitName(name)
 }
 
-// AgentBin is the on-host path of the inforge-agent binary, the
-// ExecStart for every service unit. inforge deploy downloads it here.
+// AgentBin is the on-host path of the vipengele-infra-agent binary, the
+// ExecStart for every service unit. vipengele-infra deploy downloads it here.
 const AgentBin = hostpaths.AgentBin
 
 // DescriptorDir returns the per-service directory holding the agent's
 // inputs (descriptor.yaml + credential.age). It is the single argument passed to
-// inforge-agent in the unit's ExecStart.
+// vipengele-infra-agent in the unit's ExecStart.
 func DescriptorDir(name string) string {
 	return "/etc/wardnet/services/" + name
 }
 
 // ExecPath returns the real service binary the agent execs after dropping
-// privilege — the payload `inforge release` delivers into the service folder. It
+// privilege — the payload `vipengele-infra release` delivers into the service folder. It
 // is what the descriptor's `exec` field is set to, kept in sync with the unit's
 // WorkingDirectory here.
 func ExecPath(name string) string {
 	return Folder(name) + "/run"
 }
 
-// DescriptorPath / SecretsPath / LeafPath are the files inforge writes into a
+// DescriptorPath / SecretsPath / LeafPath are the files vipengele-infra writes into a
 // service's DescriptorDir for the agent to read: the versioned, secret-free
 // descriptor (0644), the host-key-encrypted, deploy-owned secrets.age (0600,
 // ADR-0035 — env vars + grant secrets), and the host-key-encrypted,
 // renew-owned leaf.age (0600 — an mtls_files: true service's own leaf/key/
-// bundle, written later by `inforge pki renew`'s SSH push, not by deploy). The
+// bundle, written later by `vipengele-infra pki renew`'s SSH push, not by deploy). The
 // filenames must match the agent's descriptorFile/secretsFile/leafFile
 // constants.
 func DescriptorPath(name string) string {
@@ -76,7 +76,7 @@ func LeafPath(name string) string {
 	return DescriptorDir(name) + "/leaf.age"
 }
 
-// unitTemplate renders the unit. The service runs as root under inforge-agent
+// unitTemplate renders the unit. The service runs as root under vipengele-infra-agent
 // (no User=): the agent fetches secrets, then drops privilege to the
 // service user itself and execs ExecPath, so systemd supervises the real service
 // PID. StartLimitIntervalSec=0 disables systemd's start-rate limit so a service
@@ -101,7 +101,7 @@ func LeafPath(name string) string {
 // provisioned host's very first boot auto-starts every enabled unit
 // (WantedBy=multi-user.target), and with no payload yet delivered that means
 // an immediate, permanent crash-loop (Restart= + the disabled rate limit retry
-// forever) until someone runs `inforge releases deploy`. A failed Condition is not a
+// forever) until someone runs `vipengele-infra releases deploy`. A failed Condition is not a
 // start at all, so Restart= never engages — systemd simply skips the start silently
 // (this is why the guard still holds under Restart=always), and the release path's own
 // `systemctl restart` re-evaluates the condition and starts normally once the exec
@@ -126,7 +126,7 @@ WantedBy=multi-user.target
 `
 
 // Unit renders the systemd unit file for a service. The unit's ExecStart is the
-// inforge-agent binary pointed at the service's descriptor directory; the
+// vipengele-infra-agent binary pointed at the service's descriptor directory; the
 // unit runs as root (no User=) because the agent drops privilege itself.
 // RuntimeDirectory= gives the agent a tmpfs dir (RuntimeDir) to project
 // mesh PEMs into, created and cleaned with the unit. ExecReload= is emitted when
@@ -142,14 +142,14 @@ func Unit(spec types.ServiceSpec) string {
 
 // RuntimeDir is the tmpfs directory the agent projects a service's mesh
 // PEMs into. It matches the unit's RuntimeDirectory= (RuntimeSubdir) and is
-// shared with inforge-agent via internal/hostpaths.
+// shared with vipengele-infra-agent via internal/hostpaths.
 func RuntimeDir(name string) string {
 	return hostpaths.RuntimeDir(name)
 }
 
 // There is no on-host per-service renewal timer (ADR-0035 removed it, along
 // with the mesh proxy's): an mtls_files: service's leaf.age is delivered by
-// `inforge pki renew`'s SSH push, which also signals reload-or-restart, so
+// `vipengele-infra pki renew`'s SSH push, which also signals reload-or-restart, so
 // nothing on the host needs to poll for a rotated leaf.
 
 // DeployTarget is one service's deployment coordinates: where to push the
@@ -161,10 +161,10 @@ type DeployTarget struct {
 	Folder  string `yaml:"folder"   json:"folder"   pulumi:"folder"`
 	Unit    string `yaml:"unit"     json:"unit"     pulumi:"unit"`
 	// User is the no-login system user the service runs as. Empty when the
-	// service spec declares no user. inforge deploy creates this user when
+	// service spec declares no user. vipengele-infra deploy creates this user when
 	// provisioning the unit.
 	User string `yaml:"user,omitempty" json:"user,omitempty" pulumi:"user"`
-	// SSHUser is the account inforge connects as over SSH to deliver the payload
+	// SSHUser is the account vipengele-infra connects as over SSH to deliver the payload
 	// — the host's deploy_user. It is DISTINCT from User (the no-login account
 	// the service process runs as): they coincide only when the deploy user is
 	// literally named the same. Falls back to "deploy" when the host declares no
@@ -191,7 +191,7 @@ const defaultSSHUser = "deploy"
 // (marshalInputOptionsImpl, go/pulumi/rpc.go) silently DROPS any field with no
 // `pulumi` tag — yaml/json tags alone produce an empty {} export. This bit
 // wardnet-infrastructure in production: deployDescriptor/appDeployDescriptor/
-// meshDeployDescriptor/dbDeployDescriptor all exported as {}, so `inforge
+// meshDeployDescriptor/dbDeployDescriptor all exported as {}, so `vipengele-infra
 // releases deploy` could never resolve ANY service (not just global ones).
 type DeployDescriptor struct {
 	Environment string         `yaml:"environment" json:"environment" pulumi:"environment"`

@@ -5,10 +5,10 @@ once, in `source/infra/internal/meshplan`: `ServicesByHost` for `pki:` services 
 egress-port universe) and `GatewayMemberByHost` for the north-south gateway's
 synthetic member (fixed `meshpaths.GatewayEgressPort` — NEVER inserted into the
 positional sort, which would shift every co-located service's injected
-INFORGE_MESH_URL). The deploy program derives the per-host proxy inputs from them
+VIPENGELE_INFRA_MESH_URL). The deploy program derives the per-host proxy inputs from them
 (`source/infra/program/mesh.go`), and the renewal path writes each host's provider material
 (`/<hostKey>/<member>/leaf.*` + `bundle.crt`) over the same pair
-(`source/infra/cmd/inforge/pki.go`). Re-deriving the grouping inline in
+(`source/infra/cmd/vipengele-infra/pki.go`). Re-deriving the grouping inline in
 either place lets the two drift: the proxy would present leaves the renew never
 refreshes, or renew would write material no proxy reads — both silent (preview and
 `nginx -t` stay green), surfacing only as expired-leaf handshake failures weeks
@@ -18,7 +18,7 @@ host grain.
 
 ## Applies to
 
-`source/infra/program/mesh.go`, `source/infra/cmd/inforge/pki.go` (renewMeshCertsAs), `source/infra/internal/meshplan`,
+`source/infra/program/mesh.go`, `source/infra/cmd/vipengele-infra/pki.go` (renewMeshCertsAs), `source/infra/internal/meshplan`,
 and any future consumer that needs "the services on a mesh host" (validation,
 reporting, gateway realization).
 

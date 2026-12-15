@@ -7,9 +7,9 @@ import (
 	"strings"
 
 	crossplane "github.com/nginxinc/nginx-go-crossplane"
-	"github.com/wardnet/inforge/internal/meshpaths"
-	"github.com/wardnet/inforge/internal/pathglob"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/pathglob"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // dir is a small constructor for a simple (block-less) nginx directive.
@@ -264,7 +264,7 @@ func Render(routes []types.IngressRoute, apps []types.IngressApp, health []types
 	}
 	// crossplane strips the trailing newline; restore it and prepend the managed
 	// banner so the rendered file is a stable, attributable artifact.
-	return "# Managed by inforge — do not edit by hand.\n" + sb.String() + "\n", nil
+	return "# Managed by vipengele-infra — do not edit by hand.\n" + sb.String() + "\n", nil
 }
 
 // httpBlock renders the http{} context: the ACME issuer + shared zone (only when

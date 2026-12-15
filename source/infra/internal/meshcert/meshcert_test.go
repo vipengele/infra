@@ -6,9 +6,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wardnet/inforge/internal/meshcert"
-	"github.com/wardnet/inforge/internal/pki"
-	"github.com/wardnet/inforge/internal/secretstore"
+	"go.vipengele.org/infra/v6/internal/meshcert"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/secretstore"
 )
 
 func TestTrustSet(t *testing.T) {

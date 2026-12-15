@@ -6,8 +6,8 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/meshnginx"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/meshnginx"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // The ingress and mesh proxies both realize themselves over SSH, so both refuse

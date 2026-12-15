@@ -3,8 +3,8 @@ package program
 import (
 	"testing"
 
-	"github.com/wardnet/inforge/internal/regions"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/regions"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 func ptrBool(b bool) *bool { return &b }

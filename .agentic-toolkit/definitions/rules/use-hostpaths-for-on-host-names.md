@@ -1,7 +1,7 @@
 # Use source/infra/internal/hostpaths for all on-host name and path derivations
 
 `source/infra/internal/hostpaths` is the single source of truth for the on-host names both
-`inforge` and `inforge-agent` must agree on byte-for-byte: `RuntimeDir`,
+`vipengele-infra` and `vipengele-infra-agent` must agree on byte-for-byte: `RuntimeDir`,
 `RuntimeSubdir`, and `UnitName`. Never re-derive these strings inline — any
 drift causes the deploy-side and the agent binary to disagree on the
 projected path.
@@ -23,6 +23,6 @@ dir  := hostpaths.RuntimeDir(svc)   // /run/wardnet/<svc>
 unit := hostpaths.UnitName(svc)     // wardnet-<svc>.service
 ```
 
-`source/infra/internal/hostpaths` is intentionally stdlib-only so `inforge-agent` can
+`source/infra/internal/hostpaths` is intentionally stdlib-only so `vipengele-infra-agent` can
 import it without pulling in deploy-side packages (`source/infra/internal/service` →
 `naming`/`types` → the Pulumi SDK). Keep it dependency-free.

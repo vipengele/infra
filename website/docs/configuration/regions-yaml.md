@@ -68,7 +68,7 @@ region's `providers` block.
 ### `dns`
 
 An optional per-region block naming the **single DNS authority** every derived record for that region
-is created on. inforge does not have a hand-authored DNS resource: it derives the host (`<compute>.vm`),
+is created on. vipengele-infra does not have a hand-authored DNS resource: it derives the host (`<compute>.vm`),
 service (`<service>.svc`) and vanity records automatically and creates them here (see [DNS](/resources/dns)).
 
 - **`provider`** — the provider that owns the zone (e.g. `cloudflare`). Its credentials stay in the
@@ -76,7 +76,7 @@ service (`<service>.svc`) and vanity records automatically and creates them here
   selector and the zone.
 - **`zone`** — the zone id records are created in (for Cloudflare, the zone id).
 
-Different regions may declare different authorities. When a region omits `dns`, inforge creates no DNS
+Different regions may declare different authorities. When a region omits `dns`, vipengele-infra creates no DNS
 records for it.
 
 ### `global`
@@ -95,7 +95,7 @@ The global slice's **DNS authority is the placement region's** (`dns:` on that r
 **providers come from `global.providers`** — the two halves are read from different blocks. So
 `global.providers` must itself carry the authority's provider block (e.g. `cloudflare`), or the
 global DNS provider would be registered with an empty credential and every global record would fail
-at apply. `inforge validate` enforces it; `regions.yaml` commonly reuses the region's block with a
+at apply. `vipengele-infra validate` enforces it; `regions.yaml` commonly reuses the region's block with a
 YAML anchor:
 
 ```yaml

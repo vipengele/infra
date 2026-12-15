@@ -12,7 +12,7 @@
 //     selected by SNI, verifying the peer client cert, enforcing the allow-list, and
 //     forwarding to the service's loopback port with the identity injected.
 //   - egress (caller, egress.go): one loopback listener per co-located service (its
-//     INFORGE_MESH_URL), routing by the X-Mesh-Target header over mTLS to the target.
+//     VIPENGELE_INFRA_MESH_URL), routing by the X-Mesh-Target header over mTLS to the target.
 //
 // The two planes share the same leaf keys (client cert on egress, server cert on
 // ingress) and trust domain, so they are one nginx, not two. The global mesh gateway
@@ -24,7 +24,7 @@ import (
 	"strings"
 
 	crossplane "github.com/nginxinc/nginx-go-crossplane"
-	"github.com/wardnet/inforge/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
 )
 
 // dir constructs a simple (block-less) nginx directive.
@@ -94,5 +94,5 @@ func Render(c Config) (string, error) {
 	if err := crossplane.Build(&sb, crossplane.Config{Parsed: top}, &crossplane.BuildOptions{Indent: 4}); err != nil {
 		return "", fmt.Errorf("meshnginx: build config: %w", err)
 	}
-	return "# Managed by inforge — do not edit by hand (mesh proxy).\n" + sb.String() + "\n", nil
+	return "# Managed by vipengele-infra — do not edit by hand (mesh proxy).\n" + sb.String() + "\n", nil
 }

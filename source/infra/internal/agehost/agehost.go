@@ -1,6 +1,6 @@
 // Package agehost is the single host-key age implementation shared by both sides
-// of the credential delivery contract: inforge (the program) encrypts a
-// per-service credential to a host's SSH host key with Encrypt; inforge-agent
+// of the credential delivery contract: vipengele-infra (the program) encrypts a
+// per-service credential to a host's SSH host key with Encrypt; vipengele-infra-agent
 // decrypts it on that host with Decrypt. Keeping one implementation here — and
 // having both callers and the interop test exercise these exact functions —
 // guarantees the producer and consumer can never drift.

@@ -7,7 +7,7 @@ import (
 )
 
 // shQuote single-quotes s for safe interpolation into a POSIX shell command,
-// escaping any embedded single quote as the standard '\'' sequence. The package
+// escaping any embedded single quote as the standard '\” sequence. The package
 // renders host shell but stays Pulumi-free (pure, like internal/nginx/internal/otelcol),
 // so it carries its own minimal quoting rather than importing the remote helpers.
 func shQuote(s string) string {
@@ -45,7 +45,7 @@ func writeFileScript(absPath, content, mode, owner string) string {
 		// target already exists (postgresql.conf/pg_hba.conf are pre-created by initdb).
 		// The temp is created 0600 by mktemp and moded before the mv, so a 0600 file is
 		// never briefly world-readable; the mv is an atomic same-dir rename.
-		"tmp=$(sudo mktemp " + shQuote(dir+"/.inforge-write.XXXXXX") + ")",
+		"tmp=$(sudo mktemp " + shQuote(dir+"/.vipengele-infra-write.XXXXXX") + ")",
 		`printf %s ` + shQuote(enc) + ` | base64 -d | sudo tee "$tmp" >/dev/null`,
 		"sudo chmod " + shQuote(mode) + ` "$tmp"`,
 	}

@@ -18,7 +18,7 @@ Any renderer that writes `/etc/apt/sources.list.d/*.list`: `source/infra/interna
 
 ## Why
 
-`apt-get update` fails hard on an unreachable source, and inforge's installers wrap it in
+`apt-get update` fails hard on an unreachable source, and vipengele-infra's installers wrap it in
 a retry-then-exit-1 loop. So a sources file pointing at a suite that 404s does not just
 fail its own install — it makes **every later apt-using provisioning step on that host**
 (nginx, otelcol, postgres) fail too, indefinitely, long after the feature that wrote it

@@ -1,5 +1,5 @@
 // Package crowdsec renders the on-host install shell and configuration for the CrowdSec
-// agent + nftables firewall bouncer that inforge installs on public edge hosts
+// agent + nftables firewall bouncer that vipengele-infra installs on public edge hosts
 // (ADR-0043). It is deploy-side only, stdlib-only, and holds no provider/Pulumi
 // dependencies — the program wires it to edge hosts, exactly as internal/nginx and
 // internal/otelcol are wired. The rendering is pure (config/params in, shell string out)
@@ -17,10 +17,10 @@ const (
 	// LAPIURL is the loopback local API the agent serves and the bouncer authenticates to.
 	LAPIURL = "http://127.0.0.1:8080/"
 
-	// BouncerName is the stable inforge-owned bouncer identity registered with the LAPI.
-	BouncerName = "inforge-fw"
+	// BouncerName is the stable vipengele-infra-owned bouncer identity registered with the LAPI.
+	BouncerName = "vipengele-infra-fw"
 
-	// On-host config paths. inforge writes `.local` overlays and an acquis.d drop-in
+	// On-host config paths. vipengele-infra writes `.local` overlays and an acquis.d drop-in
 	// rather than editing the packaged files, so a package upgrade never reverts our
 	// config (CrowdSec merges *.local over the base config, and reads acquis.d/*.yaml).
 	AgentConfigLocal   = "/etc/crowdsec/config.yaml.local"
@@ -42,7 +42,7 @@ const (
 	RepoListPath = "/etc/apt/sources.list.d/crowdsec.list"
 
 	// ReservedNamespace/EnrollSecretKey locate the optional console enrollment token in
-	// the env's secrets.enc.yaml — an inforge reserved secret (ADR-0043), mirroring
+	// the env's secrets.enc.yaml — an vipengele-infra reserved secret (ADR-0043), mirroring
 	// otelcol.AuthSecretNamespace/AuthSecretKey. The community blocklist needs no secret.
 	ReservedNamespace = "security"
 	EnrollSecretKey   = "crowdsec_enroll" // #nosec G101 -- a lookup key name, not a credential

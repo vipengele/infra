@@ -40,7 +40,7 @@ const CollectionInterval = "60s"
 var hostScrapers = []string{"cpu", "load", "memory", "disk", "filesystem", "network", "paging"}
 
 // Attributes is the resource identity stamped on every host metric. It is the same
-// set inforge injects into app telemetry (ADR-0030) so host metrics and app
+// set vipengele-infra injects into app telemetry (ADR-0030) so host metrics and app
 // telemetry correlate on host.id. HostID is required; the rest are best-effort —
 // an empty field is omitted (a provider that did not supply it stamps nothing).
 type Attributes struct {

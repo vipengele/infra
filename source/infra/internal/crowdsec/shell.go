@@ -8,7 +8,7 @@ import (
 )
 
 // shQuote single-quotes s for safe interpolation into a POSIX shell command, escaping
-// any embedded single quote as the standard '\'' sequence. The package renders host
+// any embedded single quote as the standard '\” sequence. The package renders host
 // shell but stays Pulumi-free (pure, like internal/nginx and internal/otelcol), so it
 // carries its own minimal quoting rather than importing the remote helpers.
 func shQuote(s string) string {
@@ -31,7 +31,7 @@ func writeFileScript(absPath, content, mode, owner string) string {
 	dir := path.Dir(absPath)
 	return strings.Join([]string{
 		fmt.Sprintf("sudo install -d -m 0755 %s", shQuote(dir)),
-		fmt.Sprintf(`tmp=$(sudo mktemp %s)`, shQuote(dir+"/.inforge-write.XXXXXX")),
+		fmt.Sprintf(`tmp=$(sudo mktemp %s)`, shQuote(dir+"/.vipengele-infra-write.XXXXXX")),
 		fmt.Sprintf(`printf %%s %s | base64 -d | sudo tee "$tmp" >/dev/null`, shQuote(enc)),
 		fmt.Sprintf(`sudo chmod %s "$tmp"`, shQuote(mode)),
 		fmt.Sprintf(`sudo chown %s "$tmp"`, shQuote(owner)),

@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/wardnet/inforge/internal/aptlock"
+	"go.vipengele.org/infra/v6/internal/aptlock"
 )
 
 // InstallScript renders the idempotent shell that installs the PGDG Postgres server
 // package for the given major version on a host (ADR-0036). It disables the Debian
-// auto-created "main" cluster (inforge manages its own clusters at explicit data dirs
+// auto-created "main" cluster (vipengele-infra manages its own clusters at explicit data dirs
 // and ports), adds the PGDG apt repo once, and installs postgresql-<version> only when
 // absent. Version-pinned like the otelcol install; a major bump installs a new package
 // on the next deploy.
@@ -109,7 +109,7 @@ func InitClusterScript(cluster, version string) string {
 func UnitFile(cluster, version string, port int) string {
 	return strings.Join([]string{
 		"[Unit]",
-		fmt.Sprintf("Description=wardnet Postgres cluster %s (inforge, ADR-0036)", cluster),
+		fmt.Sprintf("Description=wardnet Postgres cluster %s (vipengele-infra, ADR-0036)", cluster),
 		"After=network-online.target",
 		"Wants=network-online.target",
 		fmt.Sprintf("RequiresMountsFor=%s", MountDir(cluster)),

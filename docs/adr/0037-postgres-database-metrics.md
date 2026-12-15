@@ -7,8 +7,8 @@ date: 2026-07-08
 
 Host metrics (ADR-0031) tell us about the VM — CPU, memory, disk — but nothing about
 the Postgres running on it (ADR-0036): connections, commits/rollbacks, cache hit
-ratio, replication lag, table bloat, index usage. inforge owns the self-hosted
-database, so collecting its metrics is inforge's responsibility, exactly as for host
+ratio, replication lag, table bloat, index usage. vipengele-infra owns the self-hosted
+database, so collecting its metrics is vipengele-infra's responsibility, exactly as for host
 metrics. We add the OpenTelemetry Collector Contrib **`postgresql` receiver** to the
 per-host collector we already run, on cluster hosts, exporting to the same Grafana
 Cloud OTLP endpoint tagged with the same resource-attribute set — so DB metrics
@@ -30,8 +30,8 @@ correlate with host and app telemetry on `host.id`.
   `pg_monitor` role (`pg_read_all_stats`) plus `CONNECT` on each scraped database, and
   nothing else — no schema/table privileges, no user-data access. This bends
   `.agents/rules/db-credentials-flow-only-through-grants.md`: the monitoring role is an
-  **inforge-internal observability credential** (there is no service granting itself
-  access — the collector is inforge's own), analogous to the reserved OTLP credential
+  **vipengele-infra-internal observability credential** (there is no service granting itself
+  access — the collector is vipengele-infra's own), analogous to the reserved OTLP credential
   and the mesh leaves, which are likewise minted/delivered outside the grant path. So
   it is minted like a grant role (`random.RandomPassword`, on-host peer auth via
   `postgres.MintMonitorRoleScript`) but wired straight into the observability pass. Its
@@ -62,6 +62,6 @@ correlate with host and app telemetry on `host.id`.
   monitor role over local peer auth), so it runs after `provisionDatabaseClusters` and
   `DependsOn` the cluster's per-host tail; the collector restart waits on every mint so
   it never starts a receiver whose role does not yet exist.
-- One documented exception to the grant-only rule, scoped narrowly to inforge's own
+- One documented exception to the grant-only rule, scoped narrowly to vipengele-infra's own
   observability role — recorded here so a future reader knows why a DB role lives
   outside grants.

@@ -6,12 +6,12 @@ import (
 
 	"github.com/pulumi/pulumi-command/sdk/go/command/remote"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"github.com/wardnet/inforge/internal/meshnginx"
-	"github.com/wardnet/inforge/internal/meshpaths"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/nginx"
-	iremote "github.com/wardnet/inforge/internal/remote"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/meshnginx"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/nginx"
+	iremote "go.vipengele.org/infra/v6/internal/remote"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // HetznerMesh implements types.MeshProvider for Hetzner Cloud. It realizes a
@@ -28,7 +28,7 @@ type HetznerMesh struct {
 }
 
 // NewMesh creates a HetznerMesh provider. slug names the Pulumi command
-// resources; deployPrivateKey is the SSH key inforge connects with (empty in
+// resources; deployPrivateKey is the SSH key vipengele-infra connects with (empty in
 // preview, where Realize skips the remote connection).
 func NewMesh(deployPrivateKey, slug string) *HetznerMesh {
 	return &HetznerMesh{deployPrivateKey: deployPrivateKey, slug: slug}
@@ -53,10 +53,10 @@ func (h *HetznerMesh) Realize(
 	// update on every command below. See the same guard in tls.go and, for the
 	// full reasoning, program.resolveDeployKey.
 	if h.deployPrivateKey == "" {
-		return nil, fmt.Errorf("mesh %q: no deploy private key configured (set the deploy_private_key stack config or INFORGE_DEPLOY_PRIVATE_KEY)", hostKey)
+		return nil, fmt.Errorf("mesh %q: no deploy private key configured (set the deploy_private_key stack config or VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY)", hostKey)
 	}
 	if !ctx.DryRun() && deployUser == "" {
-		return nil, fmt.Errorf("mesh %q: host has no deploy_user; inforge needs one to SSH and realize the mesh proxy", hostKey)
+		return nil, fmt.Errorf("mesh %q: host has no deploy_user; vipengele-infra needs one to SSH and realize the mesh proxy", hostKey)
 	}
 
 	conn := iremote.Connection(host.PublicIP, deployUser, h.deployPrivateKey)
@@ -75,11 +75,11 @@ func (h *HetznerMesh) Realize(
 
 	// 2. Write the seed script + the proxy's systemd unit, then daemon-reload. The
 	//    unit's ExecStartPre chain locally decrypts + projects whatever real
-	//    material already sits in the persistent leaf.age (inforge-agent
+	//    material already sits in the persistent leaf.age (vipengele-infra-agent
 	//    mesh-project, `-`-prefixed) then seeds placeholders for anything still
 	//    absent — so a reboot self-heals the tmpfs cert dir to real (or at worst
 	//    placeholder) material rather than crash-looping (ADR-0035). Renewal is a
-	//    push: `inforge pki renew` SSHes a fresh leaf.age directly to this host and
+	//    push: `vipengele-infra pki renew` SSHes a fresh leaf.age directly to this host and
 	//    signals reload-or-restart — there is no on-host renewal timer to enable.
 	egressNames := make([]string, 0, len(cfg.Egress))
 	for _, e := range cfg.Egress {

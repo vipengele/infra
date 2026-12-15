@@ -15,7 +15,7 @@ The Hetzner provider implements **Network** and **Compute** resources using
 | Compute | Available |
 
 Network and Compute resources may omit their `provider:` field when `providers.compute: hetzner` is
-set in [`inforge.yaml`](/configuration/inforge-yaml#providers). An explicit `provider: hetzner` on a
+set in [`vipengele-infra.yaml`](/configuration/vipengele-infra-yaml#providers). An explicit `provider: hetzner` on a
 resource always takes precedence over the project default.
 
 ## Configuration
@@ -77,7 +77,7 @@ selects purely on the `serverTypes` mapping above.
 
 ## Firewall rules
 
-inforge creates a firewall per compute spec (per region) with:
+vipengele-infra creates a firewall per compute spec (per region) with:
 
 - **Inbound**: TCP 22 (SSH) is always allowed; every service's [ingress](/resources/service#ingress)
   `listen` port on the host is opened automatically (plus `:80` when the host terminates TLS, for the

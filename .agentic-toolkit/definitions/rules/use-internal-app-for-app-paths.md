@@ -1,7 +1,7 @@
 # Use source/infra/internal/app for all on-host app path derivations
 
 `source/infra/internal/app` is the single source of truth for the on-host directory
-structure inforge provisions for an `app` resource: `Folder`, `CurrentPath`,
+structure vipengele-infra provisions for an `app` resource: `Folder`, `CurrentPath`,
 `PlaceholderDir`, and `PlaceholderIndexPath`. Never inline `/srv/wardnet/app/<name>`
 or re-derive the `current` symlink path — any drift causes the provisioning
 script and the nginx doc root to disagree, leaving the server block pointing

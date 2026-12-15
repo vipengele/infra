@@ -10,5 +10,5 @@ import "fmt"
 // of the package building and unit-testable on developer machines (darwin); the
 // real implementation lives in exec.go (//go:build linux).
 func dropAndExec(_ string, _, _ int, _ []string) error {
-	return fmt.Errorf("inforge-agent privilege-drop exec is only supported on linux")
+	return fmt.Errorf("vipengele-infra-agent privilege-drop exec is only supported on linux")
 }

@@ -5,7 +5,7 @@ The north-south gateway joins the mesh as the synthetic member
 `meshpaths.GatewayEgressPort` — never a slot in the positional
 `meshpaths.EgressPort(index)` scheme. Inserting it into the sorted service list
 would shift every co-located service's index and break the already-injected
-`INFORGE_MESH_URL`s silently (preview and `nginx -t` both stay green; calls fail
+`VIPENGELE_INFRA_MESH_URL`s silently (preview and `nginx -t` both stay green; calls fail
 at runtime as connection-refused or misattributed callers). For the same
 identity reason a real service may not be named "gateway": its leaf would carry
 `CN=<scope>/gateway` and could forge daemon-originated traffic at every callee

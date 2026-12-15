@@ -1,4 +1,4 @@
-// Package hetzner implements the Hetzner Cloud provider for inforge. It maps
+// Package hetzner implements the Hetzner Cloud provider for vipengele-infra. It maps
 // each abstract region an environment uses to a complete Hetzner region
 // realization — location, network zone, the server type per size, and the image
 // id per canonical image — read from that region's

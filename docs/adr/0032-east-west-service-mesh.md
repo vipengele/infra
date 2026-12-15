@@ -9,7 +9,7 @@ issue: "#159"
 > _Note: the gateway's authored `routes: [{path, service}]` surface was replaced by `services: [names]` + a derived routing table ([ADR-0034](0034-path-level-exposure-control.md)); the mesh itself is unchanged._
 
 An earlier iteration (wardnet-cloud ADR-0013) modelled service-to-service authentication as a single
-central **API gateway**: every service dialed one `INFORGE_GATEWAY_URL`, the gateway terminated the
+central **API gateway**: every service dialed one `VIPENGELE_INFRA_GATEWAY_URL`, the gateway terminated the
 caller's mTLS, checked a per-route allow-list, and injected an identity header. Working through it
 surfaced a conflation: that "gateway" was doing **east-west** work (service identity, `allowed_services`,
 per-peer authz) while wearing a **north-south** name, and it baked in a **central hairpin** topology —
@@ -17,7 +17,7 @@ one URL every caller dials, a scope-singleton everyone routes through. Two probl
 
 1. **It mixed two planes.** North-south (external **daemons** dialing in, authenticated by their own
    app-level JWT) and east-west (services calling services, authenticated by mesh identity) are different
-   callers with different auth. inforge already has the north-south primitive — `ingress` (ADR-0026). The
+   callers with different auth. vipengele-infra already has the north-south primitive — `ingress` (ADR-0026). The
    missing piece is a clean **east-west** primitive, not another gateway.
 2. **It couldn't absorb topology change.** The first thing wardnet scales out is splitting co-located
    services (`ddns` + `tunneller`) onto separate hosts. With a central gateway URL, that's fine; but the
@@ -41,32 +41,32 @@ apps/web, a reframed `gateway` for daemons) stay separate. This supersedes the "
 
 ## The mesh is derived, not a resource
 
-A service is already a mesh member by declaring `pki:` (ADR-0024). inforge **materializes** a mesh proxy
+A service is already a mesh member by declaring `pki:` (ADR-0024). vipengele-infra **materializes** a mesh proxy
 on any host running ≥1 `pki:` service and **generates** its routing table from the set of pki-services and
 their hosts — exactly as nginx ingress config is derived, never authored. There is **no** mesh resource,
 no `host:` FK, no scope-singleton. The only authored east-west surface is per-service (see Authoring).
 
 ## Location transparency (the addressing contract)
 
-A service **never addresses a callee's location**. inforge injects `INFORGE_MESH_URL` per service, pointing
+A service **never addresses a callee's location**. vipengele-infra injects `VIPENGELE_INFRA_MESH_URL` per service, pointing
 at that host's **local** mesh proxy; the **target is the first path segment** (the canonical service name):
 
 ```
-GET $INFORGE_MESH_URL/tunneller/api/foo      # ddns calling tunneller
+GET $VIPENGELE_INFRA_MESH_URL/tunneller/api/foo      # ddns calling tunneller
 ```
 
 The local mesh owns the routing table and resolves the target's **current** location — loopback (co-located),
 private IP (same region, other host), or the global mesh gateway (cross-scope). When a service scales onto its
-own host, inforge **regenerates the local mesh routing tables**; the caller's URL is byte-identical. Zero app
-or manifest change. `$INFORGE_MESH_URL` also carries the caller's identity to the local mesh (see below), so
+own host, vipengele-infra **regenerates the local mesh routing tables**; the caller's URL is byte-identical. Zero app
+or manifest change. `$VIPENGELE_INFRA_MESH_URL` also carries the caller's identity to the local mesh (see below), so
 each service gets its own value.
 
 ## The app ↔ local-mesh hop: plain HTTP (v1)
 
 The service talks **plain HTTP over TCP loopback** to its local mesh, both directions — outbound to
-`$INFORGE_MESH_URL`, inbound from the mesh to `127.0.0.1:<mesh.port>`. **No TLS in the service**; there is no
-certificate on this hop, so the `127.0.0.1`-vs-cert problem never arises. inforge assigns each service a
-distinct **egress port** on the local mesh (what `$INFORGE_MESH_URL` points at); the mesh maps that port →
+`$VIPENGELE_INFRA_MESH_URL`, inbound from the mesh to `127.0.0.1:<mesh.port>`. **No TLS in the service**; there is no
+certificate on this hop, so the `127.0.0.1`-vs-cert problem never arises. vipengele-infra assigns each service a
+distinct **egress port** on the local mesh (what `$VIPENGELE_INFRA_MESH_URL` points at); the mesh maps that port →
 caller identity, and presents the caller's leaf on the onward mTLS hop.
 
 **Caller identity here is by egress port, which a co-tenant process can spoof** (any process on the host can
@@ -75,7 +75,7 @@ and few, and today's co-located pair mutually trust each other. The **hardening 
 service's egress endpoint to a **per-service unix socket** in a `0700` directory owned by the service user
 (unspoofable via filesystem perms; the app's HTTP client gains a unix-socket transport) — fires when either
 (a) co-located services stop mutually trusting each other, or (b) the gateway co-locates with lower-trust
-services. That change is contained (one app client module + inforge provisioning a dir) and does not touch the
+services. That change is contained (one app client module + vipengele-infra provisioning a dir) and does not touch the
 authoring surface or URLs.
 
 ## The mesh ↔ mesh hop: mTLS, no assertion
@@ -141,7 +141,7 @@ Rationale: the mesh nginx holds the service leaf keys and makes the east-west au
 jewel — so it must not share a process with the most-attacked (internet-facing) surface. Two processes make
 "the mesh is not internet-reachable" a structural fact. The configs (mTLS + egress endpoints + routing vs.
 public ACME + SNI + path routing) are different enough that two focused configs are cleaner than one
-mega-config. Cost: a second systemd unit + config per host, which inforge generates.
+mega-config. Cost: a second systemd unit + config per host, which vipengele-infra generates.
 
 ## Authoring surface
 
@@ -163,7 +163,7 @@ routes:
 ```
 
 **Removed:** the slice-2 `GatewaySpec`-as-east-west shape, the `type: gateway` route, the single
-`INFORGE_GATEWAY_URL` / scope-singleton framing. **Validation:** a gateway `route → <svc>` requires that
+`VIPENGELE_INFRA_GATEWAY_URL` / scope-singleton framing. **Validation:** a gateway `route → <svc>` requires that
 `<svc>` list `gateway` in its `allowed_services` (the two sides must agree).
 
 ## WAF: deferred, gateway-only
@@ -182,7 +182,7 @@ future opt-in `waf:` capability on the `gateway` resource.
 - **Central relay (the original single-gateway hairpin).** Simpler to configure but bakes centralization into
   the authoring surface (one URL, a scope-singleton) and is a bottleneck/SPOF; rejected for location
   transparency.
-- **Unix sockets for app↔mesh from day one.** Unspoofable, but adds inforge per-service dir provisioning and a
+- **Unix sockets for app↔mesh from day one.** Unspoofable, but adds vipengele-infra per-service dir provisioning and a
   Rust unix-socket connector now; deferred to the hardening tripwire above.
 - **App presents its leaf (client mTLS) to the local mesh.** Unspoofable over plain TCP and `reqwest`-native,
   but reintroduces client-side TLS in the app (the thing the mesh removes) and either duplicates the leaf key
@@ -208,12 +208,12 @@ future opt-in `waf:` capability on the `gateway` resource.
 
 ## Consequences / rollout
 
-- Slice 1 (leaf `CN=<scope>/<service>`) and the `inforge-agent` binary rename stand unchanged.
+- Slice 1 (leaf `CN=<scope>/<service>`) and the `vipengele-infra-agent` binary rename stand unchanged.
 - Slice 2's schema is **reshaped**: drop `GatewaySpec`-as-east-west + `type: gateway`; add the per-service
   `mesh:` block, keep `allowed_services` (now under `mesh:`), and reframe `gateway` as the north-south daemon
   edge with `routes: [{path, service}]`.
 - New realization: the **mesh nginx** (per-host, second unit) — egress endpoints, routing table, mesh↔mesh
-  mTLS, the global mesh gateway; leaf-key delivery to the mesh nginx; `INFORGE_MESH_URL` injection.
+  mTLS, the global mesh gateway; leaf-key delivery to the mesh nginx; `VIPENGELE_INFRA_MESH_URL` injection.
 - wardnet-cloud: services become **pure plain-HTTP** for east-west (delete the rustls mesh **and** the app's
   own leaf handling for inbound/outbound); add an inbound auth demux (mesh identity header ⇒ peer; forwarded
   daemon JWT ⇒ daemon). See the companion integration note.

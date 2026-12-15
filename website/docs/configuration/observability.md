@@ -4,9 +4,9 @@ sidebar_position: 5
 
 # Observability
 
-When [`observability.grafana_url`](/configuration/variables-yaml#observability) is set, `inforge
+When [`observability.grafana_url`](/configuration/variables-yaml#observability) is set, `vipengele-infra
 deploy` manages this environment's Grafana dashboards as code (ADR-0038): every dashboard lives under
-an `inforge / <env>` folder and is prefixed by the identity environment, so several inforge
+an `vipengele-infra / <env>` folder and is prefixed by the identity environment, so several vipengele-infra
 environments can share one Grafana org without colliding. Removing a dashboard from the repo deletes
 it from Grafana on the next deploy — the same declare-it, converge-it model as every other resource.
 
@@ -15,7 +15,7 @@ token); see [`variables.yaml` → observability](/configuration/variables-yaml#o
 
 ## Built-in dashboards
 
-inforge generates three dashboards from the metrics it owns. Every query is scoped to the environment
+vipengele-infra generates three dashboards from the metrics it owns. Every query is scoped to the environment
 by the `deployment_environment_name` label, and each dashboard has template variables for the
 per-node / per-cluster / per-database / per-service drill-down.
 
@@ -50,7 +50,7 @@ resources/<env>/observability/dashboards/
 ```
 
 Every `*.json`, `*.yaml`, and `*.yml` file in that directory is pushed into the same env folder on
-`inforge deploy`. To add one:
+`vipengele-infra deploy`. To add one:
 
 1. Build the dashboard in Grafana.
 2. Export it — **Share → Export → Save to file**, or copy the JSON model — and save the file under
@@ -58,7 +58,7 @@ Every `*.json`, `*.yaml`, and `*.yml` file in that directory is pushed into the 
    form (`{"dashboard": {…}, "meta": {…}}`) are accepted; YAML is accepted too.
 3. Commit and deploy.
 
-inforge overwrites the dashboard's `uid` with an env-prefixed one (so the same file deployed to two
+vipengele-infra overwrites the dashboard's `uid` with an env-prefixed one (so the same file deployed to two
 environments never collides) and leaves the title, panels, and queries untouched. The filename (minus
 extension) becomes the dashboard's stable slug — keep it unique within the directory. To scope a
 custom dashboard's queries to the environment, filter on `deployment_environment_name` just as the
@@ -71,7 +71,7 @@ to opt out of the generated ones; author your own in `resources/<env>/observabil
 
 ### Built-in alerts
 
-When `built_in_alerts` is on (the default), inforge generates these from the metrics it owns. All are
+When `built_in_alerts` is on (the default), vipengele-infra generates these from the metrics it owns. All are
 env-scoped and fire per node / cluster / edge; the Postgres ones only exist when the env has a
 database cluster, and the CrowdSec ones only when [`security.crowdsec.enabled`](/configuration/variables-yaml#security).
 Thresholds are fixed — to tune, opt out and re-author as custom alerts.
@@ -96,7 +96,7 @@ metrics (the built-in CrowdSec dashboard shows a non-zero acquisition rate) afte
 
 ### Custom alerts
 
-Each alert is a small spec — inforge generates the Grafana rule (query, reduce, threshold):
+Each alert is a small spec — vipengele-infra generates the Grafana rule (query, reduce, threshold):
 
 ```yaml title="resources/prd/observability/alerts.yaml"
 alerts:
@@ -135,7 +135,7 @@ profiles:
     critical: { contact_point: oncall-billing }
     warning:  { contact_point: oncall-billing }
   staging:
-    warning:  { muted: true }    # explicitly silence — inforge omits the alert
+    warning:  { muted: true }    # explicitly silence — vipengele-infra omits the alert
 ```
 
 Three integration types are supported:
@@ -145,7 +145,7 @@ Three integration types are supported:
   Grafana-managed and IRM lives in the same stack, the native OnCall integration carries alert
   grouping and auto-resolve that a raw webhook can't. `url_secret` names the reserved secret holding
   the OnCall integration's **inbound URL** (a capability credential — never inline it). You create the
-  integration, escalation chain, and on-call schedule in Grafana IRM; inforge only references the URL.
+  integration, escalation chain, and on-call schedule in Grafana IRM; vipengele-infra only references the URL.
 - **`email`** — one or more addresses.
 - **`webhook`** — POSTs to any URL (Slack/Teams/Discord incoming webhooks, or a custom endpoint) —
   the escape hatch for destinations that aren't IRM.
@@ -158,7 +158,7 @@ org-level notification policy — each env owns only its own env-prefixed rules 
   can never be silently unrouted. Use `muted: true` to say "don't notify" explicitly; that route's
   alerts are omitted for the env.
 - `url_secret` names a [reserved secret](/cli/secret) under the observability namespace — e.g.
-  `inforge secret set prd observability oncall_url --reserved`. Several contact points may share one
+  `vipengele-infra secret set prd observability oncall_url --reserved`. Several contact points may share one
   secret.
 - The `default_profile` must define at least `critical` and `warning`, because the built-in alerts
-  use those severities. `inforge validate` enforces all of this.
+  use those severities. `vipengele-infra validate` enforces all of this.

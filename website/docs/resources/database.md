@@ -48,7 +48,7 @@ backup:                  # optional — per-database backup policy
 | `database` | string | Yes | The logical PostgreSQL database name. |
 | `owner` | string | Yes | The owner role (created `NOLOGIN` — nothing logs in as it; per-service login roles are minted by grants). |
 | `size_gb` | integer | No | Declared size intent (default `0`). PostgreSQL has no per-database quota, so this sums into the cluster's derived [volume size](./database-cluster#self-hosted-realization) rather than being enforced. |
-| `metrics` | boolean | No | Whether this database is scraped for Postgres metrics (default `true`). inforge's per-host OTel collector adds a `postgresql` receiver per cluster (ADR-0037), exporting to the same Grafana Cloud endpoint as host metrics. Set `metrics: false` to opt a database out (no per-database metrics, and the cluster's monitoring role gets no `CONNECT` to it). |
+| `metrics` | boolean | No | Whether this database is scraped for Postgres metrics (default `true`). vipengele-infra's per-host OTel collector adds a `postgresql` receiver per cluster (ADR-0037), exporting to the same Grafana Cloud endpoint as host metrics. Set `metrics: false` to opt a database out (no per-database metrics, and the cluster's monitoring role gets no `CONNECT` to it). |
 | `backup` | object | No | Backup policy — `enabled` (default `true`), `interval` (default `24h`), `keep` (default `7`). |
 
 ## Access
@@ -76,7 +76,7 @@ Each database is backed up on its **cluster host** (a self-hosted cluster is pri
 can only run on the host). A per-database systemd timer runs `pg_dump -Fc | gzip` and uploads the
 archive to a dedicated Cloudflare R2 bucket, keyed
 `<env>/<region>/<cluster>/<database>/<timestamp>.dump.gz` (the region segment keeps a regional
-cluster's per-region backups apart). Roles are re-minted by `inforge deploy`, not captured in the
+cluster's per-region backups apart). Roles are re-minted by `vipengele-infra deploy`, not captured in the
 dump, so a restore is **data-only**.
 
 The policy is authored per database:
@@ -97,15 +97,15 @@ backup:
 
 Backups require two pieces of project setup:
 
-1. A dedicated [`backups.bucket`](../configuration/inforge-yaml#backups) in `inforge.yaml`, distinct
+1. A dedicated [`backups.bucket`](../configuration/vipengele-infra-yaml#backups) in `vipengele-infra.yaml`, distinct
    from the state and artifacts buckets.
 2. A backup-scoped R2 credential in the reserved secret namespace —
    `backups/r2_access_key_id` and `backups/r2_secret_access_key` (see
-   [`inforge secret --reserved`](../cli/secret#reserved-secrets---reserved)).
+   [`vipengele-infra secret --reserved`](../cli/secret#reserved-secrets---reserved)).
 
-Because backups default to enabled, `inforge deploy` **fails** if a database has backups enabled but no
+Because backups default to enabled, `vipengele-infra deploy` **fails** if a database has backups enabled but no
 `backups.bucket` is configured (or the reserved credential is missing) — configure the bucket +
-credential, or set `backup.enabled: false`. `inforge validate` **warns** about the same condition, so
+credential, or set `backup.enabled: false`. `vipengele-infra validate` **warns** about the same condition, so
 CI catches it before the deploy touches any host. See the
 [Database backups runbook](../runbooks/database-backups) for setup and the disk-fill alert.
 

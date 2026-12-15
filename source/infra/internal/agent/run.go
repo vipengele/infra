@@ -7,15 +7,15 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/wardnet/inforge/internal/hostpaths"
-	"github.com/wardnet/inforge/internal/hostsecrets"
-	"github.com/wardnet/inforge/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/hostpaths"
+	"go.vipengele.org/infra/v6/internal/hostsecrets"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
 )
 
 // Descriptor / secrets / leaf filenames within a service's (or the mesh
 // proxy's) on-host directory (ADR-0035). secretsFile is deploy-owned (env vars
 // + grant secrets); leafFile is renew-owned (mesh/mtls leaf material) and is
-// written by a later slice (`inforge pki renew`'s SSH push) — both are
+// written by a later slice (`vipengele-infra pki renew`'s SSH push) — both are
 // optional, and a fully secret-less service has neither.
 const (
 	descriptorFile = "descriptor.yaml"
@@ -23,19 +23,19 @@ const (
 	leafFile       = "leaf.age"
 )
 
-// Run is the inforge-agent entry point. It has two modes: ExecStart=
-// /usr/local/bin/inforge-agent <service-dir> — the boot path — and
-// ExecStartPre=-inforge-agent mesh-project <mesh-dir> — the mesh proxy's
+// Run is the vipengele-infra-agent entry point. It has two modes: ExecStart=
+// /usr/local/bin/vipengele-infra-agent <service-dir> — the boot path — and
+// ExecStartPre=-vipengele-infra-agent mesh-project <mesh-dir> — the mesh proxy's
 // pre-start local projection (nginx cannot decrypt age files itself). It
 // loads the descriptor, resolves the run-as user, decrypts whichever of
 // secrets.age / leaf.age exist in dir and merges them, projects any files:
 // entries into tmpfs, builds the env, then drops privilege and execs the
 // real service binary.
 //
-// ADR-0035 retired the renewal PULL model (`inforge-agent project` and the
+// ADR-0035 retired the renewal PULL model (`vipengele-infra-agent project` and the
 // old network-fetching `mesh-project`): with secrets.age/leaf.age persistent
 // on disk, there is nothing left to poll or retry against over the network —
-// renewal is now a push (`inforge pki renew` SSHes the new leaf.age directly
+// renewal is now a push (`vipengele-infra pki renew` SSHes the new leaf.age directly
 // to the host and signals reload/restart). `mesh-project` survives as a much
 // simpler LOCAL operation: a one-shot, network-free decrypt-and-project of
 // whatever leaf.age already sits on disk, run every boot (including a reboot,
@@ -57,12 +57,12 @@ func Run(args []string, version string) error {
 	if len(args) == 2 {
 		return runBoot(args[1])
 	}
-	return fmt.Errorf("usage: inforge-agent <service-dir> | inforge-agent mesh-project <mesh-dir> | inforge-agent project-leaf <service-dir>")
+	return fmt.Errorf("usage: vipengele-infra-agent <service-dir> | vipengele-infra-agent mesh-project <mesh-dir> | vipengele-infra-agent project-leaf <service-dir>")
 }
 
 // runMeshProject is the mesh proxy's pre-start local projection: it decrypts
 // AgentDir/leaf.age (if present — absent on a fresh host before the first
-// `inforge pki renew`/deploy baseline has pushed one, in which case this is a
+// `vipengele-infra pki renew`/deploy baseline has pushed one, in which case this is a
 // no-op and the placeholder seed script fills the gap) and writes every file
 // it carries under meshpaths.RuntimeDir, owned by the nginx user, mirroring
 // each key's own relative path (meshpaths.LeafCertKey/LeafKeyKey/BundleKey are
@@ -97,13 +97,13 @@ func runMeshProject(dir string) error {
 
 // runProjectLeaf is the mtls_files: true service analogue of runMeshProject: a
 // local, network-free decrypt-and-project of whatever leaf.age already sits in
-// dir (a service's DescriptorDir), run over SSH by `inforge pki renew`'s push
-// (cmd/inforge/pki.go's renewSet) immediately BEFORE it signals
+// dir (a service's DescriptorDir), run over SSH by `vipengele-infra pki renew`'s push
+// (cmd/vipengele-infra/pki.go's renewSet) immediately BEFORE it signals
 // reload-or-restart. It exists because a service that declares reload: gets an
 // ExecReload= in its unit, so systemd's reload-or-restart always resolves to a
 // plain reload — which re-reads whatever leaf.age's PEMs are already on disk
 // but never re-triggers the decrypt (that only happens once, in runBoot, at
-// ExecStart). Without this step a reload after `inforge pki renew` would leave
+// ExecStart). Without this step a reload after `vipengele-infra pki renew` would leave
 // the process serving its OLD cert until an unrelated full restart. Absent
 // leaf.age (not yet pushed) is a no-op, matching runMeshProject.
 //
@@ -250,7 +250,7 @@ func mergeSecretsBlob(dst *hostsecrets.Blob, src hostsecrets.Blob) error {
 }
 
 // newInstanceID returns a fresh, per-(re)start unique identifier for the service
-// instance — 16 random bytes hex-encoded — injected as INFORGE_INSTANCE_ID (the
+// instance — 16 random bytes hex-encoded — injected as VIPENGELE_INFRA_INSTANCE_ID (the
 // OTel service.instance.id). Because runBoot runs on every (re)start, a new value
 // is minted each time, distinguishing replicas and restarts. crypto/rand.Read does
 // not fail in practice; on the impossible error we return "" so the boot still

@@ -27,7 +27,7 @@ func TestResolveDeployKey(t *testing.T) {
 				// The message must name both sources, so an operator who hits this
 				// on a preview knows exactly which one to set.
 				if !strings.Contains(err.Error(), "deploy_private_key") ||
-					!strings.Contains(err.Error(), "INFORGE_DEPLOY_PRIVATE_KEY") {
+					!strings.Contains(err.Error(), "VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY") {
 					t.Fatalf("error must name both key sources, got: %v", err)
 				}
 				return

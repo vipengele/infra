@@ -5,13 +5,13 @@ import (
 	"strings"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/common/apitype"
-	"github.com/wardnet/inforge/internal/naming"
+	"go.vipengele.org/infra/v6/internal/naming"
 )
 
 // opInfo is the human translation of one resource operation: what the resource
 // IS (kind + subject + scope) and — when the operation destroys something on a
 // host — what exactly is destroyed. It is derived from the resource-name
-// grammar every inforge resource follows (`wardnet-<env>[-<slug>]-<type>-<rest>`
+// grammar every vipengele-infra resource follows (`wardnet-<env>[-<slug>]-<type>-<rest>`
 // plus the per-command suffixes), so the deploy output can say "service unit
 // tenants (use1)" instead of "command:remote:Command wardnet-prd-use1-svc-
 // tenants-provision".

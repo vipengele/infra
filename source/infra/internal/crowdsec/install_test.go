@@ -52,7 +52,7 @@ func TestAssertScriptRetriesLAPIStatus(t *testing.T) {
 	// Poll before the final unsuppressed check, so a just-restarted LAPI does not race.
 	assert.Contains(t, s, "for i in 1 2 3 4 5")
 	assert.Contains(t, s, "cscli lapi status")
-	assert.Contains(t, s, "cscli bouncers list -o json | grep -q 'inforge-fw'")
+	assert.Contains(t, s, "cscli bouncers list -o json | grep -q 'vipengele-infra-fw'")
 }
 
 func TestEnrollScriptSurfacesFailure(t *testing.T) {
@@ -65,8 +65,8 @@ func TestEnrollScriptSurfacesFailure(t *testing.T) {
 
 func TestBouncerScriptIsIdempotentAndRestarts(t *testing.T) {
 	s := BouncerScript("KEY123abc")
-	assert.Contains(t, s, "cscli bouncers delete 'inforge-fw'")
-	assert.Contains(t, s, "cscli bouncers add 'inforge-fw' --key 'KEY123abc'")
+	assert.Contains(t, s, "cscli bouncers delete 'vipengele-infra-fw'")
+	assert.Contains(t, s, "cscli bouncers add 'vipengele-infra-fw' --key 'KEY123abc'")
 	assert.Contains(t, s, BouncerConfigLocal)
 	assert.Contains(t, s, "systemctl restart "+BouncerService)
 }
@@ -74,11 +74,11 @@ func TestBouncerScriptIsIdempotentAndRestarts(t *testing.T) {
 func TestAssertScriptChecksLAPIAndBouncer(t *testing.T) {
 	s := AssertScript()
 	assert.Contains(t, s, "cscli lapi status")
-	assert.Contains(t, s, "cscli bouncers list -o json | grep -q 'inforge-fw'")
+	assert.Contains(t, s, "cscli bouncers list -o json | grep -q 'vipengele-infra-fw'")
 }
 
 func TestBouncerLocalRendersDeterministicYAML(t *testing.T) {
-	const want = `# Managed by inforge (ADR-0043) — CrowdSec firewall bouncer overlay.
+	const want = `# Managed by vipengele-infra (ADR-0043) — CrowdSec firewall bouncer overlay.
 mode: nftables
 api_url: http://127.0.0.1:8080/
 api_key: KEY123abc

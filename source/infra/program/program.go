@@ -1,6 +1,6 @@
 // Package program is the Pulumi program that turns an environment's resolved
 // resources into a deployment. It is used as an inline program via the
-// Automation API in the inforge CLI.
+// Automation API in the vipengele-infra CLI.
 package program
 
 import (
@@ -18,30 +18,30 @@ import (
 	"github.com/pulumi/pulumi-random/sdk/v4/go/random"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi/config"
-	"github.com/wardnet/inforge/internal/agent"
-	"github.com/wardnet/inforge/internal/app"
-	"github.com/wardnet/inforge/internal/crowdsec"
-	"github.com/wardnet/inforge/internal/dbbackup"
-	"github.com/wardnet/inforge/internal/grant"
-	"github.com/wardnet/inforge/internal/hostpaths"
-	"github.com/wardnet/inforge/internal/hostsecrets"
-	"github.com/wardnet/inforge/internal/loader"
-	"github.com/wardnet/inforge/internal/manifest"
-	"github.com/wardnet/inforge/internal/meshcert"
-	"github.com/wardnet/inforge/internal/meshpaths"
-	"github.com/wardnet/inforge/internal/meshplan"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/nginx"
-	"github.com/wardnet/inforge/internal/otelcol"
-	"github.com/wardnet/inforge/internal/pgrole"
-	"github.com/wardnet/inforge/internal/postgres"
-	"github.com/wardnet/inforge/internal/regions"
-	"github.com/wardnet/inforge/internal/registry"
-	iremote "github.com/wardnet/inforge/internal/remote"
-	"github.com/wardnet/inforge/internal/service"
-	"github.com/wardnet/inforge/internal/tags"
-	"github.com/wardnet/inforge/internal/types"
-	"github.com/wardnet/inforge/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/agent"
+	"go.vipengele.org/infra/v6/internal/app"
+	"go.vipengele.org/infra/v6/internal/crowdsec"
+	"go.vipengele.org/infra/v6/internal/dbbackup"
+	"go.vipengele.org/infra/v6/internal/grant"
+	"go.vipengele.org/infra/v6/internal/hostpaths"
+	"go.vipengele.org/infra/v6/internal/hostsecrets"
+	"go.vipengele.org/infra/v6/internal/loader"
+	"go.vipengele.org/infra/v6/internal/manifest"
+	"go.vipengele.org/infra/v6/internal/meshcert"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/meshplan"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/nginx"
+	"go.vipengele.org/infra/v6/internal/otelcol"
+	"go.vipengele.org/infra/v6/internal/pgrole"
+	"go.vipengele.org/infra/v6/internal/postgres"
+	"go.vipengele.org/infra/v6/internal/regions"
+	"go.vipengele.org/infra/v6/internal/registry"
+	iremote "go.vipengele.org/infra/v6/internal/remote"
+	"go.vipengele.org/infra/v6/internal/service"
+	"go.vipengele.org/infra/v6/internal/tags"
+	"go.vipengele.org/infra/v6/internal/types"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 	"gopkg.in/yaml.v3"
 )
 
@@ -56,7 +56,7 @@ const globalScope = "global"
 func Run(ctx *pulumi.Context) error {
 	cfg := config.New(ctx, "")
 	// The environment is the Pulumi stack name (deploy/preview/reconcile upsert
-	// the stack as the env). Default to it so a per-env inforge.<env>.yaml is not
+	// the stack as the env). Default to it so a per-env vipengele-infra.<env>.yaml is not
 	// required just to restate the env; an explicit `environment` config still
 	// wins for anyone who sets it.
 	env := cfg.Get("environment")
@@ -100,25 +100,25 @@ func Run(ctx *pulumi.Context) error {
 	// The deploy SSH private key is a deploy-time secret used to SSH the host and
 	// realize host-level resources (tls-termination, service units). It is
 	// injected here from stack config (deploy_private_key) or
-	// INFORGE_DEPLOY_PRIVATE_KEY — never read from variables.yaml. It is required
+	// VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY — never read from variables.yaml. It is required
 	// on EVERY run, preview included: see resolveDeployKey.
-	deployPrivateKey, err := resolveDeployKey(cfg.Get("deploy_private_key"), os.Getenv("INFORGE_DEPLOY_PRIVATE_KEY"))
+	deployPrivateKey, err := resolveDeployKey(cfg.Get("deploy_private_key"), os.Getenv("VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY"))
 	if err != nil {
 		return err
 	}
 	vars.SSH.DeployPrivateKey = deployPrivateKey
 
-	// inforgeVersion pins the inforge-agent release asset each host downloads
+	// vipengeleInfraVersion pins the vipengele-infra-agent release asset each host downloads
 	// during service provisioning. It is injected by the CLI (which knows its own
-	// build version) via stack config / INFORGE_VERSION — the same pattern as
+	// build version) via stack config / VIPENGELE_INFRA_VERSION — the same pattern as
 	// deploy_private_key — and defaults to "dev", which has no release asset and so
 	// fails service provisioning at up time with a clear error.
-	inforgeVersion := cfg.Get("inforge_version")
-	if inforgeVersion == "" {
-		inforgeVersion = os.Getenv("INFORGE_VERSION")
+	vipengeleInfraVersion := cfg.Get("vipengele_infra_version")
+	if vipengeleInfraVersion == "" {
+		vipengeleInfraVersion = os.Getenv("VIPENGELE_INFRA_VERSION")
 	}
-	if inforgeVersion == "" {
-		inforgeVersion = "dev"
+	if vipengeleInfraVersion == "" {
+		vipengeleInfraVersion = "dev"
 	}
 
 	regionTable, globalBlock, err := loader.Regions(ctx.Context(), chain, srcEnv, dir)
@@ -193,7 +193,7 @@ func Run(ctx *pulumi.Context) error {
 
 	// The db deploy descriptor is the database sibling: one target per logical
 	// database (all clusters × all regions + global), the contract the
-	// `inforge db backup | list-backups | restore` commands resolve a database's
+	// `vipengele-infra db backup | list-backups | restore` commands resolve a database's
 	// cluster host, SSH user, TCP port, and R2 region segment from (ADR-0036).
 	dbDesc, err := buildDBDeployDescriptor(env, vars.BaseDomain, res, globalRes, regionTable)
 	if err != nil {
@@ -291,7 +291,7 @@ func Run(ctx *pulumi.Context) error {
 	}
 
 	// Env-level observability (ADR-0031): when otlp_endpoint is configured, every VM
-	// gets the host-metrics collector. The OTLP Basic-auth credential is an inforge
+	// gets the host-metrics collector. The OTLP Basic-auth credential is an vipengele-infra
 	// RESERVED secret (ADR-0031) — it lives in the store's `reserved:` namespace,
 	// not a service container, and is read directly here (no service references it,
 	// so it is independent of the `vault:` decrypt path). base64 it once into the
@@ -305,7 +305,7 @@ func Run(ctx *pulumi.Context) error {
 			return err
 		}
 		if authRaw == "" && !ctx.DryRun() {
-			return fmt.Errorf("observability: otlp_endpoint is set but secrets.enc.yaml is missing or has no %s/%s credential — run `inforge secret set %s %s %s --reserved` and commit the store", otelcol.AuthSecretNamespace, otelcol.AuthSecretKey, srcEnv, otelcol.AuthSecretNamespace, otelcol.AuthSecretKey)
+			return fmt.Errorf("observability: otlp_endpoint is set but secrets.enc.yaml is missing or has no %s/%s credential — run `vipengele-infra secret set %s %s %s --reserved` and commit the store", otelcol.AuthSecretNamespace, otelcol.AuthSecretKey, srcEnv, otelcol.AuthSecretNamespace, otelcol.AuthSecretKey)
 		}
 		obsAuthB64 = pulumi.ToSecret(pulumi.String(base64.StdEncoding.EncodeToString([]byte(authRaw)))).(pulumi.StringOutput)
 	}
@@ -321,7 +321,7 @@ func Run(ctx *pulumi.Context) error {
 			return err
 		}
 		if tokRaw == "" && !ctx.DryRun() {
-			return fmt.Errorf("crowdsec: console enrollment is enabled but secrets.enc.yaml is missing or has no %s/%s token — run `inforge secret set %s %s %s --reserved` and commit the store", crowdsec.ReservedNamespace, crowdsec.EnrollSecretKey, srcEnv, crowdsec.ReservedNamespace, crowdsec.EnrollSecretKey)
+			return fmt.Errorf("crowdsec: console enrollment is enabled but secrets.enc.yaml is missing or has no %s/%s token — run `vipengele-infra secret set %s %s %s --reserved` and commit the store", crowdsec.ReservedNamespace, crowdsec.EnrollSecretKey, srcEnv, crowdsec.ReservedNamespace, crowdsec.EnrollSecretKey)
 		}
 		csEnrollToken = pulumi.ToSecret(pulumi.String(tokRaw)).(pulumi.StringOutput)
 	}
@@ -338,8 +338,8 @@ func Run(ctx *pulumi.Context) error {
 	}
 
 	// Self-hosted Postgres backups (ADR-0036): the destination R2 bucket + endpoint are
-	// threaded from inforge.yaml (setBackups); the backup-scoped R2 credential is an
-	// inforge RESERVED secret (two keys mirroring the AWS_* chain), decrypted once here
+	// threaded from vipengele-infra.yaml (setBackups); the backup-scoped R2 credential is an
+	// vipengele-infra RESERVED secret (two keys mirroring the AWS_* chain), decrypted once here
 	// and marked secret so the on-host EnvironmentFile write is encrypted in Pulumi
 	// state. The credential is decrypted optimistically; whether its ABSENCE is fatal is
 	// decided per-scope in provisionDatabaseBackups, which knows if any database in that
@@ -442,7 +442,7 @@ func Run(ctx *pulumi.Context) error {
 		if err != nil {
 			return err
 		}
-		if err := provisionServices(ctx, sc.res, computeOutputs[sc.key], serviceSecrets, gates, vars.SSH.DeployPrivateKey, env, sc.key, sc.slug, vars.BaseDomain, inforgeVersion, meshReloads); err != nil {
+		if err := provisionServices(ctx, sc.res, computeOutputs[sc.key], serviceSecrets, gates, vars.SSH.DeployPrivateKey, env, sc.key, sc.slug, vars.BaseDomain, vipengeleInfraVersion, meshReloads); err != nil {
 			return err
 		}
 		if err := provisionObservability(ctx, sc.res, computeOutputs[sc.key], databaseOutputs[sc.key], gates, dbHostTails, vars.Observability, vars.Security, obsAuthB64, vars.SSH.DeployPrivateKey, env, sc.slug); err != nil {
@@ -620,24 +620,24 @@ func attachPrivateNetworks(ctx *pulumi.Context, reg registry.ProviderRegistry, r
 // delivery path; a future container path would dispatch through a provider.
 //
 // It never starts the unit. ExecStart=<folder>/run does not exist until
-// `inforge release` delivers code, so a start here would fail and abort the
+// `vipengele-infra release` delivers code, so a start here would fail and abort the
 // whole `pulumi up`. The unit is written, daemon-reloaded, and enabled (for
 // boot persistence); release performs the first real start with code present.
 // Connection details and the preview/up guard mirror realizeIngress.
-func provisionServices(ctx *pulumi.Context, res types.Resources, computeOut map[string]types.ComputeOutputs, serviceSecrets map[string]serviceMaterial, gates map[string]pulumi.Resource, deployPrivateKey, env, region, slug, baseDomain, inforgeVersion string, meshReloads []pulumi.Resource) error {
+func provisionServices(ctx *pulumi.Context, res types.Resources, computeOut map[string]types.ComputeOutputs, serviceSecrets map[string]serviceMaterial, gates map[string]pulumi.Resource, deployPrivateKey, env, region, slug, baseDomain, vipengeleInfraVersion string, meshReloads []pulumi.Resource) error {
 	if len(res.Service) == 0 {
 		return nil
 	}
-	// The unit's ExecStart is inforge-agent, downloaded per host pinned to
-	// this inforge version. A "dev" build publishes no release asset, so fail
+	// The unit's ExecStart is vipengele-infra-agent, downloaded per host pinned to
+	// this vipengele-infra version. A "dev" build publishes no release asset, so fail
 	// the deploy with a clear message rather than emitting a doomed download.
 	// Enforced only at up time; preview never runs the command.
-	if !ctx.DryRun() && inforgeVersion == "dev" {
-		return fmt.Errorf("cannot provision services: inforge build is 'dev' — no inforge-agent release asset to download; deploy with a released inforge binary")
+	if !ctx.DryRun() && vipengeleInfraVersion == "dev" {
+		return fmt.Errorf("cannot provision services: vipengele-infra build is 'dev' — no vipengele-infra-agent release asset to download; deploy with a released vipengele-infra binary")
 	}
 	canonical := naming.CanonicalComputeKeys(res.Compute)
 	deployUserByCompute := naming.DeployUsersByHost(res.Compute)
-	// Each pki: service's loopback egress port (its INFORGE_MESH_URL, ADR-0032),
+	// Each pki: service's loopback egress port (its VIPENGELE_INFRA_MESH_URL, ADR-0032),
 	// matching the listener the mesh proxy binds for it.
 	meshEgressPorts := meshEgressPortsByService(res, canonical)
 
@@ -654,10 +654,10 @@ func provisionServices(ctx *pulumi.Context, res types.Resources, computeOut map[
 		// Enforced only at up time; during preview command.remote never connects.
 		if !ctx.DryRun() {
 			if deployUser == "" {
-				return fmt.Errorf("service %q: host %q has no deploy_user; inforge needs one to SSH and provision the unit", svc.Name, svc.Host)
+				return fmt.Errorf("service %q: host %q has no deploy_user; vipengele-infra needs one to SSH and provision the unit", svc.Name, svc.Host)
 			}
 			if deployPrivateKey == "" {
-				return fmt.Errorf("service %q: no deploy private key configured (set the deploy_private_key stack config or INFORGE_DEPLOY_PRIVATE_KEY)", svc.Name)
+				return fmt.Errorf("service %q: no deploy private key configured (set the deploy_private_key stack config or VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY)", svc.Name)
 			}
 		}
 		// Every per-host SSH command waits on the host's cloud-init readiness gate
@@ -666,7 +666,7 @@ func provisionServices(ctx *pulumi.Context, res types.Resources, computeOut map[
 		if err != nil {
 			return err
 		}
-		unit, err := provisionService(ctx, svc, host, deployUser, deployPrivateKey, env, slug, inforgeVersion, gate, meshReloads)
+		unit, err := provisionService(ctx, svc, host, deployUser, deployPrivateKey, env, slug, vipengeleInfraVersion, gate, meshReloads)
 		if err != nil {
 			return err
 		}
@@ -674,7 +674,7 @@ func provisionServices(ctx *pulumi.Context, res types.Resources, computeOut map[
 		// secrets — or with pki-grant file material — also gets a host-key-encrypted
 		// secrets.age (ADR-0035); a service with neither gets a static descriptor
 		// with no env (mtls_files: still gets its files: entries in the descriptor —
-		// its leaf.age is delivered later by `inforge pki renew`, not here).
+		// its leaf.age is delivered later by `vipengele-infra pki renew`, not here).
 		//
 		// Delivery is gated on the UNIT (not just the cloud-init gate): its script
 		// ends in reloadOrRestartScript, which must never run while the unit file
@@ -715,9 +715,9 @@ func provisionServices(ctx *pulumi.Context, res types.Resources, computeOut map[
 // service onto the new binary/unit. On first CREATE the try-restart is a no-op
 // (the unit is enabled but not yet active; the real first start comes from the
 // release path).
-func provisionService(ctx *pulumi.Context, svc types.ServiceSpec, host types.ComputeOutputs, deployUser, deployPrivateKey, env, slug, inforgeVersion string, gate pulumi.Resource, meshReloads []pulumi.Resource) (*remote.Command, error) {
+func provisionService(ctx *pulumi.Context, svc types.ServiceSpec, host types.ComputeOutputs, deployUser, deployPrivateKey, env, slug, vipengeleInfraVersion string, gate pulumi.Resource, meshReloads []pulumi.Resource) (*remote.Command, error) {
 	conn := iremote.Connection(host.PublicIP, deployUser, deployPrivateKey)
-	createScript := serviceProvisionScript(svc, inforgeVersion)
+	createScript := serviceProvisionScript(svc, vipengeleInfraVersion)
 	name := naming.Resource(env, slug, "svc", svc.Name)
 	cmd, err := remote.NewCommand(ctx, name+"-provision", &remote.CommandArgs{
 		Connection: conn,
@@ -753,7 +753,7 @@ func provisionService(ctx *pulumi.Context, svc types.ServiceSpec, host types.Com
 // region (ADR-0031), gated on the env defining observability config: it is a no-op
 // when obs.OTLPEndpoint is empty. The agent is always-on otherwise — every host
 // gets it, no per-compute opt-in — and stamps the same cloud/host resource identity
-// (ADR-0030) inforge injects into app telemetry, so host metrics correlate with app
+// (ADR-0030) vipengele-infra injects into app telemetry, so host metrics correlate with app
 // telemetry on host.id. It is scoped to regional hosts, matching provisionServices
 // (global-placement hosts are not service-provisioned in this loop either).
 //
@@ -780,10 +780,10 @@ func provisionObservability(ctx *pulumi.Context, res types.Resources, computeOut
 		deployUser := deployUserByCompute[hostKey]
 		if !ctx.DryRun() {
 			if deployUser == "" {
-				return fmt.Errorf("observability: host %q has no deploy_user; inforge needs one to SSH and install the collector", hostKey)
+				return fmt.Errorf("observability: host %q has no deploy_user; vipengele-infra needs one to SSH and install the collector", hostKey)
 			}
 			if deployPrivateKey == "" {
-				return fmt.Errorf("observability: no deploy private key configured (set the deploy_private_key stack config or INFORGE_DEPLOY_PRIVATE_KEY)")
+				return fmt.Errorf("observability: no deploy private key configured (set the deploy_private_key stack config or VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY)")
 			}
 		}
 		gate, err := cloudInitGate(ctx, gates, hostKey, host, deployPrivateKey, env, slug)
@@ -956,10 +956,10 @@ func provisionCrowdsec(ctx *pulumi.Context, res types.Resources, computeOut map[
 		deployUser := deployUserByCompute[hostKey]
 		if !ctx.DryRun() {
 			if deployUser == "" {
-				return fmt.Errorf("crowdsec: host %q has no deploy_user; inforge needs one to SSH and install CrowdSec", hostKey)
+				return fmt.Errorf("crowdsec: host %q has no deploy_user; vipengele-infra needs one to SSH and install CrowdSec", hostKey)
 			}
 			if deployPrivateKey == "" {
-				return fmt.Errorf("crowdsec: no deploy private key configured (set the deploy_private_key stack config or INFORGE_DEPLOY_PRIVATE_KEY)")
+				return fmt.Errorf("crowdsec: no deploy private key configured (set the deploy_private_key stack config or VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY)")
 			}
 		}
 		gate, err := cloudInitGate(ctx, gates, hostKey, host, deployPrivateKey, env, slug)
@@ -995,7 +995,7 @@ func provisionCrowdsec(ctx *pulumi.Context, res types.Resources, computeOut map[
 			return fmt.Errorf("crowdsec: host %q: configure agent: %w", hostKey, err)
 		}
 
-		// 3. Bouncer: mint an inforge-owned API key (alphanumeric, YAML-safe), register it,
+		// 3. Bouncer: mint an vipengele-infra-owned API key (alphanumeric, YAML-safe), register it,
 		//    write the overlay, restart. The key is secret, so the whole script is built
 		//    inside an ApplyT and its Triggers use safeTrigger (never the raw key).
 		key, err := random.NewRandomPassword(ctx, name+"-bouncer-key", &random.RandomPasswordArgs{
@@ -1190,10 +1190,10 @@ func provisionApps(ctx *pulumi.Context, res types.Resources, computeOut map[stri
 		// Enforced only at up time; during preview command.remote never connects.
 		if !ctx.DryRun() {
 			if deployUser == "" {
-				return nil, fmt.Errorf("app %q: ingress host %q has no deploy_user; inforge needs one to SSH and seed the app placeholder", ia.app.Name, ia.ingHost)
+				return nil, fmt.Errorf("app %q: ingress host %q has no deploy_user; vipengele-infra needs one to SSH and seed the app placeholder", ia.app.Name, ia.ingHost)
 			}
 			if deployPrivateKey == "" {
-				return nil, fmt.Errorf("app %q: no deploy private key configured (set the deploy_private_key stack config or INFORGE_DEPLOY_PRIVATE_KEY)", ia.app.Name)
+				return nil, fmt.Errorf("app %q: no deploy private key configured (set the deploy_private_key stack config or VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY)", ia.app.Name)
 			}
 		}
 		gate, err := cloudInitGate(ctx, gates, ia.ingHost, host, deployPrivateKey, env, slug)
@@ -1269,7 +1269,7 @@ func (m serviceMaterial) empty() bool {
 // A service with none of them yields no entry — it gets a unit + a static
 // secret-less descriptor (see deliverServiceDescriptor); an mtls_files: true
 // service with no env/grants also takes that path here (its leaf.age is delivered
-// later by `inforge pki renew`, not this pass) but still gets its descriptor
+// later by `vipengele-infra pki renew`, not this pass) but still gets its descriptor
 // files: entries via renderDescriptor.
 func provisionServiceSecrets(ctx *pulumi.Context, res types.Resources, all types.AllOutputs, env, region, slug string) (map[string]serviceMaterial, error) {
 	out := map[string]serviceMaterial{}
@@ -1692,7 +1692,7 @@ func renderDescriptor(svc types.ServiceSpec, host types.ComputeOutputs, secretNa
 	meshScope := region
 	// The global scope is region-less: globalScope is an internal output-map key, not
 	// an abstract region, so it must not leak into the on-host descriptor. Surface an
-	// empty INFORGE_DEPLOYMENT_REGION (matching the already-empty RegionSlug) rather
+	// empty VIPENGELE_INFRA_DEPLOYMENT_REGION (matching the already-empty RegionSlug) rather
 	// than the literal "global", which a consumer could mistake for a real region.
 	if region == globalScope {
 		region = ""
@@ -1728,7 +1728,7 @@ func renderDescriptor(svc types.ServiceSpec, host types.ComputeOutputs, secretNa
 	}
 	// Only an mtls_files: opted-in service (a raw mTLS plane outside the mesh,
 	// e.g. tunneller node↔node) still receives its own leaf/key/CA-bundle:
-	// `inforge pki renew` keeps writing them under a persistent leaf.age and
+	// `vipengele-infra pki renew` keeps writing them under a persistent leaf.age and
 	// files: advertises them for boot projection (#109). Every other mesh
 	// member holds no cert material — the mesh proxy is the sole leaf custodian
 	// (ADR-0033). This no longer depends on whether the service also has
@@ -1749,9 +1749,9 @@ func renderDescriptor(svc types.ServiceSpec, host types.ComputeOutputs, secretNa
 		maps.Copy(d.Files, grantFiles)
 	}
 	// A mesh member (any pki: service) gets the east-west endpoint contract
-	// (ADR-0032), independent of whether it has a secrets provider: INFORGE_MESH_URL
-	// points at its loopback egress endpoint, INFORGE_MESH_SCOPE carries its mesh
-	// scope, and INFORGE_MESH_PORT (a callee's inbound port) is set only when the
+	// (ADR-0032), independent of whether it has a secrets provider: VIPENGELE_INFRA_MESH_URL
+	// points at its loopback egress endpoint, VIPENGELE_INFRA_MESH_SCOPE carries its mesh
+	// scope, and VIPENGELE_INFRA_MESH_PORT (a callee's inbound port) is set only when the
 	// service declares a mesh: block. The egress port is the same one the mesh proxy
 	// binds for this service (meshEgressPortsByService).
 	if svc.Pki != "" {
@@ -1786,11 +1786,11 @@ func renderDescriptor(svc types.ServiceSpec, host types.ComputeOutputs, secretNa
 //     service stays down (try-restart ignores inactive units).
 //
 // All caller-supplied values interpolated into the shell are quoted.
-func serviceProvisionScript(svc types.ServiceSpec, inforgeVersion string) string {
+func serviceProvisionScript(svc types.ServiceSpec, vipengeleInfraVersion string) string {
 	steps := []string{
 		"set -euo pipefail",
 		"changed=\"\"",
-		agentDownloadStep(inforgeVersion),
+		agentDownloadStep(vipengeleInfraVersion),
 	}
 	if svc.User != "" {
 		steps = append(steps, fmt.Sprintf(
@@ -1820,7 +1820,7 @@ func serviceProvisionScript(svc types.ServiceSpec, inforgeVersion string) string
 		// enable --now is safe on a first deploy, before any release has landed a
 		// binary: the unit carries ConditionPathExists=<exec>, so systemd skips the
 		// start and exits 0 rather than failing. The service's real first start
-		// still comes from `inforge releases deploy`, once the code is present.
+		// still comes from `vipengele-infra releases deploy`, once the code is present.
 		fmt.Sprintf("sudo systemctl enable --now %s", iremote.Quote(service.UnitName(svc.Name))),
 		// Restart ONLY when the binary or the unit changed above: only a restart
 		// makes the RUNNING process pick either up, and nothing else may restart
@@ -1828,31 +1828,31 @@ func serviceProvisionScript(svc types.ServiceSpec, inforgeVersion string) string
 		// must be a true no-op on the host). try-restart ignores inactive units.
 		fmt.Sprintf("[ -z \"$changed\" ] || sudo systemctl try-restart %s", iremote.Quote(service.UnitName(svc.Name))),
 	)
-	// An mtls_files: service's leaf.age is delivered later by `inforge pki
+	// An mtls_files: service's leaf.age is delivered later by `vipengele-infra pki
 	// renew`'s SSH push, which also signals reload-or-restart directly — there
 	// is no on-host renewal timer to enable (ADR-0035 removed it).
 	return strings.Join(steps, "\n")
 }
 
 // agentDownloadStep renders the idempotent shell that ensures the pinned
-// inforge-agent release binary is installed at service.AgentBin, downloading
+// vipengele-infra-agent release binary is installed at service.AgentBin, downloading
 // and checksum-verifying it only when the installed sha256 differs (it sets
 // the enclosing script's `changed` flag when it installs). The host arch is detected on the host
-// (uname -m → Go arch), the version is pinned to the deploying inforge build, and
-// the goreleaser raw-asset name scheme is mirrored (inforge-agent_<ver>_linux_<arch>,
+// (uname -m → Go arch), the version is pinned to the deploying vipengele-infra build, and
+// the goreleaser raw-asset name scheme is mirrored (vipengele-infra-agent_<ver>_linux_<arch>,
 // under the v<ver> release tag). The binary's sha256 is verified against the
 // release checksums.txt before it is installed as the root ExecStart for every
 // service — a tampered or truncated download must never run. curl -fsSL fails the
 // deploy clearly on a missing asset; a trap removes the temp files on any exit.
 // The version is single-quoted into a shell var so it is injection-safe while
 // still composing with the shell-side ${arch} expansion.
-func agentDownloadStep(inforgeVersion string) string {
+func agentDownloadStep(vipengeleInfraVersion string) string {
 	agentBin := iremote.Quote(service.AgentBin)
 	return strings.Join([]string{
-		"ver=" + iremote.Quote(inforgeVersion),
+		"ver=" + iremote.Quote(vipengeleInfraVersion),
 		hostpaths.ArchDetectShell,
-		"asset=\"inforge-agent_${ver}_linux_${arch}\"",
-		"base=\"https://github.com/wardnet/inforge/releases/download/v${ver}\"",
+		"asset=\"vipengele-infra-agent_${ver}_linux_${arch}\"",
+		"base=\"https://github.com/vipengele/infra/releases/download/v${ver}\"",
 		"tmp=$(mktemp)",
 		"sums=$(mktemp)",
 		"trap 'rm -f \"$tmp\" \"$sums\"' EXIT",
@@ -2261,8 +2261,8 @@ func resolveGateways(res types.Resources, canonical map[string]string, slug, bas
 // FK does not resolve. Every gateway derivation — firewallPlanByHost, gatewayEdgeByHost,
 // resolveGatewayHealthServices, derivedRecords — reaches the gateway through
 // resolveGateways, which SKIPS an unresolved FK on the (correct) assumption that
-// `inforge validate` rejected it long before. That assumption held only as long as
-// something ran validate: `inforge deploy` did not, so a gateway missing the `ingress:`
+// `vipengele-infra validate` rejected it long before. That assumption held only as long as
+// something ran validate: `vipengele-infra deploy` did not, so a gateway missing the `ingress:`
 // FK that ADR-0045 made required was dropped from all four derivations at once and the
 // run reloaded nginx with no gateway server at all — a total north-south outage reported
 // as a successful config apply.
@@ -2275,13 +2275,13 @@ func checkGatewayFKs(res types.Resources) error {
 	ingHosts := ingressHostsByName(res, canonical)
 	for _, gw := range res.Gateway {
 		if _, ok := canonical[gw.Host]; !ok {
-			return fmt.Errorf("gateway %q: host %q does not resolve to a compute resource in this scope; run `inforge validate <env>`", gw.Name, gw.Host)
+			return fmt.Errorf("gateway %q: host %q does not resolve to a compute resource in this scope; run `vipengele-infra validate <env>`", gw.Name, gw.Host)
 		}
 		if gw.Ingress == "" {
-			return fmt.Errorf("gateway %q: no ingress declared — a gateway is private and is reachable only through the ingress that fronts it (ADR-0045); add `ingress: <name>` to its manifest and run `inforge validate <env>`", gw.Name)
+			return fmt.Errorf("gateway %q: no ingress declared — a gateway is private and is reachable only through the ingress that fronts it (ADR-0045); add `ingress: <name>` to its manifest and run `vipengele-infra validate <env>`", gw.Name)
 		}
 		if _, ok := ingHosts[gw.Ingress]; !ok {
-			return fmt.Errorf("gateway %q: ingress %q does not resolve to an ingress resource in this scope; run `inforge validate <env>`", gw.Name, gw.Ingress)
+			return fmt.Errorf("gateway %q: ingress %q does not resolve to an ingress resource in this scope; run `vipengele-infra validate <env>`", gw.Name, gw.Ingress)
 		}
 	}
 	return nil
@@ -2931,7 +2931,7 @@ func resolveNetworkOutput(spec types.ComputeSpec, networks []types.NetworkSpec, 
 
 // assembleManifest builds a compute instance's plain (secret-free) manifest.
 // Secrets are no longer baked here — they are delivered to services at runtime by
-// inforge-agent — so the manifest carries only the base coordinates.
+// vipengele-infra-agent — so the manifest carries only the base coordinates.
 func assembleManifest(spec types.ComputeSpec, env, region, slug string) (string, error) {
 	base := manifest.Base{
 		Version:   1,
@@ -2941,7 +2941,7 @@ func assembleManifest(spec types.ComputeSpec, env, region, slug string) (string,
 	return manifest.Generate(base, nil)
 }
 
-// derivedRecord is one A-record inforge derives for a region, paired with the
+// derivedRecord is one A-record vipengele-infra derives for a region, paired with the
 // canonical compute specKey whose public IP it points at. Splitting derivation
 // (pure) from creation (the Pulumi side effect) keeps the naming logic unit-
 // testable without a provider.
@@ -3071,7 +3071,7 @@ func createDNSRecords(ctx *pulumi.Context, reg registry.ProviderRegistry, author
 	// claimed twice on one host is a cert conflict, caught by routesByHost.)
 	seen := map[string]string{}
 	for _, dr := range derivedRecords(res, env, slug, baseDomain, ephemeralSlug) {
-		// Defence in depth for the validate-time guard (checkVanityZone): `inforge
+		// Defence in depth for the validate-time guard (checkVanityZone): `vipengele-infra
 		// deploy`/`preview` run this program WITHOUT running the validator, so an
 		// out-of-zone vanity FQDN would otherwise reach the provider here. Records are
 		// created zone-relative INSIDE the authority's zone, so "shop.other.net" is not

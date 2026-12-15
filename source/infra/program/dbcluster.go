@@ -8,11 +8,11 @@ import (
 	"github.com/pulumi/pulumi-command/sdk/go/command/remote"
 	"github.com/pulumi/pulumi-random/sdk/v4/go/random"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/postgres"
-	"github.com/wardnet/inforge/internal/registry"
-	iremote "github.com/wardnet/inforge/internal/remote"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/postgres"
+	"go.vipengele.org/infra/v6/internal/registry"
+	iremote "go.vipengele.org/infra/v6/internal/remote"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // clusterPortsByHost assigns each database-cluster its deterministic TCP port on its
@@ -125,10 +125,10 @@ func provisionDatabaseClusters(ctx *pulumi.Context, reg registry.ProviderRegistr
 		deployUser := deployUserByCompute[hostKey]
 		if !ctx.DryRun() {
 			if deployUser == "" {
-				return nil, fmt.Errorf("database-cluster %q: host %q has no deploy_user; inforge needs one to SSH and install Postgres", cluster.Name, cluster.Host)
+				return nil, fmt.Errorf("database-cluster %q: host %q has no deploy_user; vipengele-infra needs one to SSH and install Postgres", cluster.Name, cluster.Host)
 			}
 			if deployPrivateKey == "" {
-				return nil, fmt.Errorf("database-cluster %q: no deploy private key configured (set the deploy_private_key stack config or INFORGE_DEPLOY_PRIVATE_KEY)", cluster.Name)
+				return nil, fmt.Errorf("database-cluster %q: no deploy private key configured (set the deploy_private_key stack config or VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY)", cluster.Name)
 			}
 		}
 		port := ports[hostKey][cluster.Name]

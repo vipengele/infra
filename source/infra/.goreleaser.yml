@@ -1,27 +1,34 @@
-# goreleaser configuration for inforge.
+# goreleaser configuration for vipengele-infra, run by .github/workflows/toleo-build.yml
+# with `goreleaser release --clean --skip=publish --config .goreleaser.yml` at the release
+# commit, before its tag is pushed. goreleaser signs and uploads nothing: toleo-build.yml
+# hands the archives, raw binaries and checksums.txt to the tag stage, which attaches them to
+# the release's draft GitHub Release, and toleo-ship.yml signs checksums.txt with minisign.
+#
 #
 # Builds two binaries from a single repository:
-#   - inforge              the CLI
-#   - inforge-agent        on-host runtime agent (service ExecStart)
+#   - vipengele-infra              the CLI
+#   - vipengele-infra-agent        on-host runtime agent (service ExecStart)
 #
 # ADR-0036 retired the bundled pulumi-resource-neon plugin; self-hosted Postgres
 # uses only standard Pulumi provider plugins (hcloud, cloudflare, random), which
-# `inforge plugins install` pulls from their own releases. inforge-agent is
-# downloaded onto each host by `inforge deploy` from the raw archive, pinned to
-# the deploying inforge version.
+# `vipengele-infra plugins install` pulls from their own releases. vipengele-infra-agent is
+# downloaded onto each host by `vipengele-infra deploy` from the raw archive, pinned to
+# the deploying vipengele-infra version.
 version: 2
+
+project_name: vipengele-infra
 
 before:
   hooks:
-    - go mod tidy
+    - go mod download
 
 builds:
   # The CLI also ships for darwin/arm64 — developers run it on their own
-  # machines (and self-update via `inforge update`); everything else only ever
+  # machines (and self-update via `vipengele-infra update`); everything else only ever
   # runs on Linux hosts or CI.
-  - id: inforge
-    main: ./cmd/inforge
-    binary: inforge
+  - id: vipengele-infra
+    main: ./cmd/vipengele-infra
+    binary: vipengele-infra
     env:
       - CGO_ENABLED=0
     goos:
@@ -34,11 +41,11 @@ builds:
       - goos: darwin
         goarch: amd64
     ldflags:
-      - -s -w -X main.version={{ .Version }}
+      - -s -w -X main.version={{ .Version }} -X main.commit={{ .Commit }} -X main.date={{ .Date }}
 
-  - id: inforge-agent
-    main: ./cmd/inforge-agent
-    binary: inforge-agent
+  - id: vipengele-infra-agent
+    main: ./cmd/vipengele-infra-agent
+    binary: vipengele-infra-agent
     env:
       - CGO_ENABLED=0
     goos:
@@ -47,23 +54,23 @@ builds:
       - amd64
       - arm64
     ldflags:
-      - -s -w -X main.version={{ .Version }}
+      - -s -w -X main.version={{ .Version }} -X main.commit={{ .Commit }} -X main.date={{ .Date }}
 
 # One archive per binary so consumers download only what they need. A raw
 # archive publishes every binary in uncompressed form for curl-and-run usage.
 archives:
-  - id: inforge
+  - id: vipengele-infra
     ids:
-      - inforge
+      - vipengele-infra
     name_template: >-
-      inforge_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+      vipengele-infra_{{ .Version }}_{{ .Os }}_{{ .Arch }}
 
   # Raw, uncompressed binaries — download a single os/arch binary and run it
   # directly, no extraction step.
   - id: raw
     ids:
-      - inforge
-      - inforge-agent
+      - vipengele-infra
+      - vipengele-infra-agent
     formats:
       - binary
     name_template: >-
@@ -75,38 +82,12 @@ checksum:
 snapshot:
   version_template: "{{ incpatch .Version }}-snapshot"
 
+# toleo writes the release notes, and the GitHub Release is created and filled by
+# toleo's tag stage, so goreleaser keeps out of both.
 changelog:
-  sort: asc
-  filters:
-    exclude:
-      - "^docs:"
-      - "^test:"
-      - "^chore:"
+  disable: true
 
 release:
-  github:
-    owner: wardnet
-    name: inforge
-  # The curl|sh installer ships with every release so it can be fetched from
-  # the stable releases/latest/download/install.sh URL.
-  extra_files:
-    - glob: ../../scripts/install.sh
-  # Standing description prepended to every release; the auto-generated
-  # changelog (see `changelog:` above) is appended below it.
-  header: |
-    ## inforge
+  mode: append
+  replace_existing_artifacts: true
 
-    A Go toolchain that turns declarative infrastructure definitions into real
-    deployments via Pulumi and GitHub Actions.
-
-    This release ships two statically-linked binaries: the `inforge` CLI and the
-    `inforge-agent` on-host runtime agent.
-
-    **Install / update**
-
-    ```sh
-    curl -fsSL https://github.com/wardnet/inforge/releases/latest/download/install.sh | sh
-    ```
-
-    `inforge plugins install` pulls the provider plugins it needs from the matching
-    release; `inforge update` self-updates the CLI in place.

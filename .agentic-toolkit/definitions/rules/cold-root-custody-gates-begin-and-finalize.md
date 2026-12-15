@@ -1,6 +1,6 @@
 # Cold-root custody must gate both the begin and finalize steps of a root rotation
 
-The offline root identity (`INFORGE_PKI_ROOT_KEY`) is required not only to start a
+The offline root identity (`VIPENGELE_INFRA_PKI_ROOT_KEY`) is required not only to start a
 dual-root overlap (minting a new root and re-signing intermediates) but also to finalize
 it (dropping the retained old root from `PreviousRoots`). Finalizing without the cold
 identity check would allow CI — or a stale repo checkout — to retire the old root before
@@ -9,7 +9,7 @@ was issued by the old root and has not yet been renewed.
 
 ## Applies to
 
-`source/infra/cmd/inforge/pki.go` `runPkiRotateRoot` and any future root-lifecycle operation that
+`source/infra/cmd/vipengele-infra/pki.go` `runPkiRotateRoot` and any future root-lifecycle operation that
 promotes, retires, or replaces a cold root in the PKI store. The pattern: every path that
 writes to `PKI.Root` or shrinks `PKI.PreviousRoots` must first call
 `pki.RootIdentityFromEnv()` and verify it can decrypt the active root key.

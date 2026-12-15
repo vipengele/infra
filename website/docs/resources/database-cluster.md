@@ -5,7 +5,7 @@ sidebar_position: 3.5
 # Database cluster
 
 A **Database cluster** is a single running PostgreSQL engine — one `initdb`
-instance managing several logical [databases](./database). inforge self-hosts it on
+instance managing several logical [databases](./database). vipengele-infra self-hosts it on
 a compute host you provision, and its data lives on a single persistent volume so a
 host rebuild plus a volume re-attach recovers every database in the cluster.
 
@@ -41,7 +41,7 @@ version: "17"            # optional — engine major (default "17")
 | `container` | string | Yes | Grouping label. |
 | `engine` | string | Yes | Must be `postgresql`. |
 | `host` | string | Conditional | Compute host FK (same scope). **Required** when the provider is `self-hosted`, **forbidden** when a managed provider is used. |
-| `provider` | string | No | Defaults to `self-hosted` — inforge installs and runs PostgreSQL on `host`. |
+| `provider` | string | No | Defaults to `self-hosted` — vipengele-infra installs and runs PostgreSQL on `host`. |
 | `version` | string | No | Engine major version, installed from the PGDG apt repo (default `17`). |
 
 ## Self-hosted realization
@@ -69,7 +69,7 @@ and many clusters can run on one host (each its own volume, TCP port, and unit).
 ## Host requirements
 
 The `host` must be a single-instance `vm` compute in the **same scope** that declares
-a `deploy_user` (inforge SSHes in to install and manage PostgreSQL) — the same
+a `deploy_user` (vipengele-infra SSHes in to install and manage PostgreSQL) — the same
 requirements as a [service](./service) host.
 
 ## Example

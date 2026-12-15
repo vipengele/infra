@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/ssh"
 
-	"github.com/wardnet/inforge/internal/hostsecrets"
+	"go.vipengele.org/infra/v6/internal/hostsecrets"
 )
 
 // A service's files: map may span BOTH on-host blobs: an mtls_files: service that
@@ -20,7 +20,7 @@ import (
 // its granted PEMs from the deploy-owned secrets.age. Any path that projects the
 // descriptor's whole files: set must therefore resolve it against the MERGED blob.
 //
-// runProjectLeaf (the `inforge pki renew` push path) decrypted leaf.age ALONE and
+// runProjectLeaf (the `vipengele-infra pki renew` push path) decrypted leaf.age ALONE and
 // then projected every files: entry, so the moment tunneller gained a pki grant the
 // renew push died with `mesh material "pki/daemon-jwt/cert.pem" ... not found or
 // empty in the provider` — taking the whole mesh baseline, and hence the deploy,
@@ -57,7 +57,7 @@ func TestProjectFilesResolvesDescriptorSpanningBothBlobs(t *testing.T) {
 }
 
 // hostKey writes an OpenSSH host private key and returns its path plus the
-// matching authorized-key line inforge encrypts blobs to.
+// matching authorized-key line vipengele-infra encrypts blobs to.
 func hostKey(t *testing.T, dir string) (keyPath, recipient string) {
 	t.Helper()
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
@@ -78,7 +78,7 @@ func writeBlob(t *testing.T, path string, blob hostsecrets.Blob, recipient strin
 	require.NoError(t, os.WriteFile(path, ct, 0o600))
 }
 
-// The end-to-end regression: drive the real `inforge-agent project-leaf` path for a
+// The end-to-end regression: drive the real `vipengele-infra-agent project-leaf` path for a
 // service shaped like tunneller (mtls_files: + a pki grant), and prove it projects
 // the FULL files: set — the granted PEM from secrets.age alongside the leaf material
 // from leaf.age.

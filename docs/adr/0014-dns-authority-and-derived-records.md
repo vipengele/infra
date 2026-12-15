@@ -21,7 +21,7 @@ authoring it:
 - The authority (provider + zone) is declared once per region in `regions.yaml` under a `dns:` block,
   a sibling of `providers:` (credentials stay in `providers.<name>`). Different regions may use
   different authorities; a region without a `dns:` block creates no records.
-- `DnsSpec` and the `dns/` resource directory are removed. inforge derives and creates, on the
+- `DnsSpec` and the `dns/` resource directory are removed. vipengele-infra derives and creates, on the
   region's authority:
   - one **host** record `<compute>.vm.<env>.<slug>.<base>` per host (its SSH/cloud-init domain),
   - one **service** record `<service>.svc.<env>.<slug>.<base>` per non-catch-all ingress entry,
@@ -63,4 +63,4 @@ service), so the bridge is one deployable with one DeployTarget.
   non-catch-all entry (the non-catch-all entry owns the auto `<svc>.svc` name).
 - The `wardnet-infrastructure` consumer is controlled end-to-end, so the config shape changes without
   a back-compat shim. An explicit per-YAML version field was considered and deferred (it introduces a
-  compatibility-check problem); the breaking change ships in the next inforge release tag.
+  compatibility-check problem); the breaking change ships in the next vipengele-infra release tag.

@@ -10,12 +10,12 @@ import (
 
 func TestCustomOverridesUID(t *testing.T) {
 	raw := []byte(`{"uid":"authors-own","title":"My Board","panels":[]}`)
-	out, err := Custom("my-board", "inforge-prd-custom-my-board", raw, false)
+	out, err := Custom("my-board", "vipengele-infra-prd-custom-my-board", raw, false)
 	require.NoError(t, err)
 	m := parse(t, out)
 
 	// The author's uid is replaced with the env-prefixed one; title/panels survive.
-	assert.Equal(t, "inforge-prd-custom-my-board", m["uid"])
+	assert.Equal(t, "vipengele-infra-prd-custom-my-board", m["uid"])
 	assert.Equal(t, "My Board", m["title"])
 	assert.NotContains(t, out, "authors-own")
 }
@@ -23,11 +23,11 @@ func TestCustomOverridesUID(t *testing.T) {
 func TestCustomUnwrapsAPIShape(t *testing.T) {
 	// The "get by UID" API form wraps the model under "dashboard".
 	raw := []byte(`{"meta":{"folderId":3},"dashboard":{"uid":"x","title":"Wrapped","panels":[]}}`)
-	out, err := Custom("wrapped", "inforge-stg-custom-wrapped", raw, false)
+	out, err := Custom("wrapped", "vipengele-infra-stg-custom-wrapped", raw, false)
 	require.NoError(t, err)
 	m := parse(t, out)
 
-	assert.Equal(t, "inforge-stg-custom-wrapped", m["uid"])
+	assert.Equal(t, "vipengele-infra-stg-custom-wrapped", m["uid"])
 	assert.Equal(t, "Wrapped", m["title"])
 	// The API envelope is gone — no leftover "meta".
 	_, hasMeta := m["meta"]
@@ -36,11 +36,11 @@ func TestCustomUnwrapsAPIShape(t *testing.T) {
 
 func TestCustomParsesYAML(t *testing.T) {
 	raw := []byte("uid: y\ntitle: YAML Board\npanels: []\n")
-	out, err := Custom("yaml-board", "inforge-prd-custom-yaml-board", raw, true)
+	out, err := Custom("yaml-board", "vipengele-infra-prd-custom-yaml-board", raw, true)
 	require.NoError(t, err)
 	m := parse(t, out)
 
-	assert.Equal(t, "inforge-prd-custom-yaml-board", m["uid"])
+	assert.Equal(t, "vipengele-infra-prd-custom-yaml-board", m["uid"])
 	assert.Equal(t, "YAML Board", m["title"])
 }
 

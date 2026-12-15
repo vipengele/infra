@@ -7,13 +7,13 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/naming"
-	iremote "github.com/wardnet/inforge/internal/remote"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/naming"
+	iremote "go.vipengele.org/infra/v6/internal/remote"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // TestServiceSecretsTriggerIsNotSecret guards the ADR-0035 secrets-write command
-// against a regression that broke `inforge preview` on v5.0.0: a service whose
+// against a regression that broke `vipengele-infra preview` on v5.0.0: a service whose
 // resolved env carries a secret value (e.g. a grant's random DB password) built a
 // secret-tainted Triggers hash. A secret + an unknown value (the password is
 // unknown at preview) marshals to the Pulumi engine error

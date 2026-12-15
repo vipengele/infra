@@ -3,7 +3,7 @@
 // http servers that terminate ACME TLS and reverse-proxy to local services, the
 // stream servers that L4-forward raw connections with the PROXY protocol, and the
 // :80 server that answers ACME HTTP-01 challenges and redirects to HTTPS — plus
-// the host install script. It is NOT a top-level inforge concept: the Hetzner
+// the host install script. It is NOT a top-level vipengele-infra concept: the Hetzner
 // compute provider uses it to realize a tls-termination spec over SSH, and another
 // provider could realize the same spec with a managed load balancer instead.
 //
@@ -14,7 +14,7 @@ package nginx
 
 const (
 	// ConfigPath is the single nginx config file this package owns end-to-end.
-	// inforge renders the whole file (main + events + http + stream contexts)
+	// vipengele-infra renders the whole file (main + events + http + stream contexts)
 	// rather than a conf.d drop-in, because load_module (main) and the stream
 	// block cannot live inside the http{} include the stock nginx.conf provides.
 	ConfigPath = "/etc/nginx/nginx.conf"

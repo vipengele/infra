@@ -32,7 +32,7 @@ jobs:
           go-version-file: source/infra/go.mod
           cache: true
 
-      # The Automation API tests (source/infra/cmd/inforge: createStack/selectStack, the ephemeral
+      # The Automation API tests (source/infra/cmd/vipengele-infra: createStack/selectStack, the ephemeral
       # post-up deploy-key resolution) drive a real Pulumi engine against a throwaway
       # file:// backend, and the Automation API shells out to the `pulumi` binary. They
       # t.Skip when it is absent — so without this step the ephemeral teardown/key

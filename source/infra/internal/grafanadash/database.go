@@ -80,5 +80,5 @@ func Database(env, uid string) (string, error) {
 			targets([2]string{fmt.Sprintf("100 * sum by (db_cluster_name, postgresql_database_name) (rate(postgresql_rollbacks_total{%s, %s, %s}[%s])) / clamp_min(sum by (db_cluster_name, postgresql_database_name) (rate(postgresql_commits_total{%s, %s, %s}[%s]) + rate(postgresql_rollbacks_total{%s, %s, %s}[%s])), 1)", e, cl, db, ri, e, cl, db, ri, e, cl, db, ri), "{{db_cluster_name}} / {{postgresql_database_name}}"}), "percent"),
 	}
 
-	return dashboard("Database Monitoring", uid, []string{"inforge", "otel", "postgres"}, vars, panels)
+	return dashboard("Database Monitoring", uid, []string{"vipengele-infra", "otel", "postgres"}, vars, panels)
 }

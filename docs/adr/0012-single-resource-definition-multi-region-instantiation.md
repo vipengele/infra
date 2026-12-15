@@ -53,7 +53,7 @@ into is, as of ADR-0011, the set of keys under `regions:`.
   service into one `DeployTarget` **per region** (region-specific host DNS via the slug). A
   single-region environment produces output identical to before; a multi-region one fans each service
   out across regions.
-- `source/infra/cmd/inforge matrix` is unaffected: it still derives the environment from `parts[1]` of a
+- `source/infra/cmd/vipengele-infra matrix` is unaffected: it still derives the environment from `parts[1]` of a
   `resources/<env>/…` path.
 - The `wardnet-infrastructure` consumer is controlled end-to-end, so its on-disk layout migrates to
   the single-definition shape without a back-compat shim. Ships as **v1.1.0** (with ADR-0011).

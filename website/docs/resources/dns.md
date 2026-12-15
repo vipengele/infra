@@ -4,7 +4,7 @@ sidebar_position: 3
 
 # DNS
 
-DNS is **not a resource you author**. inforge derives every record automatically and creates it
+DNS is **not a resource you author**. vipengele-infra derives every record automatically and creates it
 against the region's [DNS authority](../configuration/regions-yaml#dns) — the single
 provider + zone declared per `(env, region)` in `regions.yaml`. Different regions may use different
 authorities.
@@ -33,7 +33,7 @@ For environment `prd`, region `us-east-1` (slug `use1`), `base_domain: wardnet.n
 
 A service's `tls-termination` ingress entry may serve extra public names via its `vanity` list — see
 [Service → Ingress](./service#hostnames-dns-and-certificates) for the templating rules
-(`{BASE_DOMAIN}`, `{ENV}`, `{REGION_SLUG}`, and bare-token scoping). inforge creates a DNS record and an
+(`{BASE_DOMAIN}`, `{ENV}`, `{REGION_SLUG}`, and bare-token scoping). vipengele-infra creates a DNS record and an
 ACME certificate entry for each.
 
 ## Provider requirements

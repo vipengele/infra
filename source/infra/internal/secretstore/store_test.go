@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wardnet/inforge/internal/secretstore"
+	"go.vipengele.org/infra/v6/internal/secretstore"
 )
 
 func TestPath(t *testing.T) {
@@ -33,7 +33,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 
 	b, err := os.ReadFile(path)
 	require.NoError(t, err)
-	assert.True(t, strings.HasPrefix(string(b), "# managed by `inforge secret`"),
+	assert.True(t, strings.HasPrefix(string(b), "# managed by `vipengele-infra secret`"),
 		"saved store must carry the do-not-edit header")
 }
 

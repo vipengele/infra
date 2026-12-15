@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wardnet/inforge/internal/pki"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // meshStore builds an in-memory PKI store with a two-tier `wardnet-mesh` (with
@@ -42,7 +42,7 @@ func TestServicePKIErrors(t *testing.T) {
 	t.Run("no store", func(t *testing.T) {
 		errs := servicePKIErrors(svc("wardnet-mesh"), []string{pki.ScopeGlobal}, nil)
 		require.Len(t, errs, 1)
-		assert.Contains(t, errs[0], "inforge pki init")
+		assert.Contains(t, errs[0], "vipengele-infra pki init")
 	})
 	t.Run("unknown PKI", func(t *testing.T) {
 		errs := servicePKIErrors(svc("nope"), []string{pki.ScopeGlobal}, full)
@@ -59,7 +59,7 @@ func TestServicePKIErrors(t *testing.T) {
 		errs := servicePKIErrors(svc("wardnet-mesh"), []string{"us-east-1"}, meshStore(pki.ScopeGlobal))
 		require.Len(t, errs, 1)
 		assert.Contains(t, errs[0], `no intermediate for scope "us-east-1"`)
-		assert.Contains(t, errs[0], "inforge pki intermediate")
+		assert.Contains(t, errs[0], "vipengele-infra pki intermediate")
 	})
 	t.Run("one error per missing scope", func(t *testing.T) {
 		errs := servicePKIErrors(svc("wardnet-mesh"), []string{pki.ScopeGlobal, "us-east-1", "eu-central-1"}, meshStore(pki.ScopeGlobal))

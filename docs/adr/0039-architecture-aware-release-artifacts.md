@@ -7,10 +7,10 @@ issue: "#200"
 # Service release artifacts are keyed by CPU architecture, probed at deploy time over SSH
 
 A production incident (wardnet-infrastructure, `tenants` service) crash-looped forever after deploy:
-the CI-built binary was ARM64 (`aarch64`), the host was x86_64, and nothing in inforge's release
+the CI-built binary was ARM64 (`aarch64`), the host was x86_64, and nothing in vipengele-infra's release
 pipeline could ever have caught this — there was no architecture concept anywhere in
-`source/infra/internal/release`/`source/infra/cmd/inforge`'s push/deploy path (ADR-0016). The host's own compute config was
-correct; the mismatch was entirely on the service's own CI publishing the wrong build. inforge should
+`source/infra/internal/release`/`source/infra/cmd/vipengele-infra`'s push/deploy path (ADR-0016). The host's own compute config was
+correct; the mismatch was entirely on the service's own CI publishing the wrong build. vipengele-infra should
 catch this class of error before it reaches a host, and support it going forward: an operator should be
 able to swap a host's CPU architecture and rebuild, with the deploy pipeline picking the right binary
 per host automatically — never silently delivering a mismatched binary again.
@@ -19,20 +19,20 @@ per host automatically — never silently delivering a mismatched binary again.
 
 - **Service artifact keys are suffixed by architecture:** `<service>/<SHA>-<arch>.tar.gz`
   (`arch` ∈ `amd64`/`arm64`), replacing the bare `<service>/<SHA>.tar.gz` key ADR-0016 introduced for
-  services. `inforge releases push` requires `--arch`; a service needing both archs is pushed twice,
-  once per arch, matching the existing per-arch-CI-job precedent already used for inforge's own
-  binaries. App bundles (`inforge release app`) are architecture-agnostic and unaffected — they keep
+  services. `vipengele-infra releases push` requires `--arch`; a service needing both archs is pushed twice,
+  once per arch, matching the existing per-arch-CI-job precedent already used for vipengele-infra's own
+  binaries. App bundles (`vipengele-infra release app`) are architecture-agnostic and unaffected — they keep
   the original unsuffixed key exactly as ADR-0016 described.
 - **Architecture is detected at deploy time via SSH (`uname -m`) against each resolved target host** —
   ground truth, not a declared config field. This mirrors the existing precedent in
-  `source/infra/program/program.go`'s `agentDownloadStep`, which already does exactly this for inforge-agent's own
-  self-install. `inforge releases deploy` probes every target host's real architecture before
+  `source/infra/program/program.go`'s `agentDownloadStep`, which already does exactly this for vipengele-infra-agent's own
+  self-install. `vipengele-infra releases deploy` probes every target host's real architecture before
   delivering, and fails loudly — naming the host, detected arch, and the exact R2 key — if any host's
   arch has no matching pushed artifact; there is no fallback to an unsuffixed key.
 - **Pruning and listing still treat all arch variants of one SHA as one logical release.** A SHA isn't
   fully released until every needed arch has landed; `Prune` deletes every arch variant of a victim SHA
   together and only reports a SHA as deleted when all of its variants were removed.
-- **Scope is the inforge repo only.** Consumer CI workflows (e.g. wardnet-infrastructure's
+- **Scope is the vipengele-infra repo only.** Consumer CI workflows (e.g. wardnet-infrastructure's
   `deploy-raw-service.yml`) that publish artifacts must push once per architecture per SHA — via a
   matrix leg per arch — before that SHA is deployable, or the deploy will hard-fail at the pre-flight
   check.

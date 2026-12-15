@@ -1,4 +1,4 @@
-// Package remote holds the shared primitives for running inforge provisioning
+// Package remote holds the shared primitives for running vipengele-infra provisioning
 // steps on a host over SSH via pulumi-command: building the SSH connection and
 // rendering the small shell snippets that write or delete files. Orchestration
 // — what sequence of commands a given feature runs — stays with each consumer
@@ -16,12 +16,12 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
 
-// Connection builds the SSH connection inforge uses to reach a host: it connects
+// Connection builds the SSH connection vipengele-infra uses to reach a host: it connects
 // to host (the server's public IP) as deployUser — a sudo-capable account that
 // trusts the deploy public key via provision.sh — using the deploy private key.
 //
 // HostKey is intentionally unset: the host's SSH host key is generated on first
-// boot and inforge has no out-of-band source for it yet, so the connection is
+// boot and vipengele-infra has no out-of-band source for it yet, so the connection is
 // trust-on-first-use. Pinning the host key (read at provision time) is tracked
 // for the deploy/E2E slice; until then a MITM at the host's IP is a residual
 // risk. The deploy private key is the only secret exposed on the wire, and SSH
@@ -69,7 +69,7 @@ func WriteFileScriptMode(absPath, content, mode string) string {
 	return strings.Join([]string{
 		"set -euo pipefail",
 		fmt.Sprintf("sudo install -d -m 0755 %s", Quote(dir)),
-		fmt.Sprintf("tmp=$(sudo mktemp %s)", Quote(dir+"/.inforge-write.XXXXXX")),
+		fmt.Sprintf("tmp=$(sudo mktemp %s)", Quote(dir+"/.vipengele-infra-write.XXXXXX")),
 		fmt.Sprintf(`printf '%%s' %s | base64 -d | sudo tee "$tmp" >/dev/null`, Quote(b64)),
 		fmt.Sprintf(`sudo chmod %s "$tmp"`, Quote(mode)),
 		fmt.Sprintf(`sudo mv "$tmp" %s`, Quote(absPath)),
@@ -83,7 +83,7 @@ func DeleteFileScript(absPath string) string {
 }
 
 // Quote wraps s in POSIX single quotes, escaping any embedded single quote as
-// '\''. Inside single quotes the shell performs no expansion, so the result is
+// '\”. Inside single quotes the shell performs no expansion, so the result is
 // safe to interpolate into a command regardless of the metacharacters in s.
 // Callers building their own host commands (service users, unit names) must
 // route any caller-supplied value through Quote.

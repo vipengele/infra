@@ -3,7 +3,7 @@ package program
 import "fmt"
 
 // resolveDeployKey picks the deploy SSH private key from stack config
-// (deploy_private_key, preferred) or the INFORGE_DEPLOY_PRIVATE_KEY environment
+// (deploy_private_key, preferred) or the VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY environment
 // variable, and fails when neither carries it.
 //
 // The key is required on EVERY run — preview as much as deploy — even though a
@@ -31,7 +31,7 @@ func resolveDeployKey(fromConfig, fromEnv string) (string, error) {
 		return fromEnv, nil
 	}
 	return "", fmt.Errorf("no deploy SSH private key: set the deploy_private_key stack config or the " +
-		"INFORGE_DEPLOY_PRIVATE_KEY environment variable. It is required for preview as well as deploy — " +
+		"VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY environment variable. It is required for preview as well as deploy — " +
 		"the key is an input to every remote command resource, so a keyless run reports a spurious update " +
 		"for every host command instead of the changes a deploy would actually make")
 }

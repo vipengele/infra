@@ -18,24 +18,24 @@ import (
 	"time"
 
 	"github.com/santhosh-tekuri/jsonschema/v5"
-	"github.com/wardnet/inforge/internal/agent"
-	"github.com/wardnet/inforge/internal/cloudinit"
-	"github.com/wardnet/inforge/internal/grant"
-	"github.com/wardnet/inforge/internal/loader"
-	"github.com/wardnet/inforge/internal/meshcert"
-	"github.com/wardnet/inforge/internal/meshpaths"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/nginx"
-	"github.com/wardnet/inforge/internal/pathglob"
-	"github.com/wardnet/inforge/internal/pgrole"
-	"github.com/wardnet/inforge/internal/pki"
-	"github.com/wardnet/inforge/internal/postgres"
-	"github.com/wardnet/inforge/internal/regions"
-	"github.com/wardnet/inforge/internal/secretstore"
-	"github.com/wardnet/inforge/internal/sizes"
-	"github.com/wardnet/inforge/internal/types"
-	"github.com/wardnet/inforge/internal/yamldoc"
-	"github.com/wardnet/inforge/schemas"
+	"go.vipengele.org/infra/v6/internal/agent"
+	"go.vipengele.org/infra/v6/internal/cloudinit"
+	"go.vipengele.org/infra/v6/internal/grant"
+	"go.vipengele.org/infra/v6/internal/loader"
+	"go.vipengele.org/infra/v6/internal/meshcert"
+	"go.vipengele.org/infra/v6/internal/meshpaths"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/nginx"
+	"go.vipengele.org/infra/v6/internal/pathglob"
+	"go.vipengele.org/infra/v6/internal/pgrole"
+	"go.vipengele.org/infra/v6/internal/pki"
+	"go.vipengele.org/infra/v6/internal/postgres"
+	"go.vipengele.org/infra/v6/internal/regions"
+	"go.vipengele.org/infra/v6/internal/secretstore"
+	"go.vipengele.org/infra/v6/internal/sizes"
+	"go.vipengele.org/infra/v6/internal/types"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
+	"go.vipengele.org/infra/v6/schemas"
 )
 
 // reporter accumulates pass/fail state while printing per-file results.
@@ -47,14 +47,14 @@ type reporter struct {
 // absent, because the two cases need opposite advice and a bare nil pointer
 // cannot tell them apart:
 //
-//   - not initialized (`inforge secret init` is the fix), vs
+//   - not initialized (`vipengele-infra secret init` is the fix), vs
 //   - present but unreadable — corrupt, or still carrying the pre-ADR-0040
 //     `containers:` block — where `secret init` is precisely the command that
 //     must NOT be run: the file exists and holds every secret the env owns.
 //
 // An unreadable store is already reported once against its own path, so the
 // per-service `vault:` checks stay silent rather than burying that one accurate
-// error under a "does not exist — run `inforge secret init`" per reference.
+// error under a "does not exist — run `vipengele-infra secret init`" per reference.
 type secretStoreState struct {
 	// store is the loaded store, nil when absent or unreadable.
 	store *secretstore.Store
@@ -244,7 +244,7 @@ type regionContext struct {
 	// Postgres database and — load-bearing for ADR-0036 backups — collide on the
 	// per-database backup unit/URN and R2 key; checkDatabase rejects a count > 1.
 	databasePhysicalByCluster map[string]int
-	// backupsBucketConfigured is whether inforge.yaml declares a backups.bucket (set
+	// backupsBucketConfigured is whether vipengele-infra.yaml declares a backups.bucket (set
 	// via WithBackupsBucket). When false, a backups-enabled database fails validation.
 	backupsBucketConfigured bool
 	// clusterNames holds the database-cluster resource names declared in this scope.
@@ -289,7 +289,7 @@ type regionContext struct {
 	// the environment's pki.enc.yaml, keyed by BARE name (the store is env-scoped,
 	// so a "global/" grant prefix is stripped before lookup). A PKI *resource*
 	// manifest only declares that a CA should exist; the material is generated
-	// separately by `inforge pki add --topology root-only`. A grant on a declared
+	// separately by `vipengele-infra pki add --topology root-only`. A grant on a declared
 	// but never-generated PKI has nothing to deliver, so checkGrants rejects it —
 	// otherwise the deploy would write a descriptor missing the grant's env vars and
 	// the service would crash-loop on a required variable at startup.
@@ -425,7 +425,7 @@ type regionContext struct {
 }
 
 // validateOptions carries optional project-level facts a caller threads in beyond
-// the resource tree — today only whether inforge.yaml declares a backups.bucket, so
+// the resource tree — today only whether vipengele-infra.yaml declares a backups.bucket, so
 // the credential-free "backups enabled but no destination" check can run at validate
 // time rather than mid-deploy (ADR-0036).
 type validateOptions struct {
@@ -435,7 +435,7 @@ type validateOptions struct {
 // ValidateOption configures optional project-level inputs to ValidateResources.
 type ValidateOption func(*validateOptions)
 
-// WithBackupsBucket tells validation whether inforge.yaml declares a backups.bucket,
+// WithBackupsBucket tells validation whether vipengele-infra.yaml declares a backups.bucket,
 // so a database defaulting to backups-enabled with no destination fails validation.
 func WithBackupsBucket(configured bool) ValidateOption {
 	return func(o *validateOptions) { o.backupsBucketConfigured = configured }
@@ -499,13 +499,13 @@ func ValidateResources(env, dir string, defaults types.ProviderDefaults, opts ..
 	r := &reporter{}
 	base := filepath.Join(dir, env)
 	regionalBase := filepath.Join(base, "regional")
-	// The encrypted secret store is optional (absent until `inforge secret init`);
+	// The encrypted secret store is optional (absent until `vipengele-infra secret init`);
 	// a present-but-broken store is reported against its own path so the rest of
 	// the resource set still validates. One env-scoped store serves both slices —
 	// secrets are service-keyed, not region-keyed (ADR-0040).
 	// An unreadable store (corrupt, or not yet migrated off `containers:`) is
 	// recorded as such, NOT collapsed to "absent": the per-service `vault:` checks
-	// must not then advise `inforge secret init` on a file that exists and holds
+	// must not then advise `vipengele-infra secret init` on a file that exists and holds
 	// every secret the env owns.
 	loaded, err := secretstore.Load(secretstore.Path(dir, env))
 	encStore := secretStoreState{store: loaded}
@@ -565,7 +565,7 @@ func ValidateResources(env, dir string, defaults types.ProviderDefaults, opts ..
 	// Per-scope name uniqueness (validateType, above) does not catch a name
 	// reused ACROSS scopes: deployDescriptor/appDeployDescriptor now merge
 	// regional and global targets into one flat list resolved by bare name
-	// (cmd/inforge/releases.go's resolveDeployTargets and its app equivalent
+	// (cmd/vipengele-infra/releases.go's resolveDeployTargets and its app equivalent
 	// take no scope argument), so a same-named service/app in both scopes would
 	// resolve to — and deploy — both targets from a single `--service <name>`
 	// invocation. Skipped when the regional set fails to load: its own
@@ -652,7 +652,7 @@ func checkSecretStoreEntries(r *reporter, st secretStoreState, regional, global 
 	for _, name := range services {
 		keys, ok := declared[name]
 		if !ok {
-			// Deliberately NOT `inforge secret rm`: the CLI refuses to address a
+			// Deliberately NOT `vipengele-infra secret rm`: the CLI refuses to address a
 			// service the env does not declare (requireService), so an entry under an
 			// undeclared name is removed by editing the store — the same hand edit the
 			// container→service migration is (ADR-0040).
@@ -666,7 +666,7 @@ func checkSecretStoreEntries(r *reporter, st secretStoreState, regional, global 
 				// Here the service DOES exist, so the CLI can address it and `secret rm`
 				// is the right advice.
 				r.fail(storePath, fmt.Sprintf(
-					"services.%s.%s: service %q declares no `vault:%s` secret, so nothing would ever read this value — declare it in the service's environment, or remove the entry with `inforge secret rm <env> %s %s`",
+					"services.%s.%s: service %q declares no `vault:%s` secret, so nothing would ever read this value — declare it in the service's environment, or remove the entry with `vipengele-infra secret rm <env> %s %s`",
 					name, key, name, key, name, key))
 			}
 		}
@@ -690,7 +690,7 @@ func checkCrossScopeNames(r *reporter, regional, global types.Resources, regiona
 				"service name %q is declared in both the global scope and the regional scope (%s) — "+
 					"service names must be unique across the whole environment: deployDescriptor merges "+
 					"both scopes by bare name, so a collision would deploy to both targets from one "+
-					"`inforge releases deploy --service %s`",
+					"`vipengele-infra releases deploy --service %s`",
 				s.Name, filepath.Join(regionalBase, "service", s.Name), s.Name))
 		}
 	}
@@ -1614,7 +1614,7 @@ func pkiMembershipErrors(pkiName string, scopes []string, store *pki.Store) []st
 		return nil
 	}
 	if store == nil {
-		return []string{fmt.Sprintf("pki %q references the PKI store, but %s does not exist — run `inforge pki init <env>`", pkiName, pki.FileName)}
+		return []string{fmt.Sprintf("pki %q references the PKI store, but %s does not exist — run `vipengele-infra pki init <env>`", pkiName, pki.FileName)}
 	}
 	p, ok := store.Get(pkiName)
 	if !ok {
@@ -1626,7 +1626,7 @@ func pkiMembershipErrors(pkiName string, scopes []string, store *pki.Store) []st
 	var errs []string
 	for _, scope := range scopes {
 		if _, ok := p.Intermediates[scope]; !ok {
-			errs = append(errs, fmt.Sprintf("pki %q has no intermediate for scope %q — run `inforge pki intermediate <env> %s %s`", pkiName, scope, pkiName, scope))
+			errs = append(errs, fmt.Sprintf("pki %q has no intermediate for scope %q — run `vipengele-infra pki intermediate <env> %s %s`", pkiName, scope, pkiName, scope))
 		}
 	}
 	return errs
@@ -1657,7 +1657,7 @@ func checkGlobalProviderAvailability(r *reporter, globalBase string, global *reg
 // (checkProviderAvailability) is a separate step.
 func resolvedProviderErr(specProvider, class, engine string, ctx regionContext) []string {
 	effective := types.ResolveProvider(specProvider, class, engine, ctx.providerDefaults)
-	// A self-hosted database engine (ADR-0036) is inforge itself — it needs no cloud
+	// A self-hosted database engine (ADR-0036) is vipengele-infra itself — it needs no cloud
 	// credentials and no regions.yaml providers entry, so skip the availability check.
 	if effective == types.SelfHostedProvider {
 		return nil
@@ -1665,9 +1665,9 @@ func resolvedProviderErr(specProvider, class, engine string, ctx regionContext) 
 	if effective == "" {
 		switch class {
 		case "network", "compute":
-			return []string{"provider: required — set provider: on this spec or add a providers.compute default in inforge.yaml"}
+			return []string{"provider: required — set provider: on this spec or add a providers.compute default in vipengele-infra.yaml"}
 		case "database":
-			return []string{fmt.Sprintf("provider: required — set provider: on this spec or add a providers.database.%s default in inforge.yaml", engine)}
+			return []string{fmt.Sprintf("provider: required — set provider: on this spec or add a providers.database.%s default in vipengele-infra.yaml", engine)}
 		default:
 			return []string{"provider: required"}
 		}
@@ -1785,7 +1785,7 @@ func checkCompute(s types.ComputeSpec, ctx regionContext) (errs, warns []string)
 
 // checkDatabaseCluster validates a database-cluster (ADR-0036): its provider must
 // resolve, and its host: FK is REQUIRED when the resolved provider is self-hosted
-// (inforge installs the engine on that compute host) and FORBIDDEN when a managed
+// (vipengele-infra installs the engine on that compute host) and FORBIDDEN when a managed
 // provider is used. A self-hosted host FK resolves to a single-instance vm in the
 // SAME scope through the shared resolveComputeHost helper (a global/ prefix is
 // rejected explicitly, exactly like service.host/ingress.host). The cluster carries
@@ -1797,7 +1797,7 @@ func checkDatabaseCluster(s types.DatabaseClusterSpec, ctx regionContext) (errs,
 	case effective == types.SelfHostedProvider:
 		switch {
 		case s.Host == "":
-			errs = append(errs, "host: required for a self-hosted database-cluster (the compute host inforge installs the engine on)")
+			errs = append(errs, "host: required for a self-hosted database-cluster (the compute host vipengele-infra installs the engine on)")
 		case strings.HasPrefix(s.Host, "global/"):
 			errs = append(errs, fmt.Sprintf("host: %q references a global compute; a database-cluster on a global host is declared in the global slice itself, not referenced from a region", s.Host))
 		default:
@@ -1860,13 +1860,13 @@ func checkDatabase(s types.DatabaseSpec, ctx regionContext) (errs, warns []strin
 		if s.Backup.Keep < 1 {
 			errs = append(errs, fmt.Sprintf("backup.keep: %d must be >= 1 when backups are enabled", s.Backup.Keep))
 		}
-		// Backups are on by default (ADR-0036) but need a destination. `inforge deploy`
+		// Backups are on by default (ADR-0036) but need a destination. `vipengele-infra deploy`
 		// hard-fails when the bucket is absent; here — credential-free — we WARN so CI
-		// running `inforge validate` flags it before the deploy touches any host. It is a
+		// running `vipengele-infra validate` flags it before the deploy touches any host. It is a
 		// warning (not an error) so a project that intentionally leaves backups.bucket
 		// unset for now still validates.
 		if !ctx.backupsBucketConfigured {
-			warns = append(warns, "backup is enabled but inforge.yaml declares no backups.bucket — `inforge deploy` will fail; set backups.bucket (distinct from the state and artifacts buckets) or backup.enabled: false")
+			warns = append(warns, "backup is enabled but vipengele-infra.yaml declares no backups.bucket — `vipengele-infra deploy` will fail; set backups.bucket (distinct from the state and artifacts buckets) or backup.enabled: false")
 		}
 	}
 	return errs, warns
@@ -1954,9 +1954,9 @@ func checkService(s types.ServiceSpec, ctx regionContext) (errs, warns []string)
 	}
 	canonical, hostErrs := resolveComputeHost(s.Host, "a service", ctx)
 	errs = append(errs, hostErrs...)
-	// deploy_user is service-only: inforge provisions the service over SSH.
+	// deploy_user is service-only: vipengele-infra provisions the service over SSH.
 	if canonical != "" && !ctx.computeDeployer[canonical] {
-		errs = append(errs, fmt.Sprintf("host: %q has no deploy_user; inforge provisions the service over SSH and requires one", s.Host))
+		errs = append(errs, fmt.Sprintf("host: %q has no deploy_user; vipengele-infra provisions the service over SSH and requires one", s.Host))
 	}
 	if s.Type == "container" {
 		warns = append(warns, "type: \"container\" is reserved and not implemented this phase")
@@ -2167,7 +2167,7 @@ func checkService(s types.ServiceSpec, ctx regionContext) (errs, warns []string)
 	if len(s.HealthProbePaths) > 0 && s.HealthProbesPort == 0 {
 		errs = append(errs, "health_probe_paths: declared without health_probes_port; the paths allowlist filters the health listener that port creates")
 	}
-	// exposed_ports (ADR-0029): each is a private-network backend bind inforge opens
+	// exposed_ports (ADR-0029): each is a private-network backend bind vipengele-infra opens
 	// only to the host's private CIDR. Unlike health, a service MAY declare them with
 	// no ingress (a private-only service), so there is no ingress requirement. The
 	// collision model is proto-aware: a tcp exposed port shares the backend TCP space
@@ -2248,19 +2248,19 @@ func checkService(s types.ServiceSpec, ctx regionContext) (errs, warns []string)
 		}
 		if parsed.Kind == SourceVault {
 			// A vault source's ciphertext must already exist in the committed store —
-			// fail at validate time so the fix is cheap (run inforge secret set, commit).
+			// fail at validate time so the fix is cheap (run vipengele-infra secret set, commit).
 			switch found, known := ctx.encStore.lookup(s.Name, parsed.VaultKey); {
 			case !known && ctx.encStore.unreadable:
 				// The store exists but could not be read — already reported once against
-				// its own path. Saying "does not exist — run `inforge secret init`" here
+				// its own path. Saying "does not exist — run `vipengele-infra secret init`" here
 				// would be false, and would bury that one real error under a copy per ref.
 			case !known:
-				errs = append(errs, fmt.Sprintf("environment.%s: source is vault but resources/<env>/%s does not exist — run `inforge secret init <env>`, then `inforge secret set <env> %s %s`", k, secretstore.FileName, s.Name, parsed.VaultKey))
+				errs = append(errs, fmt.Sprintf("environment.%s: source is vault but resources/<env>/%s does not exist — run `vipengele-infra secret init <env>`, then `vipengele-infra secret set <env> %s %s`", k, secretstore.FileName, s.Name, parsed.VaultKey))
 			case !found:
 				// Secrets are keyed by the SERVICE, not its container (ADR-0040): a
 				// sibling service in the same container holding this key does NOT
 				// satisfy this reference.
-				errs = append(errs, fmt.Sprintf("environment.%s: no ciphertext for key %q of service %q in %s — run `inforge secret set <env> %s %s` and commit", k, parsed.VaultKey, s.Name, secretstore.FileName, s.Name, parsed.VaultKey))
+				errs = append(errs, fmt.Sprintf("environment.%s: no ciphertext for key %q of service %q in %s — run `vipengele-infra secret set <env> %s %s` and commit", k, parsed.VaultKey, s.Name, secretstore.FileName, s.Name, parsed.VaultKey))
 			}
 			continue
 		}
@@ -2845,19 +2845,19 @@ func checkMesh(s types.ServiceSpec, backendHost string, ctx regionContext) []str
 }
 
 // reservedEnvNameErrs returns errors for an env-var name that collides with a
-// namespace inforge owns: the INFORGE_* prefix, or one of the mesh cert-path names
-// inforge projects and injects (meshcert.DescriptorFiles()) — a service mapping a
-// value onto either would silently collide with an inforge-injected value. Shared
+// namespace vipengele-infra owns: the VIPENGELE_INFRA_* prefix, or one of the mesh cert-path names
+// vipengele-infra projects and injects (meshcert.DescriptorFiles()) — a service mapping a
+// value onto either would silently collide with an vipengele-infra-injected value. Shared
 // by the environment.yaml check and the grant-outputs check so the reserved set is
 // enforced identically in both; label prefixes the message (e.g. "environment.FOO"
 // or "grants[0].outputs.FOO").
 func reservedEnvNameErrs(envName, label string) []string {
 	var errs []string
 	if strings.HasPrefix(envName, agent.ReservedEnvPrefix) {
-		errs = append(errs, fmt.Sprintf("%s: env var name uses the reserved %s* namespace owned by inforge", label, agent.ReservedEnvPrefix))
+		errs = append(errs, fmt.Sprintf("%s: env var name uses the reserved %s* namespace owned by vipengele-infra", label, agent.ReservedEnvPrefix))
 	}
 	if _, reserved := meshcert.DescriptorFiles()[envName]; reserved {
-		errs = append(errs, fmt.Sprintf("%s: env var name is reserved by inforge for mesh certificate paths", label))
+		errs = append(errs, fmt.Sprintf("%s: env var name is reserved by vipengele-infra for mesh certificate paths", label))
 	}
 	return errs
 }
@@ -2866,7 +2866,7 @@ func reservedEnvNameErrs(envName, label string) []string {
 // the target resolves to a supported Grantable of the right shape, the permission
 // is ro/rw, every outputs template interpolates at least one {FIELD} that the
 // target publishes for that permission, a file field stands alone (it is a path,
-// not a substring), and each output env-var name avoids the reserved INFORGE_*
+// not a substring), and each output env-var name avoids the reserved VIPENGELE_INFRA_*
 // namespace and the mesh cert-path names (meshcert.DescriptorFiles()) and does not
 // collide with the service's environment.yaml keys or another grant's outputs. The
 // cross-region boundary falls out of target resolution: the shared regional set +
@@ -2958,7 +2958,7 @@ func checkGrants(s types.ServiceSpec, ctx regionContext) []string {
 				// grant on a never-generated PKI has nothing to deliver — fail here, or
 				// the deploy writes a descriptor without the grant's env vars and the
 				// service crash-loops at startup on a variable it requires.
-				errs = append(errs, fmt.Sprintf("%s.resource: pki resource %q is declared but has no material in %s — generate it with `inforge pki add <env> %s --topology root-only` and commit the store", label, name, pki.FileName, bare))
+				errs = append(errs, fmt.Sprintf("%s.resource: pki resource %q is declared but has no material in %s — generate it with `vipengele-infra pki add <env> %s --topology root-only` and commit the store", label, name, pki.FileName, bare))
 			default:
 				targetResolved = true
 			}

@@ -15,7 +15,7 @@ provider constraint shapes the grain: **Hetzner bills a server while the server 
 powered off** — billing stops only on *delete*. So "off" must mean *destroyed*; create-and-destroy is
 the natural cycle, and auto-teardown is the central cost control.
 
-This ADR adds an `inforge ephemeral up | down | reap` command group (alias `eph`) that clones a source
+This ADR adds an `vipengele-infra ephemeral up | down | reap` command group (alias `eph`) that clones a source
 environment's **definition** into a fresh, network-segregated environment under a generated identity,
 deploys the **exact versions currently live in the source**, and guarantees teardown via a TTL reaped
 out-of-band.
@@ -73,7 +73,7 @@ by SHA; the ephemeral manifest pins the SHAs so pruning won't GC them while the 
 
 `up` writes `expires_at = now + ttl` (epoch seconds — Hetzner label values forbid the `:` of RFC3339)
 to stack config **before** the Pulumi run, so a crashed `up` still leaves a reap-able partial stack.
-`--ttl` defaults to 2h, hard-capped at 24h (overridable via `ephemeral.maxTtl` in `inforge.yaml`).
+`--ttl` defaults to 2h, hard-capped at 24h (overridable via `ephemeral.maxTtl` in `vipengele-infra.yaml`).
 
 `reap` enumerates candidates with `ListStacks` against the bucket backend and classifies each purely
 from its persisted stack config — **no program run**. A stack is reaped iff

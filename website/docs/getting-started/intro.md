@@ -5,11 +5,11 @@ sidebar_position: 1
 
 # Introduction
 
-**inforge** is a Go toolchain that turns declarative YAML resource definitions into real cloud
+**vipengele-infra** is a Go toolchain that turns declarative YAML resource definitions into real cloud
 deployments using Pulumi and GitHub Actions. It enforces an opinionated, multi-region,
 multi-provider infrastructure model with built-in runtime secret delivery for services.
 
-## What inforge does
+## What vipengele-infra does
 
 1. **Validates** your resource definitions against JSON schemas
 2. **Previews** what Pulumi would create, update, or destroy
