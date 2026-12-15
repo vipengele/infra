@@ -8,12 +8,6 @@ components:
     dir: source/infra
     runner: go-test
     args: ["./..."]
-    # gosec type-checks the whole module, Pulumi's dependency tree included, and the
-    # hosted runner was killed (exit 143, the OOM killer) while it did. A soft memory
-    # limit makes the Go garbage collector work harder near it, instead of the heap
-    # growing until the kernel steps in.
-    env:
-      GOMEMLIMIT: 6GiB
 
 # website/ is a Docusaurus docs site, not application code. Patterns are anchored, so a
 # subtree is spelled "dir/**". scripts/install.sh is a shell installer that no component
