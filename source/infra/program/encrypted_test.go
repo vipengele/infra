@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wardnet/inforge/internal/secretstore"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/secretstore"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // encryptedFixture writes a resources/<env>/secrets.enc.yaml holding the given

@@ -1,5 +1,5 @@
-// Package agent is the runtime core of the inforge-agent binary: the
-// systemd ExecStart for every inforge-managed service. It runs as root, reads a
+// Package agent is the runtime core of the vipengele-infra-agent binary: the
+// systemd ExecStart for every vipengele-infra-managed service. It runs as root, reads a
 // per-service on-host descriptor (no secrets), decrypts the service's secrets
 // provider credential with the host SSH key, logs in to the provider, fetches
 // the service's secrets, injects them as environment variables, drops privilege
@@ -17,12 +17,12 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/wardnet/inforge/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
 
 // SupportedVersion is the descriptor schema major this agent understands.
 // A descriptor declaring any other version fails the start, so a fleet running
-// mixed agent builds never silently misreads a newer descriptor. inforge
+// mixed agent builds never silently misreads a newer descriptor. vipengele-infra
 // (the producer) stamps this same constant into every descriptor it writes, so
 // producer and consumer can never disagree on the schema version. Because parsing
 // is strict (KnownFields), any field addition is a breaking change for an older
@@ -30,14 +30,14 @@ import (
 // Files map, and v4 swapped Deployment.Namespace for Deployment.HostID; v5 added the
 // cloud/host resource-identity fields (CloudProvider/CloudRegion/AvailabilityZone/
 // MachineType, ADR-0030); v6 added the Mesh block (the east-west service-mesh
-// endpoint contract — INFORGE_MESH_URL/PORT/SCOPE, ADR-0032); v7 removed the
+// endpoint contract — VIPENGELE_INFRA_MESH_URL/PORT/SCOPE, ADR-0032); v7 removed the
 // Provider block (ADR-0035 retires the runtime secrets backend — secret VALUES
 // now live only in the host's decrypted secrets.age/leaf.age, never fetched
 // from a provider). An older agent meeting a newer descriptor fails cleanly on
 // the version rather than on an unknown field.
 const SupportedVersion = 7
 
-// Descriptor is the versioned, secret-free on-host contract inforge writes to
+// Descriptor is the versioned, secret-free on-host contract vipengele-infra writes to
 // /etc/wardnet/services/<svc>/descriptor.yaml (0644 root). It names the service,
 // the binary to exec, the run-as user, and which env vars / files the service
 // expects — the ACTUAL values are resolved separately, at boot, from the
@@ -53,7 +53,7 @@ type Descriptor struct {
 	// secret-less service.
 	Env map[string]string `yaml:"env"`
 	// Files maps an env-var name → a key in the decrypted secrets.age/leaf.age
-	// Files map. For an mtls_files: true service, inforge lists its leaf/key/CA
+	// Files map. For an mtls_files: true service, vipengele-infra lists its leaf/key/CA
 	// bundle keys here; the agent looks each up, writes the PEM to a tmpfs file,
 	// and sets the env var to that path (#109). Empty for services with no mesh
 	// PKI material.
@@ -61,12 +61,12 @@ type Descriptor struct {
 	Deployment Deployment        `yaml:"deployment"`
 	// Mesh is the east-west service-mesh endpoint contract (ADR-0032), present
 	// only for a mesh member (a pki: service). The agent injects it as the
-	// INFORGE_MESH_* env vars a service reads to make and receive mesh calls; nil
+	// VIPENGELE_INFRA_MESH_* env vars a service reads to make and receive mesh calls; nil
 	// for a non-mesh service, which emits none of them.
 	Mesh *Mesh `yaml:"mesh,omitempty"`
 }
 
-// Mesh is a mesh member's endpoint contract, injected as INFORGE_MESH_* env vars
+// Mesh is a mesh member's endpoint contract, injected as VIPENGELE_INFRA_MESH_* env vars
 // (ADR-0032). URL is the loopback base the service dials for ALL outbound mesh
 // calls (its own egress endpoint on the local mesh proxy); the target service is
 // named per-request in the X-Mesh-Target header, never in the URL. Port is the
@@ -74,15 +74,15 @@ type Descriptor struct {
 // omitted for an egress-only member (a pki: service with no mesh: block, which
 // makes outbound calls but exposes nothing inbound). Scope is the member's mesh
 // scope — a region name (e.g. "us-east-1") or the literal "global" — used to form
-// the caller identity the service demuxes on (INFORGE_MESH_SCOPE).
+// the caller identity the service demuxes on (VIPENGELE_INFRA_MESH_SCOPE).
 type Mesh struct {
-	URL   string `yaml:"url"`            // INFORGE_MESH_URL — http://127.0.0.1:<egress port>
-	Port  int    `yaml:"port,omitempty"` // INFORGE_MESH_PORT — the service's mesh.port (0 => omitted, egress-only)
-	Scope string `yaml:"scope"`          // INFORGE_MESH_SCOPE — region name or "global"
+	URL   string `yaml:"url"`            // VIPENGELE_INFRA_MESH_URL — http://127.0.0.1:<egress port>
+	Port  int    `yaml:"port,omitempty"` // VIPENGELE_INFRA_MESH_PORT — the service's mesh.port (0 => omitted, egress-only)
+	Scope string `yaml:"scope"`          // VIPENGELE_INFRA_MESH_SCOPE — region name or "global"
 }
 
-// Deployment is the secret-free deployment context inforge derives for a service
-// and the agent injects as INFORGE_* environment variables (alongside, and
+// Deployment is the secret-free deployment context vipengele-infra derives for a service
+// and the agent injects as VIPENGELE_INFRA_* environment variables (alongside, and
 // independent of, the service's secrets). Every value is derived from the
 // environment, region, service and host — none is a secret — so it is delivered in
 // the plain descriptor and is present for secret-less services too.
@@ -95,10 +95,10 @@ type Deployment struct {
 	// HostID is the full VM resource name of the host this service runs on,
 	// "wardnet-<env>-<slug>-vm-<name>-<NN>" (e.g. "wardnet-prd-use1-vm-bridge-01").
 	// It is stable per host (does NOT change across restarts), so it is injected as
-	// INFORGE_HOST_ID — the OTel host.id resource attribute.
+	// VIPENGELE_INFRA_HOST_ID — the OTel host.id resource attribute.
 	HostID string `yaml:"host_id"`
 	// The four fields below are provider-supplied cloud/host resource identity
-	// (ADR-0030), injected as INFORGE_CLOUD_*/INFORGE_HOST_TYPE → the OTel
+	// (ADR-0030), injected as VIPENGELE_INFRA_CLOUD_*/VIPENGELE_INFRA_HOST_TYPE → the OTel
 	// cloud.provider/cloud.region/cloud.availability_zone/host.type attributes.
 	// Each is omitempty: a provider that does not supply one writes nothing.
 	CloudProvider    string `yaml:"cloud_provider,omitempty"`    // cloud.provider, e.g. "hetzner"

@@ -8,11 +8,11 @@ issue: "#82"
 
 > _Note: service artifact keys are now additionally suffixed by CPU architecture ([ADR-0039](0039-architecture-aware-release-artifacts.md)); apps are unaffected._
 
-Until now `inforge release` packaged a service's local artifact directory into a gzip and SSH-pushed it
+Until now `vipengele-infra release` packaged a service's local artifact directory into a gzip and SSH-pushed it
 straight onto the host (ADR-0007). There was no record of what was deployed and no way to roll back to a
 previously shipped build. We decided to make a released build a **first-class, immutable artifact stored
 in R2**, keyed by commit SHA, and to split release into a producer and a consumer step under a new
-`inforge releases` command group.
+`vipengele-infra releases` command group.
 
 ## Decisions
 
@@ -21,11 +21,11 @@ in R2**, keyed by commit SHA, and to split release into a producer and a consume
   built artifact can be deployed to any environment — build once, promote the same bytes.
 - **A per-env manifest is the source of truth for what is live:** `<service>/manifest.<env>.yaml`, a
   host-keyed map `host → {sha, deployedAt}`. It is the only mutable object in the store.
-- **`inforge releases push`** (producer) builds + uploads the artifact, then prunes. **`inforge releases
+- **`vipengele-infra releases push`** (producer) builds + uploads the artifact, then prunes. **`vipengele-infra releases
   deploy`** (consumer) downloads a SHA, delivers it over SSH + restarts the unit (the ADR-0007 transport,
-  unchanged), and on success updates the env manifest. **`inforge releases list`** reads the manifest.
+  unchanged), and on success updates the env manifest. **`vipengele-infra releases list`** reads the manifest.
   `--sha` is required on `deploy`; the local-directory delivery path is removed.
-- **Pruning never deletes a live build.** `push` keeps the newest `keep` (config in `inforge.yaml`
+- **Pruning never deletes a live build.** `push` keeps the newest `keep` (config in `vipengele-infra.yaml`
   `artifacts:`) unpinned artifacts by R2 `LastModified` and deletes older ones, but a SHA referenced by
   **any** `manifest.<env>.yaml` for that service is *pinned* and exempt — pinned builds do not count
   toward `keep`. Because artifacts are env-agnostic, the pin set is the union across all env manifests, so
@@ -54,4 +54,4 @@ in R2**, keyed by commit SHA, and to split release into a producer and a consume
 - An artifact is unpinned between `push` and `deploy`; a burst of ≥ `keep` pushes before a deploy can
   evict it. The mitigation is that `deploy` fails loudly when the SHA is absent from R2.
 - Promotion of one artifact across prefixes/envs is now a cheap R2 `CopyObject` away (a future
-  `inforge releases promote`) — nothing in this layout precludes it.
+  `vipengele-infra releases promote`) — nothing in this layout precludes it.

@@ -2,14 +2,14 @@
 sidebar_position: 2
 ---
 
-# inforge preview
+# vipengele-infra preview
 
 Preview infrastructure changes for a stack using the Pulumi Automation API.
 
 ## Usage
 
 ```bash
-inforge preview <env> [flags]
+vipengele-infra preview <env> [flags]
 ```
 
 The environment is a required positional argument (e.g. `prd`) — it is the Pulumi stack name.
@@ -18,9 +18,9 @@ The environment is a required positional argument (e.g. `prd`) — it is the Pul
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--stack-config` | `inforge.<env>.yaml` | Path to the stack config file (optional; a missing default file means no extra config) |
+| `--stack-config` | `vipengele-infra.<env>.yaml` | Path to the stack config file (optional; a missing default file means no extra config) |
 | `--output` / `-o` | `""` (human) | Output format: `""` for human-readable, `json` for structured JSON |
-| `--config` / `-c` | `./inforge.yaml` | Path to the project config file |
+| `--config` / `-c` | `./vipengele-infra.yaml` | Path to the project config file |
 | `--dir` / `-d` | `./resources` | Path to the resources directory |
 
 ## Output
@@ -52,10 +52,10 @@ The GitHub Actions preview workflow uses this to render the HTML report in
 
 ```bash
 # Human-readable preview
-inforge preview --stack prd --stack-config inforge.prd.yaml
+vipengele-infra preview --stack prd --stack-config vipengele-infra.prd.yaml
 
 # JSON output for CI
-inforge preview --stack prd --stack-config inforge.prd.yaml --output json
+vipengele-infra preview --stack prd --stack-config vipengele-infra.prd.yaml --output json
 ```
 
 ## Exit codes

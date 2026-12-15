@@ -35,10 +35,10 @@ type fakeObj struct {
 // manifest compare-and-swap can be tested, and assigns monotonically increasing
 // LastModified by write order so prune ordering is deterministic.
 type fakeS3 struct {
-	mu         sync.Mutex
-	objs       map[string]*fakeObj
-	seq        int
-	base       time.Time
+	mu          sync.Mutex
+	objs        map[string]*fakeObj
+	seq         int
+	base        time.Time
 	putHook     func(key string)       // invoked at the start of each PutObject (race injection)
 	deleteHook  func(key string) error // invoked at the start of each DeleteObject; a non-nil error fails that delete without removing the object (partial-prune-failure injection)
 	putErrHook  func(key string) error // non-nil short-circuits PutObject with that error (non-404 failure injection)

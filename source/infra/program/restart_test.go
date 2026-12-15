@@ -8,13 +8,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // The production failure this file exists to prevent:
 //
-// serviceProvisionScript pins the inforge-agent version, so EVERY inforge release
+// serviceProvisionScript pins the vipengele-infra-agent version, so EVERY vipengele-infra release
 // changes it → the provision resource's Triggers change → it is REPLACED, and
 // DeleteBeforeReplace runs `disable --now` + `rm -f <unit>` FIRST. The delivery
 // command (descriptor/secrets + reloadOrRestartScript) had no ordering dependency on

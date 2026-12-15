@@ -4,7 +4,7 @@ date: 2026-06-12
 issue: "#96"
 ---
 
-# inforge.yaml gains project-level provider defaults
+# vipengele-infra.yaml gains project-level provider defaults
 
 > _Note: the `neon`/`infisical` provider examples below are retired ([ADR-0035](0035-git-backed-per-host-secrets-delivery.md), [ADR-0036](0036-self-hosted-postgres-and-cluster-database-split.md)) — PostgreSQL is self-hosted and there is no secrets-store provider. The provider-defaults mechanism is unchanged._
 
@@ -17,7 +17,7 @@ default removes the mandatory field from the common case.
 
 ## Decisions
 
-- **`inforge.yaml` gains an optional `providers:` block** at the project level:
+- **`vipengele-infra.yaml` gains an optional `providers:` block** at the project level:
   ```yaml
   providers:
     compute: hetzner
@@ -35,7 +35,7 @@ default removes the mandatory field from the common case.
   `providers` block may contain credentials for several providers; `secretsStore` names which
   one stores secrets for every service in this project. There is no per-resource override:
   the secrets provider is a project-wide choice, and the Infisical identity/path model relies
-  on a single provider per deployment. `inforge validate` reports an error if the named
+  on a single provider per deployment. `vipengele-infra validate` reports an error if the named
   provider's credentials are absent from any region that has secret-bearing services.
 - **The `providers:` block is serialised into Pulumi stack config** and read by the Pulumi
   program at runtime. This means changing a provider default — e.g. switching the postgresql

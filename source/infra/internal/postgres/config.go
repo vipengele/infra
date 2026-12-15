@@ -38,7 +38,7 @@ func RenderPostgresqlConf(c ClusterConfig) (string, error) {
 		return "", err
 	}
 	lines := []string{
-		"# Managed by inforge (ADR-0036) — do not edit by hand.",
+		"# Managed by vipengele-infra (ADR-0036) — do not edit by hand.",
 		fmt.Sprintf("listen_addresses = 'localhost,%s'", c.ListenIP),
 		fmt.Sprintf("port = %d", c.Port),
 		fmt.Sprintf("unix_socket_directories = '%s'", SocketDir),
@@ -58,7 +58,7 @@ func RenderHBA(c ClusterConfig) (string, error) {
 		return "", err
 	}
 	lines := []string{
-		"# Managed by inforge (ADR-0036) — do not edit by hand.",
+		"# Managed by vipengele-infra (ADR-0036) — do not edit by hand.",
 		"# TYPE  DATABASE  USER  ADDRESS            METHOD",
 		"local   all       all                      peer",
 		fmt.Sprintf("host    all       all   %s   scram-sha-256", c.NetworkCIDR),

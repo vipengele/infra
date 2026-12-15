@@ -1,5 +1,5 @@
-// Package aptlock renders the shell inforge uses to make `apt-get update` robust
-// against lock contention on a freshly-provisioned host. inforge runs up to five
+// Package aptlock renders the shell vipengele-infra uses to make `apt-get update` robust
+// against lock contention on a freshly-provisioned host. vipengele-infra runs up to five
 // apt-installing units on one host in parallel (the ingress and mesh nginx,
 // Postgres, the otelcol collector, awscli), and the host's boot-time apt-daily
 // timer may also be updating in the background. `-o DPkg::Lock::Timeout` makes
@@ -19,6 +19,6 @@ package aptlock
 func UpdateCmd() string {
 	return `_apt_updated=; for _i in $(seq 1 12); do ` +
 		`if sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 update; then _apt_updated=1; break; fi; ` +
-		`echo "inforge: apt-get update blocked (lock held), retry ${_i}/12" >&2; sleep 10; done; ` +
-		`[ -n "$_apt_updated" ] || { echo "inforge: apt-get update failed after retries" >&2; exit 1; }`
+		`echo "vipengele-infra: apt-get update blocked (lock held), retry ${_i}/12" >&2; sleep 10; done; ` +
+		`[ -n "$_apt_updated" ] || { echo "vipengele-infra: apt-get update failed after retries" >&2; exit 1; }`
 }

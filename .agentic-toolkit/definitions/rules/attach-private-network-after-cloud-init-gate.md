@@ -20,7 +20,7 @@ The attach must be a separate `hcloud.ServerNetwork` that depends on the cloud-i
 
 ## Why
 
-On the Hetzner images inforge uses (Ubuntu 24.04.4 and 26.04, cloud-init **>= 25.3**), cloud-init itself
+On the Hetzner images vipengele-infra uses (Ubuntu 24.04.4 and 26.04, cloud-init **>= 25.3**), cloud-init itself
 configures the private NIC via the Hetzner datasource. On the **first boot** of a server that was created
 **with** its private network, the hot-added private NIC has not yet been enumerated by the kernel when
 cloud-init processes the datasource's `network-config` at the `init-local` stage. The interface therefore
@@ -31,8 +31,8 @@ resolves to a **null name**, which:
    `TypeError: can only concatenate str (not "NoneType") to str`,
 
 aborting the `init-local` stage. The failure is **sticky**: `cloud-init status` reports `error` for that
-boot even after networking recovers, so `systemd-networkd-wait-online` also times out (~120s). inforge's
-root cloud-init readiness gate (`cloud-init status --wait`) then fails, and the whole `inforge deploy`
+boot even after networking recovers, so `systemd-networkd-wait-online` also times out (~120s). vipengele-infra's
+root cloud-init readiness gate (`cloud-init status --wait`) then fails, and the whole `vipengele-infra deploy`
 aborts **before any host-level command runs** — the deploy dies at the gate, not one hop late.
 
 The race is non-deterministic (it depends on NIC-enumeration timing at first boot), so it presents as

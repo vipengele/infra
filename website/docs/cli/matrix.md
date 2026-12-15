@@ -2,7 +2,7 @@
 sidebar_position: 4
 ---
 
-# inforge matrix
+# vipengele-infra matrix
 
 Compute the set of environments that have changes between two git refs. Used by CI to build
 the GitHub Actions job matrix for preview/deploy workflows.
@@ -10,7 +10,7 @@ the GitHub Actions job matrix for preview/deploy workflows.
 ## Usage
 
 ```bash
-inforge matrix --base <ref> [--head <ref>]
+vipengele-infra matrix --base <ref> [--head <ref>]
 ```
 
 ## Flags
@@ -26,8 +26,8 @@ JSON array of objects with `environment` and `stack_config` fields:
 
 ```json
 [
-  {"environment": "prd", "stack_config": "inforge.prd.yaml"},
-  {"environment": "dev", "stack_config": "inforge.dev.yaml"}
+  {"environment": "prd", "stack_config": "vipengele-infra.prd.yaml"},
+  {"environment": "dev", "stack_config": "vipengele-infra.dev.yaml"}
 ]
 ```
 
@@ -43,14 +43,14 @@ in the output.
 
 ```bash
 # Which environments changed on this PR?
-inforge matrix --base origin/main --head HEAD
+vipengele-infra matrix --base origin/main --head HEAD
 
 # Used in a GitHub Actions workflow
-ENVS=$(inforge matrix --base "${{ github.event.pull_request.base.sha }}" --head "${{ github.sha }}")
+ENVS=$(vipengele-infra matrix --base "${{ github.event.pull_request.base.sha }}" --head "${{ github.sha }}")
 echo "environments=${ENVS}" >> "$GITHUB_OUTPUT"
 ```
 
 ## Usage in workflows
 
-The `preview`, `deploy`, and `reconcile` reusable workflows call `inforge matrix` to build
+The `preview`, `deploy`, and `reconcile` reusable workflows call `vipengele-infra matrix` to build
 the job matrix automatically. See [GitHub Actions: Overview](/github-actions/overview).

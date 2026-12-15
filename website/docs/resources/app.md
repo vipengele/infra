@@ -44,17 +44,17 @@ sharing the ingress's ACME issuer and, when a `forward` route also uses `:443`, 
 `provisionApps` seeds a placeholder bundle and points the `current` symlink at it, so the server block
 and cert provision before the first real release.
 
-Releases are delivered by the CLI, not by `inforge deploy`:
+Releases are delivered by the CLI, not by `vipengele-infra deploy`:
 
 ```bash
 # package a local SPA build, push it to the release store, and swap it in
-inforge release app <env> <name> --bundle ./dist
+vipengele-infra release app <env> <name> --bundle ./dist
 
 # release a SHA already in the store
-inforge release app <env> <name> --sha <sha>
+vipengele-infra release app <env> <name> --sha <sha>
 
 # re-point `current` at a SHA already on the host (no re-fetch)
-inforge release app <env> <name> --rollback --sha <sha>
+vipengele-infra release app <env> <name> --rollback --sha <sha>
 ```
 
 Each release extracts the bundle into a per-SHA directory and atomically re-points the `current` symlink
@@ -65,4 +65,4 @@ leaves the served root in a half-written state.
 
 - [Ingress](./ingress) — the proxy tier that serves the app (its `ingress:` FK)
 - [Gateway](./gateway) — the other north-south tier (the daemon API edge)
-- [`inforge release`](/cli/releases) — the release store and delivery
+- [`vipengele-infra release`](/cli/releases) — the release store and delivery

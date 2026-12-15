@@ -11,7 +11,7 @@ issue: "#171"
 > rather than removed — see the "As-shipped mesh delivery" amendment at the end. The service path
 > shipped as described here._
 
-*Retires Infisical as inforge's runtime secrets backend (superseding the provider-fetch half of
+*Retires Infisical as vipengele-infra's runtime secrets backend (superseding the provider-fetch half of
 ADR-0010); reverses ADR-0033's pull decision for mesh leaf delivery now that its root cause
 (tmpfs-only persistence) no longer holds; extends ADR-0017's git-committed age store and
 ADR-0025's grants all the way to the on-host boundary.*
@@ -19,7 +19,7 @@ ADR-0025's grants all the way to the on-host boundary.*
 ## Context
 
 A ground-up `wardnet-infrastructure/prd` deploy hit Infisical's SaaS plan wall: `Failed to create
-workspace due to plan limit reached` on the 4th project. inforge creates one Infisical project per
+workspace due to plan limit reached` on the 4th project. vipengele-infra creates one Infisical project per
 `(container, environment)` (`InfisicalSecretsAdapter.ensureWorkspace`), so any real topology needs
 far more than the free tier's 3 projects.
 
@@ -28,18 +28,18 @@ rejected:
 
 - Its Postgres becomes a **central honeypot** — every service's secret value, for every
   environment, decryptable in one place. This is a strictly worse blast-radius shape than what
-  inforge already does elsewhere (per-service Postgres roles via grants, per-host mesh identities).
+  vipengele-infra already does elsewhere (per-service Postgres roles via grants, per-host mesh identities).
 - It adds a VM + database that must be operated, backed up, and kept available — infrastructure
-  inforge doesn't otherwise need to run for itself.
+  vipengele-infra doesn't otherwise need to run for itself.
 - It introduces a **boot-time network dependency**: a service can't start without reaching the
-  vault, even though inforge is fundamentally a git-ops, deploy-driven tool.
+  vault, even though vipengele-infra is fundamentally a git-ops, deploy-driven tool.
 
-**Decision: eliminate the runtime secrets backend entirely.** inforge already has a git-committed,
+**Decision: eliminate the runtime secrets backend entirely.** vipengele-infra already has a git-committed,
 age-encrypted secret store (`source/infra/internal/secretstore`, ADR-0017) as its source of truth, and already
 age-encrypts material to each host's own SSH host key for delivery (`source/infra/internal/agehost`). This ADR
 extends that existing model all the way to the runtime boundary: secret **values** (not just a
 provider login credential) are resolved at deploy/renew time, age-encrypted directly to the
-target host's SSH key, and delivered over the same SSH transport inforge already uses. There is no
+target host's SSH key, and delivered over the same SSH transport vipengele-infra already uses. There is no
 backend, no central store of decryptable values, no plan wall, and boot no longer depends on a
 reachable vault.
 
@@ -83,12 +83,12 @@ the next incidental restart.
 leaf material lived only in tmpfs — a reboot before the next scheduled pull left the proxy with
 nothing to restore from. That root cause is gone: the encrypted source is now persistent
 (`secrets.age`), so a reboot re-decrypts fresh material from disk regardless of when the last
-renewal ran. `inforge pki renew` — which already resolves per-host SSH targets and keys for its
+renewal ran. `vipengele-infra pki renew` — which already resolves per-host SSH targets and keys for its
 existing baseline-trigger step — instead SSH-pushes the updated `secrets.age` directly, then
 unconditionally signals reload-or-restart (renewal always mints a fresh leaf, so it always differs;
 no hash-gating is needed on this path, matching the daily pull model's implicit always-reload
 behavior today). This removes both on-host renewal timers (`wardnet-<svc>-renew.timer`,
-`wardnet-mesh-renew.timer`) and both pull subcommands (`inforge-agent project`, `mesh-project`) —
+`wardnet-mesh-renew.timer`) and both pull subcommands (`vipengele-infra-agent project`, `mesh-project`) —
 nothing is left to poll or retry against. The mesh proxy's `ExecStartPre` self-heal pull also goes
 away: since `secrets.age` is persistent, a reboot's ordinary boot flow (decrypt → project → start)
 *is* the self-heal, with no special pre-step. The placeholder self-signed-cert seed is unrelated to
@@ -129,26 +129,26 @@ retry harness in `fetch.go` are deleted too, replaced by a plain local decrypt-a
   key; strictly smaller blast radius than a shared vault.
 - No VM/database to operate, back up, or keep available; no SaaS plan wall.
 - Boot no longer depends on a reachable external service.
-- Secret rotation via a plain `inforge deploy` now actually restarts/reloads the affected service —
+- Secret rotation via a plain `vipengele-infra deploy` now actually restarts/reloads the affected service —
   a correctness improvement over today's silent no-op.
 - Fewer moving parts on-host: no renewal timers, no pull/retry machinery, no provider REST client
   in the agent binary.
 
 **Losses (accepted):**
 
-- No backend-side runtime secret rotation without a deploy or renew — acceptable, since inforge is
+- No backend-side runtime secret rotation without a deploy or renew — acceptable, since vipengele-infra is
   deploy-driven; a secret change is a merge + deploy/renew anyway.
 - No central read-audit log — acceptable for a self-hosted, single-tenant deployment.
-- `inforge pki renew` now requires outbound SSH reachability to every mesh/mtls host at renewal
+- `vipengele-infra pki renew` now requires outbound SSH reachability to every mesh/mtls host at renewal
   time (today's pull model only needed the host to reach the provider). This is not new capability
   — `meshBaseline`'s existing post-deploy trigger step already SSHes to every mesh host — but it
   does mean renewal's reliability now depends on SSH reachability rather than on the provider being
   up, a real trade-off worth naming rather than one to relitigate.
 - Compiled-in age-encryption keys and the git-committed store remain the single source of truth;
-  losing `INFORGE_SECRETS_KEY` still means losing the ability to rotate secrets (unchanged from
+  losing `VIPENGELE_INFRA_SECRETS_KEY` still means losing the ability to rotate secrets (unchanged from
   today — not a new risk introduced by this ADR).
 
-This does not change `inforge pki renew`'s standing invariant that it never runs Pulumi
+This does not change `vipengele-infra pki renew`'s standing invariant that it never runs Pulumi
 (`.agents/rules/pki-renew-never-runs-pulumi.md`) — the new SSH push is an imperative step alongside
 the existing imperative leaf-minting, exactly like the deploy-time SSH trigger `meshBaseline` already
 performs.
@@ -164,12 +164,12 @@ reconciliation is recorded here rather than by rewriting the decision above (the
 
 - **The artifact is `leaf.age`, not `secrets.age`.** The mesh proxy has never received deploy-time
   secret material — deploy only writes the secret-free on-host mesh descriptor. The leaf + trust
-  bundle content is delivered *later* by `inforge pki renew`'s SSH push as `leaf.age` at
+  bundle content is delivered *later* by `vipengele-infra pki renew`'s SSH push as `leaf.age` at
   `meshpaths.LeafPath` (single-sourced in `source/infra/internal/meshpaths`), an aggregate of each co-located
   service's leaf + one concatenated per-host trust bundle, age-encrypted to the host's own SSH host
   key. There is no `/etc/wardnet/mesh/secrets.age`.
 - **`mesh-project` was NOT removed; it became a purely local decrypt.** nginx cannot decrypt age
-  itself, so the mesh unit's `ExecStartPre` runs `inforge-agent mesh-project <dir>`. Under this ADR
+  itself, so the mesh unit's `ExecStartPre` runs `vipengele-infra-agent mesh-project <dir>`. Under this ADR
   it is a *local* operation — decrypt whatever `leaf.age` already sits on disk and project each PEM
   into the tmpfs `RuntimeDir` (owner nginx, `0400`) — with no network fetch, no retry loop, and no
   timer. It is `-`-prefixed in the unit so an absent or corrupt `leaf.age` (first boot, before the
@@ -181,5 +181,5 @@ reconciliation is recorded here rather than by rewriting the decision above (the
   (local decrypt → project → start) restores the proxy with no external dependency. What was removed
   is the pull/poll/retry machinery and the on-host renewal timers, exactly as the body states.
 
-The `inforge-agent project` (service pull) subcommand and the per-service renewal timers were
+The `vipengele-infra-agent project` (service pull) subcommand and the per-service renewal timers were
 removed as described; `mesh-project` was retained in its local-decrypt form for the reason above.

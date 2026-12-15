@@ -8,7 +8,7 @@ import (
 )
 
 // TestEmbeddedSchemasAreStrictJSON asserts every embedded *.json schema is
-// strictly valid JSON — no trailing tokens. The jsonschema compiler inforge
+// strictly valid JSON — no trailing tokens. The jsonschema compiler vipengele-infra
 // uses tolerates trailing garbage (it decodes the first value and ignores the
 // rest), so a stray brace slipped past compileSchemas() silently; a stricter
 // consumer (jq, a jsonschema major bump, a CI lint) would then break

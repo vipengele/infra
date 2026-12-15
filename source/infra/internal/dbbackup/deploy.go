@@ -6,7 +6,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// DeployTarget is one logical database's deployment coordinates the `inforge db`
+// DeployTarget is one logical database's deployment coordinates the `vipengele-infra db`
 // commands resolve from the `dbDeployDescriptor` stack output — enough to SSH the
 // cluster host and to address the database's backups in R2. It enumerates EVERY
 // logical database (all clusters × all regions), not only backup-enabled ones:
@@ -18,7 +18,7 @@ type DeployTarget struct {
 	// Postgres database name (the pg_dump/pg_restore target and the R2 key segment).
 	Cluster  string `yaml:"cluster" json:"cluster" pulumi:"cluster"`
 	Database string `yaml:"database" json:"database" pulumi:"database"`
-	// HostDNS is the host's SSH/cloud-init DNS name; SSHUser is the account inforge
+	// HostDNS is the host's SSH/cloud-init DNS name; SSHUser is the account vipengele-infra
 	// connects as.
 	HostDNS string `yaml:"host_dns" json:"host_dns" pulumi:"host_dns"`
 	SSHUser string `yaml:"ssh_user" json:"ssh_user" pulumi:"ssh_user"`

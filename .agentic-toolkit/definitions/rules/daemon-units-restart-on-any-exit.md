@@ -1,6 +1,6 @@
 # A daemon has no correct exit: every long-running unit is Restart=always
 
-Every systemd unit inforge writes for a **long-running process** must carry all three of:
+Every systemd unit vipengele-infra writes for a **long-running process** must carry all three of:
 
 ```
 Restart=always
@@ -33,7 +33,7 @@ start silently. The guard holds unchanged under `Restart=always`.
 
 ## Applies to
 
-Every long-running unit, **whether inforge writes it or merely installs it**:
+Every long-running unit, **whether vipengele-infra writes it or merely installs it**:
 
 | | |
 |---|---|
@@ -51,7 +51,7 @@ host is served by it, so a permanent death there is a total edge outage.
 We do not own that unit file (an apt upgrade would overwrite it), so the policy is installed
 as `/etc/systemd/system/nginx.service.d/10-restart.conf` + `systemctl daemon-reload`.
 
-**A unit inforge does not author still runs on inforge's hosts, and is still inforge's
+**A unit vipengele-infra does not author still runs on vipengele-infra's hosts, and is still vipengele-infra's
 problem.** Any new long-running unit — written *or* installed — must adopt this policy.
 
 ## Why

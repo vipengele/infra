@@ -5,10 +5,10 @@
 // PEM (they are public); private keys are committed as age ciphertext. A
 // two-tier PKI's cold root key is encrypted to an offline operator recipient
 // that CI never holds, so CI literally cannot sign with it; a root-only PKI's
-// key is encrypted to the CI recipient (INFORGE_SECRETS_KEY) for delivery to a
+// key is encrypted to the CI recipient (VIPENGELE_INFRA_SECRETS_KEY) for delivery to a
 // designated online issuer at deploy.
 //
-// This file holds the pure-Go x509 primitives. All inforge binaries are
+// This file holds the pure-Go x509 primitives. All vipengele-infra binaries are
 // CGO_ENABLED=0 static, so key and certificate handling uses only stdlib
 // crypto — no openssl shell-out, no cgo.
 package pki
@@ -38,7 +38,7 @@ const rootValidity = 10 * 365 * 24 * time.Hour
 const intermediateValidity = 5 * 365 * 24 * time.Hour
 
 // leafValidity is how long a minted mesh leaf is valid. Leaves are re-minted by
-// `inforge pki renew` (non-disruptively — a running service keeps its in-memory
+// `vipengele-infra pki renew` (non-disruptively — a running service keeps its in-memory
 // cert until the host re-projects, #109), so the TTL only needs to comfortably
 // exceed the renew/reboot interval; 90 days gives a wide safety margin.
 const leafValidity = 90 * 24 * time.Hour
@@ -67,21 +67,21 @@ func clampToParent(now time.Time, desired time.Duration, parent *x509.Certificat
 
 // RootIdentityEnvVar names the environment variable that carries the offline
 // operator identity (AGE-SECRET-KEY-…) matching a two-tier PKI's rootRecipient.
-// `inforge pki init` prints that identity once; slice #106 reads it from here
+// `vipengele-infra pki init` prints that identity once; slice #106 reads it from here
 // to sign per-scope intermediates with the cold root. It is deliberately
-// distinct from secretstore.IdentityEnvVar (INFORGE_SECRETS_KEY): the cold root
+// distinct from secretstore.IdentityEnvVar (VIPENGELE_INFRA_SECRETS_KEY): the cold root
 // key must never be reachable by the CI master.
-const RootIdentityEnvVar = "INFORGE_PKI_ROOT_KEY"
+const RootIdentityEnvVar = "VIPENGELE_INFRA_PKI_ROOT_KEY"
 
 // RootIdentityFromEnv reads the offline root identity from RootIdentityEnvVar,
 // with an actionable error when it is unset. It mirrors
 // secretstore.IdentityFromEnv but is deliberately separate: this identity
 // unseals cold two-tier roots to mint intermediates and must never be the CI
-// master (INFORGE_SECRETS_KEY).
+// master (VIPENGELE_INFRA_SECRETS_KEY).
 func RootIdentityFromEnv() (string, error) {
 	id := strings.TrimSpace(os.Getenv(RootIdentityEnvVar))
 	if id == "" {
-		return "", fmt.Errorf("%s is unset — set it to the offline root identity (AGE-SECRET-KEY-…) printed by `inforge pki init`", RootIdentityEnvVar)
+		return "", fmt.Errorf("%s is unset — set it to the offline root identity (AGE-SECRET-KEY-…) printed by `vipengele-infra pki init`", RootIdentityEnvVar)
 	}
 	return id, nil
 }
@@ -193,7 +193,7 @@ func intermediateTemplate(parent *x509.Certificate, subject pkix.Name) (*x509.Ce
 
 // ReSignIntermediate re-issues an intermediate CA certificate over an existing
 // intermediate's public key and subject, signed by newParent (a new root) using
-// newParentKey. It is the heart of a dual-root rotation (`inforge pki rotate
+// newParentKey. It is the heart of a dual-root rotation (`vipengele-infra pki rotate
 // --root`): the intermediate's private key is deliberately *preserved* — only
 // the issuer changes — so every leaf the intermediate already signed keeps
 // verifying, and the mesh (which anchors on the intermediate's public key) is

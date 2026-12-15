@@ -7,12 +7,12 @@ date: 2026-07-12
 
 [ADR-0017](0017-git-native-encrypted-secret-store.md) shaped the store as `containers: { container → { KEY →
 ciphertext } }`, and every `vault:<KEY>` source resolved against the declaring service's **`container:`**.
-The CLI, however, has always taken a *service* name (`inforge secret set <env> <service> <KEY>`) and quietly
+The CLI, however, has always taken a *service* name (`vipengele-infra secret set <env> <service> <KEY>`) and quietly
 rewritten it to that service's container.
 
 The two do not mean the same thing. `ddns` and `tunneller` both declare `container: edge`, so they shared one
 secret namespace: `vault:OTEL_AUTH_TOKEN` in both manifests was **literally the same stored entry**, and
-`inforge secret set prd ddns FOO` also wrote `tunneller`'s `FOO`. Nothing in the authoring surface said so.
+`vipengele-infra secret set prd ddns FOO` also wrote `tunneller`'s `FOO`. Nothing in the authoring surface said so.
 The blast radius of a secret was the container; the unit an operator thought they were rotating was the
 service.
 
@@ -38,7 +38,7 @@ Leaving a security boundary welded to it would make that evolution a security ev
   segregation). It must not regain a secret meaning; see the rule
   `reserved-secrets-live-outside-service-namespace`.
 
-- **`reserved:` is untouched.** Inforge-internal env-level secrets (the OTLP credential, the Grafana token,
+- **`reserved:` is untouched.** vipengele-infra-internal env-level secrets (the OTLP credential, the Grafana token,
   the R2 backup keys) stay keyed by (namespace, KEY) in their own disjoint map. They are referenced by no
   service, so a per-service key would be meaningless.
 
@@ -61,9 +61,9 @@ Leaving a security boundary welded to it would make that evolution a security ev
 
 ## Consequences
 
-- Existing environments must reshuffle `secrets.enc.yaml` by hand once. `inforge validate` names every
+- Existing environments must reshuffle `secrets.enc.yaml` by hand once. `vipengele-infra validate` names every
   missing `(service, KEY)` pair and every orphaned entry, so the edit is mechanical and verifiable.
-- A rotation is now genuinely per-service: `inforge secret set prd ddns OTEL_AUTH_TOKEN` no longer moves
+- A rotation is now genuinely per-service: `vipengele-infra secret set prd ddns OTEL_AUTH_TOKEN` no longer moves
   `tunneller`'s value. The cost is that rotating a *shared* upstream credential is N commands, one per
   consuming service — which is the honest shape of the operation.
-- `inforge secret set`'s "restart the consuming service" hint is now one line, not one per container sibling.
+- `vipengele-infra secret set`'s "restart the consuming service" hint is now one line, not one per container sibling.

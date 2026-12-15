@@ -28,7 +28,7 @@ absent (it must not clobber a released bundle on re-provision); the release path
 
 Any code in `cmd/`, `internal/`, or `source/infra/program/` that points or repoints an app's
 `current` symlink or names a per-SHA bundle directory. Current consumers:
-`source/infra/program/program.go` (`appProvisionScript`) and `source/infra/cmd/inforge/release.go`
+`source/infra/program/program.go` (`appProvisionScript`) and `source/infra/cmd/vipengele-infra/release.go`
 (`appReleaseScript`, `appRollbackScript`). Mirrors `use-internal-app-for-app-paths`.
 
 ## Example

@@ -28,20 +28,20 @@ them died.
 
 ## Decisions
 
-- **Two planes, one noun.** Operator-facing commands all live under `inforge service`
+- **Two planes, one noun.** Operator-facing commands all live under `vipengele-infra service`
   (which already hosts `restart`). Underneath, they split by substrate: the **SSH plane**
-  (systemd + shell on a host inforge already reaches as a sudo-capable `deploy` user) and
+  (systemd + shell on a host vipengele-infra already reaches as a sudo-capable `deploy` user) and
   the **in-process plane** (HTTP the service itself must implement). That split is
   load-bearing for *us* — it decides what needs Rust — but it is an implementation fact, so
   it never surfaces as a CLI noun. An operator restarting a service should not have to know
-  which mechanism carries the verb. A second noun, `inforge host`, covers machine-level
+  which mechanism carries the verb. A second noun, `vipengele-infra host`, covers machine-level
   operations; it is **pure SSH, with no resident daemon** (see Rejected).
 
-- **inforge owns and evolves the contract; services implement it partially.** inforge
+- **vipengele-infra owns and evolves the contract; services implement it partially.** vipengele-infra
   already defines an opinionated runtime contract with the services it deploys — the
-  strict-decoded `agent.Descriptor` (v7), the reserved `INFORGE_*` env namespace, the
+  strict-decoded `agent.Descriptor` (v7), the reserved `VIPENGELE_INFRA_*` env namespace, the
   `MTLS_*_PATH` reservations, the mesh's `X-Mesh-Target`/`X-Service-Identity` header
-  semantics. An admin contract is the same species. Pretending inforge is application-
+  semantics. An admin contract is the same species. Pretending vipengele-infra is application-
   agnostic here would be fiction, and a "generic transport" alternative would still only
   ever be pointed at one admin API — just with no validation, no version check, and no
   typed errors. Paths and payloads are single-sourced in `source/infra/internal/adminapi`, the way
@@ -64,7 +64,7 @@ them died.
   `DeployTarget` carries `AdminPort` so the CLI resolves it from the same stack output it
   resolves hosts from, and targeting can never disagree with deploy.
 
-- **NOT the health port.** inforge supports a cross-host backend, and for one the firewall
+- **NOT the health port.** vipengele-infra supports a cross-host backend, and for one the firewall
   opens the service's `health_probes_port` to the **private network CIDR**. Sharing that
   port would mean the admin API silently goes on the wire the first time somebody rehomes a
   service to a different host from its ingress — an exposure produced by a change nobody
@@ -73,14 +73,14 @@ them died.
   not in that path at all. A separate port keeps the admin surface out of every firewall and
   nginx derivation entirely.
 
-- **inforge injects the bind address; the manifest only names the port.** `buildEnv` emits
-  `INFORGE_ADMIN_ADDR = 127.0.0.1:<admin_port>` (reserved name, rejected as an
+- **vipengele-infra injects the bind address; the manifest only names the port.** `buildEnv` emits
+  `VIPENGELE_INFRA_ADMIN_ADDR = 127.0.0.1:<admin_port>` (reserved name, rejected as an
   `environment:` key by validate). Were the address authored like `HEALTH_LISTEN_ADDR`, then
   `0.0.0.0` would be one careless edit away and loopback-only would be a convention we merely
   trust people to follow — which is exactly what the separate port was meant to escape. The
-  manifest says *which port*; inforge says *which interface*. There is no syntax in which an
+  manifest says *which port*; vipengele-infra says *which interface*. There is no syntax in which an
   operator can express "expose admin on the network". This is the same division that already
-  governs `mesh.port` (authored) and `INFORGE_MESH_URL` (injected).
+  governs `mesh.port` (authored) and `VIPENGELE_INFRA_MESH_URL` (injected).
 
 - **The runtime log-level override is always time-boxed.** `PUT /admin/log-filter` takes an
   optional `ttl_seconds` (default 30m, ceiling 6h); on expiry the process reverts to the
@@ -98,7 +98,7 @@ them died.
   `wardnet_common::loop_health::LoopHealth` reporter: first failure WARN, repeats suppressed
   to DEBUG, **recovery INFO with the failure count and run duration**, steady-state success
   silent. This is the actual fix for the motivating incident and needs no contract, no port,
-  and no inforge change — the 403 burst becomes two lines that say what happened instead of
+  and no vipengele-infra change — the 403 burst becomes two lines that say what happened instead of
   3,031 that do not. Note it would *not* have been fixed by a debug toggle: the success path
   logged nothing **at any level**, so `RUST_LOG=debug` would have produced the same silence.
 
@@ -137,10 +137,10 @@ them died.
   fault run.
 
 - **A mesh ping answered by the mesh proxy, not the service.** A reserved
-  `location = /_inforge/ping` in `meshnginx.ingressServer`, **inside the allow guard**,
+  `location = /_vipengele-infra/ping` in `meshnginx.ingressServer`, **inside the allow guard**,
   returning 200 (or 403 to a disallowed caller). Derived and injected into every callee's
   render, never authored — like gateway routes — and validate rejects any authored
-  `public_paths`/`internal_paths` entry under the reserved `/_inforge/` prefix. A single call
+  `public_paths`/`internal_paths` entry under the reserved `/_vipengele-infra/` prefix. A single call
   through the caller's loopback egress then exercises the whole chain: egress config, routing
   table, network reachability, the TLS handshake (both leaves *and* the trust bundle), and
   the allow-list — every layer that failed in the incident — with no side effects. Answering
@@ -152,7 +152,7 @@ them died.
 - **Artifact integrity is a three-way checksum comparison, not a self-reported build SHA.**
   A service deploy untars over a flat, static path (`/srv/wardnet/<svc>/<binary>` — no `<sha>`
   dir, no `current` symlink, unlike apps), so today *nothing on the host knows which SHA is
-  running*. inforge records what it delivered in an on-host release manifest; `service
+  running*. vipengele-infra records what it delivered in an on-host release manifest; `service
   instances` then compares **delivered** (the manifest) vs **on disk** (`sha256sum` of the
   binary) vs **executing** (`sha256sum /proc/<MainPID>/exe`, which resolves to the inode the
   process is actually running). `delivered ≠ on disk` means the files were modified after
@@ -160,7 +160,7 @@ them died.
   restarted onto it — running yesterday's code while every dashboard claims otherwise, a
   silent failure invisible to any manifest-based check. This needs no Rust, no `build.rs`,
   and no contract field, and it detects strictly more than a baked-in git SHA would.
-  Deploy-through-inforge remains a **policy**: the `deploy` user has sudo by necessity, so
+  Deploy-through-vipengele-infra remains a **policy**: the `deploy` user has sudo by necessity, so
   this is tamper-**evident**, not tamper-**proof**. It catches accident, drift, and staleness
   — not an attacker who already owns the box.
 
@@ -212,7 +212,7 @@ process I looked at ten minutes ago?"*, which nothing else can.
 
 - **`restart` as a contract endpoint.** A process restarting itself over its own HTTP endpoint
   must exit and trust systemd's `Restart=` to catch it — no ordering control, no failure
-  reporting. `inforge service restart` (SSH + `systemctl restart` + `is-active` verification)
+  reporting. `vipengele-infra service restart` (SSH + `systemctl restart` + `is-active` verification)
   is strictly better and, crucially, **works on a wedged process that cannot answer HTTP** —
   which is exactly when you most want to restart it.
 
@@ -221,8 +221,8 @@ process I looked at ten minutes ago?"*, which nothing else can.
   on the host can already make a fully-authenticated mesh call as that service. It is an SSH-
   plane verb, costing nothing in Rust and nothing in contract surface.
 
-- **A resident inforge host daemon.** The architecture has consistently *removed* long-lived
-  inforge machinery from hosts — ADR-0035 killed the pull timers for push-over-SSH, the agent
+- **A resident vipengele-infra host daemon.** The architecture has consistently *removed* long-lived
+  vipengele-infra machinery from hosts — ADR-0035 killed the pull timers for push-over-SSH, the agent
   `exec()`s into the service rather than supervising it, the mesh `ExecStartPre` is a one-shot
   local decrypt. A daemon reverses all of it: a listener, its own authentication (loopback-only
   makes it useless remotely, so mTLS, so a leaf, so mesh membership…), its own update path, and
@@ -233,9 +233,9 @@ process I looked at ten minutes ago?"*, which nothing else can.
 ## Consequences
 
 - Services need `admin_port` on the manifest to have any admin surface at all; without it,
-  inforge reports "no admin surface" and the SSH-plane commands still work. Adoption is
+  vipengele-infra reports "no admin surface" and the SSH-plane commands still work. Adoption is
   therefore incremental and never blocking.
-- The reserved `/_inforge/` mesh path prefix and the `INFORGE_ADMIN_ADDR` env name join the
+- The reserved `/_vipengele-infra/` mesh path prefix and the `VIPENGELE_INFRA_ADMIN_ADDR` env name join the
   existing reservation set that `validate` enforces.
 - `source/infra/internal/adminapi` becomes the single source of truth for admin paths and payloads —
   producer and consumer derive from it, so they cannot drift.

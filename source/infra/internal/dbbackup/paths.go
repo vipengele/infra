@@ -16,7 +16,7 @@ import (
 
 const (
 	// ConfDir holds the R2 credential EnvironmentFile and the per-database backup
-	// scripts inforge writes.
+	// scripts vipengele-infra writes.
 	ConfDir = "/etc/wardnet/backups"
 
 	// CredentialPath is the systemd EnvironmentFile (0600, root) carrying the
@@ -26,7 +26,7 @@ const (
 )
 
 // AuthSecretNamespace / the two key names locate the backup-scoped R2 credential in
-// the env's secrets.enc.yaml. It is an inforge RESERVED secret (like the
+// the env's secrets.enc.yaml. It is an vipengele-infra RESERVED secret (like the
 // observability OTLP credential, #169) — it lives under the store's `reserved:`
 // namespace, referenced by no service and read directly by the deploy, so a user
 // service may use the container name "backups" without colliding. It is stored as

@@ -1,5 +1,5 @@
 // Package types defines the declarative resource specs, provider interfaces,
-// and the manifest contract that make up the inforge Toolkit domain.
+// and the manifest contract that make up the vipengele-infra Toolkit domain.
 //
 // Specs are unmarshalled from a project's YAML resource files (see
 // internal/loader); defaults that yaml.v3 cannot apply are normalised by the
@@ -12,7 +12,7 @@ import (
 	"strings"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"github.com/wardnet/inforge/internal/meshnginx"
+	"go.vipengele.org/infra/v6/internal/meshnginx"
 	"gopkg.in/yaml.v3"
 )
 
@@ -156,7 +156,7 @@ type ComputeSpec struct {
 	DeployUser    *DeployUserSpec `yaml:"deploy_user,omitempty"`
 }
 
-// DnsRecord is one A-record inforge derives and creates against a region's DNS
+// DnsRecord is one A-record vipengele-infra derives and creates against a region's DNS
 // authority (see regions.DnsAuthority). Records are never hand-authored: they are
 // derived from hosts (the "<compute>.vm" record) and from service ingress (the
 // "<svc>.svc" record plus any vanity FQDNs). The FQDN is fully resolved and
@@ -165,7 +165,7 @@ type ComputeSpec struct {
 // tags.
 type DnsRecord struct {
 	// Name is the unique resource-name component (e.g. "bridge-vm", "bridge-svc",
-	// "key-broker-inforge") used to build the Pulumi logical name.
+	// "portal-edge") used to build the Pulumi logical name.
 	Name string
 	// RecordName is the zone-relative DNS name the authority appends its zone to
 	// (e.g. "bridge.vm.prd.use1", or "@" at the apex).
@@ -180,7 +180,7 @@ type DnsRecord struct {
 // on one host. It is deliberately single-instance — no HA/replication — despite the
 // word "cluster" (PostgreSQL's own term for one initdb instance managing several
 // databases). Host is a same-scope compute FK, REQUIRED when the resolved provider
-// is self-hosted (inforge installs Postgres on that host) and FORBIDDEN when a
+// is self-hosted (vipengele-infra installs Postgres on that host) and FORBIDDEN when a
 // managed provider is used. The volume size is not authored here — it is derived
 // from the sizes of the cluster's logical databases (see DatabaseSpec.SizeGB).
 type DatabaseClusterSpec struct {
@@ -279,7 +279,7 @@ const (
 // the callee-side allow list of who may call it (bare service names, enforced at
 // this service's local mesh; include "gateway" to be reachable by daemon traffic
 // through the north-south gateway). A pki: service with no mesh block can still make
-// outbound mesh calls (INFORGE_MESH_URL) but exposes nothing inbound.
+// outbound mesh calls (VIPENGELE_INFRA_MESH_URL) but exposes nothing inbound.
 type MeshSpec struct {
 	Port            int      `yaml:"port"`                     // loopback backend port this service serves mesh traffic on (plain HTTP)
 	AllowedServices []string `yaml:"allowed_services"`         // bare service names permitted to call this service over the mesh
@@ -337,13 +337,13 @@ type ServiceSpec struct {
 	Routes           []RouteSpec       `yaml:"routes,omitempty"`             // typed inbound routes (tls-termination / forward) realized on the referenced ingress's nginx
 	HealthProbesPort int               `yaml:"health_probes_port,omitempty"` // backend port this service serves health checks on; surfaced through the ingress's (or, for a gateway-listed service without ingress, the gateway's) public health port, Host-demuxed by the service FQDN
 	HealthProbePaths []string          `yaml:"health_probe_paths,omitempty"` // exact request paths the health server proxies to HealthProbesPort — anything else 404s; required (>=1) when HealthProbesPort is set (allowlist-only, ADR-0034)
-	ExposedPorts     []ExposedPort     `yaml:"exposed_ports,omitempty"`      // ports the service binds that inforge opens on the host's private network only (never the public internet), for peer/service-to-service traffic; needs no ingress (ADR-0029)
+	ExposedPorts     []ExposedPort     `yaml:"exposed_ports,omitempty"`      // ports the service binds that vipengele-infra opens on the host's private network only (never the public internet), for peer/service-to-service traffic; needs no ingress (ADR-0029)
 	Mesh             *MeshSpec         `yaml:"mesh,omitempty"`               // east-west mesh exposure: the loopback port peers reach + the callee-side allow list (ADR-0032)
 	Grants           []GrantSpec       `yaml:"grants,omitempty"`             // permissioned access to Grantable resources (database/pki), materialized as env vars (ADR-0025)
 	Environment      map[string]string `yaml:"-"`                            // env-var-name → source DSL string (ref:, vault:KEY, env:VAR, or literal); loaded from the service's sibling environment.yaml, not the manifest; the secrets provider is derived from the region, not the service
 }
 
-// ExposedPort is one private-network port a service binds (ADR-0029): inforge opens
+// ExposedPort is one private-network port a service binds (ADR-0029): vipengele-infra opens
 // it on the host's private-network CIDR only, never the public internet. It is the
 // private sibling of compute.firewall.inbound (which is public). Unlike that rule,
 // the port is a plain integer (no ranges) and proto is tcp/udp only (no icmp), so it
@@ -362,7 +362,7 @@ type ExposedPort struct {
 // independent root each); global/pki/<name> is region-less.
 //
 // The manifest only DECLARES that the CA should exist. Its material (root cert +
-// age-encrypted root key) is generated separately, by `inforge pki add <env>
+// age-encrypted root key) is generated separately, by `vipengele-infra pki add <env>
 // <name> --topology root-only`, into the environment's pki.enc.yaml — and a grant
 // on a declared-but-ungenerated PKI is rejected by validate.checkGrants, since it
 // would have nothing to deliver.
@@ -427,7 +427,7 @@ type IngressRoute struct {
 // disk, derived from one app resource that references the ingress (ADR-0026,
 // slice C). Unlike an IngressRoute it has no backend: nginx terminates ACME TLS
 // for the app's single FQDN and serves files from Root (the on-host document
-// root, an inforge-managed `current` symlink the release path swaps). FQDN is the
+// root, an vipengele-infra-managed `current` symlink the release path swaps). FQDN is the
 // clean dotted app form (naming.AppFQDN), fully resolved (scope slug + base
 // domain) before it reaches the provider, so the provider stays a pure
 // renderer/installer. Spa selects the deep-link fallback: any non-file path
@@ -520,7 +520,7 @@ type NetworkOutputs struct {
 // The four metadata fields below are provider-supplied OTel resource-identity facts,
 // known at plan time (plain strings, not Pulumi outputs). They are the host/cloud
 // ground truth a running process cannot determine for itself; renderDescriptor reads
-// them off the host's outputs and injects them as INFORGE_* env vars (ADR-0030), and
+// them off the host's outputs and injects them as VIPENGELE_INFRA_* env vars (ADR-0030), and
 // the host metrics collector (ADR-0031) stamps the same values. A provider that does
 // not supply one leaves it empty, and the empty value is omitted downstream.
 type ComputeOutputs struct {
@@ -672,7 +672,7 @@ type NetworkProvider interface {
 // Listen ports plus :80 for ACME) and private ports (a backend's route Target
 // ports, scoped to the private network CIDR) — the program derives them so the
 // firewall stays a pure consumer. Secret delivery is no longer a compute-creation
-// concern: secrets are fetched at runtime by inforge-agent, so there is no
+// concern: secrets are fetched at runtime by vipengele-infra-agent, so there is no
 // bootstrap document.
 //
 // Contract: when spec.DeployUser is set, an implementation MUST provision that
@@ -750,7 +750,7 @@ type DnsProvider interface {
 // routes of every service and the apps that point at that host. hostKey is the
 // canonical compute specKey of the ingress host (used to name the Pulumi command
 // resources); host carries its public IP; deployUser is the sudo-capable account
-// inforge connects as over SSH (the ingress host's deploy user); routes are the
+// vipengele-infra connects as over SSH (the ingress host's deploy user); routes are the
 // typed inbound routing entries (tls-termination / forward), with FQDNs already
 // env-scoped by the caller and Backend filled for co-located routes; apps are the
 // static front-ends nginx serves from disk (slice C), each with its FQDN and root
@@ -835,7 +835,7 @@ type SSHConfig struct {
 	AuthorizedKeys  string `yaml:"authorizedKeys"`
 	DeployPublicKey string `yaml:"deployPublicKey"`
 	// DeployPrivateKey is the private half of the deploy keypair. It is
-	// authentication/transport only: it lets inforge SSH the host (which trusts
+	// authentication/transport only: it lets vipengele-infra SSH the host (which trusts
 	// the public half via provision.sh) to realize host-level resources such as
 	// tls-termination. It encrypts nothing.
 	//
@@ -846,7 +846,7 @@ type SSHConfig struct {
 	//
 	// It is a deploy-time secret: never read from variables.yaml (hence
 	// `yaml:"-"`), but injected by the program from stack config
-	// (deploy_private_key) or INFORGE_DEPLOY_PRIVATE_KEY. A committed private key
+	// (deploy_private_key) or VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY. A committed private key
 	// would violate "never commit secrets".
 	DeployPrivateKey string `yaml:"-"`
 }
@@ -914,16 +914,16 @@ func (s SecurityConfig) ResolvedRateLimit() *RateLimitProfile {
 
 // ObservabilityConfig is the optional env-level observability block (ADR-0031,
 // ADR-0038). When OTLPEndpoint is set (and the matching auth secret exists in the
-// env's secrets.enc.yaml), inforge installs the host VM-metrics collector on every
+// env's secrets.enc.yaml), vipengele-infra installs the host VM-metrics collector on every
 // VM. When it is empty, no collector is installed — the agent is always-on but gated
 // on this config being present, so an env that has not set up Grafana Cloud gets
 // nothing. OTLPEndpoint is the non-secret OTLP/HTTP base URL; the Basic-auth
 // credential is NOT here — it lives in secrets.enc.yaml under the reserved
 // observability container (see otelcol.AuthSecretRef).
 //
-// GrafanaURL is the non-secret base URL of the Grafana instance inforge pushes
+// GrafanaURL is the non-secret base URL of the Grafana instance vipengele-infra pushes
 // dashboards + alerts to (ADR-0038). When set (and the reserved grafana_token secret
-// exists), `inforge deploy` realizes the built-in dashboards for this env; empty
+// exists), `vipengele-infra deploy` realizes the built-in dashboards for this env; empty
 // means no dashboards are managed. The service-account token is NOT here — it is the
 // reserved secret observability/grafana_token (see grafana.TokenKey).
 type ObservabilityConfig struct {
@@ -977,7 +977,7 @@ type ContactPoint struct {
 // URLSecret names the reserved-secret key (observability/<URLSecret>) holding the
 // integration's inbound URL, which is a capability credential and so is never
 // inlined in the manifest. Escalation chains and on-call schedules are managed in
-// Grafana IRM; inforge only references the integration URL.
+// Grafana IRM; vipengele-infra only references the integration URL.
 type OnCallIntegration struct {
 	URLSecret string `yaml:"url_secret"`
 }
@@ -997,7 +997,7 @@ type WebhookIntegration struct {
 type Profile map[string]ProfileRoute
 
 // ProfileRoute is one severity's destination: exactly one of ContactPoint (a name
-// in the same file's contact_points) or Muted (suppress — inforge omits the alert).
+// in the same file's contact_points) or Muted (suppress — vipengele-infra omits the alert).
 type ProfileRoute struct {
 	ContactPoint string `yaml:"contact_point,omitempty"`
 	Muted        bool   `yaml:"muted,omitempty"`
@@ -1051,14 +1051,14 @@ func (r Resources) HasAny() bool {
 // its provider field, the effective provider is resolved from this block.
 // Compute applies to both network and compute specs (they share one cloud provider).
 // Database maps engine name to provider. When no override and no default is
-// configured, a database engine resolves to "self-hosted" (ADR-0036) — inforge
+// configured, a database engine resolves to "self-hosted" (ADR-0036) — vipengele-infra
 // installs and runs the engine on a compute host it provisions.
 type ProviderDefaults struct {
 	Compute  string            `yaml:"compute"`
 	Database map[string]string `yaml:"database"`
 }
 
-// SelfHostedProvider is the database provider value meaning inforge runs the engine
+// SelfHostedProvider is the database provider value meaning vipengele-infra runs the engine
 // itself on a compute host (ADR-0036), as opposed to a managed cloud database. It is
 // the default when a database-cluster names no provider and none is configured.
 const SelfHostedProvider = "self-hosted"
@@ -1077,7 +1077,7 @@ func ResolveProvider(override, class, engine string, d ProviderDefaults) string 
 		if p, ok := d.Database[engine]; ok && p != "" {
 			return p
 		}
-		// No override and no configured default: inforge self-hosts the engine
+		// No override and no configured default: vipengele-infra self-hosts the engine
 		// (ADR-0036). This is the flipped default that retires managed-by-default.
 		return SelfHostedProvider
 	}

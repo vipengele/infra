@@ -4,18 +4,18 @@ package cloudflare
 import (
 	cf "github.com/pulumi/pulumi-cloudflare/sdk/v6/go/cloudflare"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"github.com/wardnet/inforge/internal/naming"
-	"github.com/wardnet/inforge/internal/tags"
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/naming"
+	"go.vipengele.org/infra/v6/internal/tags"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // CloudflareDns creates Cloudflare A-records pointing at compute public IPs.
 type CloudflareDns struct {
-	zoneID   string
-	project  string
-	env      string
-	slug     string
-	// tagRecords controls whether inforge labels each DNS record with its
+	zoneID  string
+	project string
+	env     string
+	slug    string
+	// tagRecords controls whether vipengele-infra labels each DNS record with its
 	// resource tags. Record tags are a Cloudflare Enterprise-only feature; on
 	// other plans the API rejects them (error 9300, "exceeding the quota of 0"),
 	// so projects on non-Enterprise zones must disable this.

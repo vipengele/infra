@@ -73,7 +73,7 @@ $$`, QuoteLiteral(role), QuoteIdent(role))
 // stores. A longer name is SILENTLY TRUNCATED to this many bytes at CREATE ROLE / CREATE
 // DATABASE — even when double-quoted — so a too-long name is never the name the
 // deployment then uses, and two names sharing a MaxIdentifierLen-byte prefix collapse
-// onto ONE real object. Every identifier inforge derives is length-checked against it.
+// onto ONE real object. Every identifier vipengele-infra derives is length-checked against it.
 const MaxIdentifierLen = 63
 
 // CheckGroupRoleNames rejects a (role, database, owner) triple whose derived group-role
@@ -95,7 +95,7 @@ const MaxIdentifierLen = 63
 // not see these derived names. (The owner is checked too: it is a real CREATE ROLE
 // target, and a truncated owner is not the role `createdb -O` then names.)
 //
-// `inforge validate` reports all of this credential-free; the mint calls it as the
+// `vipengele-infra validate` reports all of this credential-free; the mint calls it as the
 // enforcement point, so a deploy that skipped validation still fails closed.
 func CheckGroupRoleNames(role, database, owner string) error {
 	if n := len(owner); n > MaxIdentifierLen {
@@ -183,7 +183,7 @@ $$`, QuoteLiteral(role), QuoteIdent(role), QuoteLiteral(password), QuoteIdent(ro
 // currently holds on database — its schema-public table/sequence privileges, the schema
 // and database privileges, its membership of the database's ro/rw group roles, and the
 // default privileges for future objects (both the entries keyed to the role itself and
-// the historical, mis-keyed superuser entries earlier inforge versions minted). It is
+// the historical, mis-keyed superuser entries earlier vipengele-infra versions minted). It is
 // run before re-applying the current permission's GRANTs so a re-mint is fully
 // declarative: downgrading a grant from rw to ro actually drops the write privileges
 // instead of leaving them in place (a REVOKE for a privilege the role never held is a

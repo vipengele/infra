@@ -2,10 +2,10 @@
 sidebar_position: 1
 ---
 
-# inforge.yaml
+# vipengele-infra.yaml
 
-The `inforge.yaml` file at the repo root is the project-level configuration. Every
-`inforge` command reads it (unless `--config` overrides the path).
+The `vipengele-infra.yaml` file at the repo root is the project-level configuration. Every
+`vipengele-infra` command reads it (unless `--config` overrides the path).
 
 ## Full schema
 
@@ -48,7 +48,7 @@ backend:
 
 #### `type: git-branch`
 
-State stored on a dedicated git branch. inforge fetches the branch before apply
+State stored on a dedicated git branch. vipengele-infra fetches the branch before apply
 and commits+pushes after a successful apply. Keeps state history out of the main branch.
 
 ```yaml
@@ -65,7 +65,7 @@ environment variables.
 ```yaml
 backend:
   type: s3
-  url: s3://my-bucket/inforge-state
+  url: s3://my-bucket/vipengele-infra-state
 ```
 
 Requires `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_REGION` env vars,
@@ -73,7 +73,7 @@ or an IAM role.
 
 #### `type: r2`
 
-State stored in Cloudflare R2 (S3-compatible). inforge translates `r2://` to the
+State stored in Cloudflare R2 (S3-compatible). vipengele-infra translates `r2://` to the
 correct S3-compatible endpoint automatically.
 
 ```yaml
@@ -101,13 +101,13 @@ providers:
 - **`compute`** — default provider name for all Compute resources. Network resources inherit this
   same default (there is no separate `network` key).
 - **`database.<engine>`** — default provider for [database-clusters](../resources/database-cluster) of
-  that engine. When unset it defaults to **`self-hosted`** — inforge installs and runs the engine on a
+  that engine. When unset it defaults to **`self-hosted`** — vipengele-infra installs and runs the engine on a
   compute host you provision (ADR-0036).
 
 When `providers:` is omitted every Compute and Network resource must declare `provider:`
-explicitly. Secrets need no provider configuration at all: inforge resolves a service's
+explicitly. Secrets need no provider configuration at all: vipengele-infra resolves a service's
 `vault:`/`ref:`/grant values at deploy time and age-encrypts them directly to the target host's own
-SSH key, delivering them over the same SSH connection inforge already uses to provision the host.
+SSH key, delivering them over the same SSH connection vipengele-infra already uses to provision the host.
 
 ### `backups`
 
@@ -120,19 +120,19 @@ backups:
 ```
 
 - **`bucket`** — the R2 bucket name per-database `pg_dump` archives are uploaded to. It is authored
-  **flat** (a bare bucket name, not an `r2://` URL or a path — inforge rejects a value containing `:` or
+  **flat** (a bare bucket name, not an `r2://` URL or a path — vipengele-infra rejects a value containing `:` or
   `/`); the R2 endpoint is derived from `CLOUDFLARE_ACCOUNT_ID`, exactly like the state/artifacts stores.
   Objects are keyed `<env>/<region>/<cluster>/<database>/<timestamp>.dump.gz`, so **one bucket serves
   every environment and region** (the region segment keeps a regional cluster's per-region backups
   apart).
 
-The backups bucket must be **distinct from both the state bucket and the artifacts bucket** — inforge
+The backups bucket must be **distinct from both the state bucket and the artifacts bucket** — vipengele-infra
 rejects the config otherwise. Backups hold sensitive full data with their own retention lifecycle, so
 they never colocate with Pulumi state or release tarballs.
 
 Backups need a **backup-scoped R2 credential** delivered to each cluster host — the two reserved
 secrets `backups/r2_access_key_id` and `backups/r2_secret_access_key` (see
-[`inforge secret --reserved`](../cli/secret#reserved-secrets---reserved) and
+[`vipengele-infra secret --reserved`](../cli/secret#reserved-secrets---reserved) and
 [Database — Backups](../resources/database#backups)). A `backups.bucket` set with no credential fails
 the deploy; a database with backups enabled and **no** `backups.bucket` configured also fails (set the
 bucket, or opt the database out with `backup.enabled: false`).

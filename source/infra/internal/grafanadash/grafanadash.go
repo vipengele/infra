@@ -1,5 +1,5 @@
-// Package grafanadash renders inforge's built-in Grafana dashboards as JSON, from
-// the metrics inforge owns (ADR-0038): host metrics (ADR-0031), Postgres metrics
+// Package grafanadash renders vipengele-infra's built-in Grafana dashboards as JSON, from
+// the metrics vipengele-infra owns (ADR-0038): host metrics (ADR-0031), Postgres metrics
 // (ADR-0037), and — added in a later slice — wardnet-cloud's RED + domain metrics.
 // It is pure and dependency-free (like internal/otelcol and internal/nginx): it builds
 // the dashboard model as nested maps and marshals it, so the Pulumi deploy path just

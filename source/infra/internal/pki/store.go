@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/wardnet/inforge/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 	"gopkg.in/yaml.v3"
 )
 
@@ -18,16 +18,16 @@ const FileName = "pki.enc.yaml"
 
 // header is prepended to every saved store file. The store is machine-managed:
 // hand-edits cannot produce valid ciphertext keys and would only corrupt it.
-const header = "# managed by `inforge pki` — do not edit by hand\n"
+const header = "# managed by `vipengele-infra pki` — do not edit by hand\n"
 
 // Topology values: the two trust-tree shapes of ADR-0024.
 const (
 	// TopologyTwoTier is a cold (offline) root plus one intermediate per active
-	// scope; inforge mints leaves from the scope's intermediate at deploy. The
+	// scope; vipengele-infra mints leaves from the scope's intermediate at deploy. The
 	// root key is encrypted to the offline rootRecipient — CI never holds it.
 	// This is the service mesh.
 	TopologyTwoTier = "two-tier"
-	// TopologyRootOnly is a root with no intermediate and no inforge leaf
+	// TopologyRootOnly is a root with no intermediate and no vipengele-infra leaf
 	// minting; the root key is delivered to a designated online issuer. The root
 	// key is encrypted to the CI recipient. This is the daemon PKI.
 	TopologyRootOnly = "root-only"
@@ -74,7 +74,7 @@ type PKI struct {
 	// rootRecipient (two-tier) or recipient (root-only).
 	Root Material `yaml:"root"`
 	// PreviousRoots holds superseded roots retained during a dual-root rotation
-	// overlap (`inforge pki rotate --root`). It is empty outside an overlap. A
+	// overlap (`vipengele-infra pki rotate --root`). It is empty outside an overlap. A
 	// root-anchoring consumer must trust both the active Root and every entry
 	// here until the rotation is finalized (`--finalize` clears it); see
 	// RootCerts. Each entry keeps its (cold) key so the rotation can be reasoned
@@ -106,7 +106,7 @@ func (p PKI) RootCerts() []string {
 
 // Store is the decoded form of an environment's committed PKI store. Its
 // structure — names, topologies, scopes, and every certificate — is readable
-// with no key at all, so `inforge validate` can check service references
+// with no key at all, so `vipengele-infra validate` can check service references
 // against it exactly as it checks `vault:` against the secret store.
 type Store struct {
 	// RootRecipient is the committed X25519 public key (age1…) two-tier cold
@@ -115,7 +115,7 @@ type Store struct {
 	// cannot sign with a cold root.
 	RootRecipient string `yaml:"rootRecipient"`
 	// Recipient is the CI master recipient (the same age1… recorded in the
-	// secret store), whose identity is INFORGE_SECRETS_KEY. Root-only issuer
+	// secret store), whose identity is VIPENGELE_INFRA_SECRETS_KEY. Root-only issuer
 	// keys are encrypted to it for deploy-time delivery.
 	Recipient string `yaml:"recipient"`
 	// PKIs maps PKI name -> hierarchy.
@@ -170,11 +170,11 @@ func Load(path string) (*Store, error) {
 		return nil, fmt.Errorf("parse pki store: %w", err)
 	}
 	if s.RootRecipient == "" || s.Recipient == "" {
-		return nil, fmt.Errorf("pki store %s is missing a recipient — the file is corrupt or was not created by `inforge pki init`", path)
+		return nil, fmt.Errorf("pki store %s is missing a recipient — the file is corrupt or was not created by `vipengele-infra pki init`", path)
 	}
 	for name, p := range s.PKIs {
 		if !ValidTopology(p.Topology) {
-			return nil, fmt.Errorf("pki store %s: PKI %q has unknown topology %q — the file is corrupt or was written by a newer inforge", path, name, p.Topology)
+			return nil, fmt.Errorf("pki store %s: PKI %q has unknown topology %q — the file is corrupt or was written by a newer vipengele-infra", path, name, p.Topology)
 		}
 	}
 	return &s, nil
@@ -221,7 +221,7 @@ func (s *Store) Set(name string, p PKI) {
 // previous roots (dual-root overlap), so verification keeps working mid-rotation.
 // Certs are plaintext in the store, so this needs no decryption. It errors if the
 // PKI is absent, any scope has no intermediate, or the PKI has no root cert (the
-// validator guarantees presence at `inforge validate` time, but renew double-checks).
+// validator guarantees presence at `vipengele-infra validate` time, but renew double-checks).
 func (s *Store) TrustBundle(pkiName string, scopes []string) (string, error) {
 	p, ok := s.Get(pkiName)
 	if !ok {

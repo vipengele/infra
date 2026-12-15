@@ -11,7 +11,7 @@ import (
 
 // TestRemoteCommandsWithDeleteSetDeleteBeforeReplace guards a class of bug that
 // once left three services' systemd units permanently missing in production
-// despite a "successful" `inforge deploy`: a remote.Command with both a Delete
+// despite a "successful" `vipengele-infra deploy`: a remote.Command with both a Delete
 // script and no DeleteBeforeReplace resource option is unsafe under Pulumi's
 // default create-before-delete replace order — the new resource's Create runs
 // (e.g. writing + enabling a unit), then the OLD resource's Delete runs right

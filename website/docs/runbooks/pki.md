@@ -6,7 +6,7 @@ sidebar_position: 1
 
 Step-by-step procedures for the lifecycle of the [service-mesh PKI](/cli/pki) — adding a region,
 and rotating or recovering each tier of the trust tree. They implement the lifecycle of
-[ADR-0024](https://github.com/wardnet/inforge/blob/main/docs/adr/0024-inforge-pki-service-mesh-and-daemon.md).
+[ADR-0024](https://github.com/vipengele/infra/blob/main/docs/adr/0024-vipengele-infra-pki-service-mesh-and-daemon.md).
 
 ## Before you start: two identities, two postures
 
@@ -14,19 +14,19 @@ Every PKI operation uses exactly one of two age identities — keep them separat
 
 | Identity | Env var | Holds | Used by |
 |---|---|---|---|
-| **Offline root** | `INFORGE_PKI_ROOT_KEY` | the cold root keys (printed once by `inforge pki init`) | `intermediate`, `rotate --intermediate`, `rotate --root`, `recover-intermediate` |
-| **CI master** | `INFORGE_SECRETS_KEY` | intermediate keys (for minting leaves) | `pki renew`, `deploy`, `releases deploy` |
+| **Offline root** | `VIPENGELE_INFRA_PKI_ROOT_KEY` | the cold root keys (printed once by `vipengele-infra pki init`) | `intermediate`, `rotate --intermediate`, `rotate --root`, `recover-intermediate` |
+| **CI master** | `VIPENGELE_INFRA_SECRETS_KEY` | intermediate keys (for minting leaves) | `pki renew`, `deploy`, `releases deploy` |
 
 The cold root identity must **never** reach CI. Operations that sign with the root run **offline**
-on an operator workstation that holds `INFORGE_PKI_ROOT_KEY`; operations that mint **leaves** run in
-CI (or from the infra repo) with `INFORGE_SECRETS_KEY`. The runbooks below say which posture each step
+on an operator workstation that holds `VIPENGELE_INFRA_PKI_ROOT_KEY`; operations that mint **leaves** run in
+CI (or from the infra repo) with `VIPENGELE_INFRA_SECRETS_KEY`. The runbooks below say which posture each step
 needs.
 
 The CI master identity is shared with the [secret store](/cli/secret): `pki.enc.yaml`'s `recipient:`
 is the same recipient `secrets.enc.yaml` uses. That is why
-[`inforge secret rotate`](/cli/secret#it-re-keys-the-pki-store-too) re-keys **both** files — the CI-held
+[`vipengele-infra secret rotate`](/cli/secret#it-re-keys-the-pki-store-too) re-keys **both** files — the CI-held
 intermediate keys (and a root-only PKI's root key) travel with the master key pair. The cold root does
-not: it is encrypted to the store's separate `rootRecipient`. If `INFORGE_SECRETS_KEY` leaked, rotating
+not: it is encrypted to the store's separate `rootRecipient`. If `VIPENGELE_INFRA_SECRETS_KEY` leaked, rotating
 it is not enough — the intermediate keys leaked with it, so
 [recover each intermediate](/runbooks/pki-recover-intermediate) afterwards.
 

@@ -8,8 +8,8 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wardnet/inforge/internal/types"
-	"github.com/wardnet/inforge/internal/yamldoc"
+	"go.vipengele.org/infra/v6/internal/types"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
 
 // await drains a StringOutput to its value. resolveRef builds its outputs from
@@ -40,15 +40,15 @@ func outputs() types.AllOutputs {
 }
 
 func TestResolveRefEnv(t *testing.T) {
-	t.Setenv("INFORGE_TEST_SOURCE", "from-the-environment")
-	got, err := resolveRef("env:INFORGE_TEST_SOURCE", "tenants", "eu-central", outputs())
+	t.Setenv("VIPENGELE_INFRA_TEST_SOURCE", "from-the-environment")
+	got, err := resolveRef("env:VIPENGELE_INFRA_TEST_SOURCE", "tenants", "eu-central", outputs())
 	require.NoError(t, err)
 	assert.Equal(t, "from-the-environment", await(t, got))
 }
 
 func TestResolveRefEnvUnsetFailsLoudly(t *testing.T) {
-	t.Setenv("INFORGE_TEST_SOURCE", "")
-	_, err := resolveRef("env:INFORGE_TEST_SOURCE", "tenants", "eu-central", outputs())
+	t.Setenv("VIPENGELE_INFRA_TEST_SOURCE", "")
+	_, err := resolveRef("env:VIPENGELE_INFRA_TEST_SOURCE", "tenants", "eu-central", outputs())
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "empty or unset",
 		"an unset variable must fail, never materialise an empty secret")

@@ -20,7 +20,7 @@ cert material. The Pulumi delivery (#161) realized the proxy on **only-when-abse
 self-signed placeholders** so `nginx -t` passes before real material exists. This
 ADR decides how real material lands and stays fresh.
 
-The working decision recorded before this slice was a **full SSH-push**: `inforge
+The working decision recorded before this slice was a **full SSH-push**: `vipengele-infra
 pki renew` would scp refreshed leaves/bundle to every mesh host and reload nginx.
 Designing it surfaced an unsolvable corner: `RuntimeDir` is tmpfs (deliberately —
 leaf keys never touch disk, and systemd must not own the dir's lifecycle), so a
@@ -47,7 +47,7 @@ a service:
   writes a **mesh descriptor** (`agent.MeshDescriptor`, v1, strict fields) plus a
   host-key-encrypted `credential.age` to `meshpaths.AgentDir`
   (`/etc/wardnet/mesh`).
-- **The pull.** `inforge-agent mesh-project <dir>` fetches the host's path and
+- **The pull.** `vipengele-infra-agent mesh-project <dir>` fetches the host's path and
   projects it into the tmpfs `RuntimeDir` (owner nginx, 0400, two-pass atomic set
   per `atomic-pem-projection`). It runs (a) as the mesh unit's **first
   ExecStartPre** — so a reboot re-seeds **real** material before nginx starts, the
@@ -59,14 +59,14 @@ a service:
   keeps whatever is on disk and nginx still starts), while the un-prefixed renew
   oneshot surfaces persistent pull breakage as a failed systemd unit, the
   monitorable signal that prevents a silent 90-day drift to leaf expiry.
-- **Renewal stays a pure provider write.** `inforge pki renew` mints per
+- **Renewal stays a pure provider write.** `vipengele-infra pki renew` mints per
   (service, scope) and writes the per-host aggregates (grouped by the same
   `source/infra/internal/meshplan` derivation the deploy realizes proxies from) — no SSH, no
   Pulumi, no deploy-key custody in the cron. Hosts converge on their own timer,
   the same contract services already had. Failures accumulate per host/service
   rather than aborting the run: one missing workspace must not starve every
   other consumer of fresh leaves.
-- **Deploy baseline.** `inforge deploy` (and `ephemeral up`) runs an imperative
+- **Deploy baseline.** `vipengele-infra deploy` (and `ephemeral up`) runs an imperative
   **post-up** step (`meshBaseline`): mint + provider-write via the renew core,
   then SSH each mesh host (targets from the new `meshDeployDescriptor` stack
   output) and `systemctl start wardnet-mesh-renew.service`. The trigger pushes a
@@ -87,8 +87,8 @@ a service:
 ## Consequences
 
 - Reboot self-heals with real material; keys stay tmpfs-only; renewal keeps its
-  "renew only writes the provider" philosophy and needs only `INFORGE_SECRETS_KEY`.
-- Deploy needs an SSH deploy key (`--ssh-key` / `INFORGE_DEPLOY_KEY`) for the
+  "renew only writes the provider" philosophy and needs only `VIPENGELE_INFRA_SECRETS_KEY`.
+- Deploy needs an SSH deploy key (`--ssh-key` / `VIPENGELE_INFRA_DEPLOY_KEY`) for the
   baseline trigger when the env has mesh hosts; a failed trigger degrades to
   timer-paced convergence, not a broken deploy target.
 - Two new single-source seams: `source/infra/internal/meshplan` (host grouping shared by

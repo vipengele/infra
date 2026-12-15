@@ -14,7 +14,7 @@ intentionally: the clone reads the source's resource tree while naming everythin
 
 ## Applies to
 
-`source/infra/program/program.go` (the `Run` entry point), `source/infra/cmd/inforge/ephemeral_up.go`
+`source/infra/program/program.go` (the `Run` entry point), `source/infra/cmd/vipengele-infra/ephemeral_up.go`
 (`mintReplicatedServiceLeaf` / `renewMeshCertsAs` calls), and any future call site that reads infra
 state or names a cloud object.
 

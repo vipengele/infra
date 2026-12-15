@@ -1,4 +1,4 @@
-// Package grafanaalert renders inforge's alert rules (ADR-0038 slice 3) into a
+// Package grafanaalert renders vipengele-infra's alert rules (ADR-0038 slice 3) into a
 // provider-agnostic model the Pulumi deploy path turns into
 // grafana.alerting.RuleGroup resources. Like internal/grafanadash and
 // internal/otelcol it is pure and Pulumi-free: it builds the query/expression node
@@ -20,7 +20,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/wardnet/inforge/internal/types"
+	"go.vipengele.org/infra/v6/internal/types"
 )
 
 // Severity levels, the fixed enum an alert (built-in or custom) carries. They are

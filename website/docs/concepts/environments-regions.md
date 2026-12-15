@@ -7,7 +7,7 @@ sidebar_position: 1
 ## Environment
 
 An **environment** is the top-level deployment scope (e.g. `prd`, `dev`, `staging`). Every
-inforge command takes exactly one environment. inforge never acts on multiple environments in
+vipengele-infra command takes exactly one environment. vipengele-infra never acts on multiple environments in
 a single invocation.
 
 Environments map to directories under `resources/`:

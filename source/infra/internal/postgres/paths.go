@@ -17,7 +17,7 @@ const (
 	DefaultVersion = "17"
 
 	// OSUser is the unix + bootstrap-superuser account the PGDG package creates.
-	// inforge runs each cluster's postmaster as it and connects locally over the unix
+	// vipengele-infra runs each cluster's postmaster as it and connects locally over the unix
 	// socket (peer auth) to manage roles/databases — so no superuser password ever
 	// leaves the host.
 	OSUser = "postgres"
@@ -44,7 +44,7 @@ func MountDir(cluster string) string { return dataRoot + "/" + cluster }
 // requirement.
 func DataDir(cluster string) string { return MountDir(cluster) + "/pgdata" }
 
-// UnitName is the systemd unit inforge manages for the cluster's postmaster (no
+// UnitName is the systemd unit vipengele-infra manages for the cluster's postmaster (no
 // .service suffix); ServiceName adds it.
 func UnitName(cluster string) string    { return "wardnet-db-" + cluster }
 func ServiceName(cluster string) string { return UnitName(cluster) + ".service" }
