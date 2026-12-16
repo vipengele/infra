@@ -72,7 +72,7 @@ We decided:
   a regional secrets `ref:` to a global output resolves. `service.host: global/…` and
   `compute.network: global/…` are rejected with explicit messages. Provider availability is checked per
   region for the regional set and against the `global:` block for the global slice.
-- **Secrets resolution.** `providers/infisical` `resolveRef` strips a `global/` prefix and resolves
+- **Secrets resolution.** `source/infra/providers/infisical` `resolveRef` strips a `global/` prefix and resolves
   against the `"global"` slot regardless of the consuming service's region.
 - **Neon physical region (new config surface).** The Neon provider previously derived a project's
   physical region from a hardcoded abstract-region → Neon-region map. A global database has **no**

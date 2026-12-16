@@ -23,13 +23,13 @@ does.
 1. **Re-mint the intermediate (offline):**
 
    ```bash
-   export INFORGE_PKI_ROOT_KEY="AGE-SECRET-KEY-…"   # the offline root identity
-   inforge pki rotate <env> <mesh-name> --intermediate <scope>     # e.g. … prd wardnet-mesh us-east-1
+   export VIPENGELE_INFRA_PKI_ROOT_KEY="AGE-SECRET-KEY-…"   # the offline root identity
+   vipengele-infra pki rotate <env> <mesh-name> --intermediate <scope>     # e.g. … prd wardnet-mesh us-east-1
    ```
 
    A fresh intermediate key replaces the old one, signed by the cold root and re-encrypted to the CI
    recipient. The scope must already have an intermediate (this is a rotation, not a first mint — use
-   `inforge pki intermediate` for a brand-new scope).
+   `vipengele-infra pki intermediate` for a brand-new scope).
 
 2. **Commit** `resources/<env>/pki.enc.yaml`.
 
@@ -37,16 +37,16 @@ does.
    converge on a consistent intermediate):
 
    ```bash
-   export INFORGE_SECRETS_KEY="AGE-SECRET-KEY-…"   # the CI master identity
-   inforge pki renew <env>
+   export VIPENGELE_INFRA_SECRETS_KEY="AGE-SECRET-KEY-…"   # the CI master identity
+   vipengele-infra pki renew <env>
    ```
 
-4. **Hosts converge immediately.** `inforge pki renew` already pushed the new leaf + bundle to every
+4. **Hosts converge immediately.** `vipengele-infra pki renew` already pushed the new leaf + bundle to every
    affected host and reload-or-restarted it in step 3 — there is nothing further to run.
 
 ## Verify
 
-- `inforge pki ls <env>` still lists the scope's intermediate; the cert content has changed.
+- `vipengele-infra pki ls <env>` still lists the scope's intermediate; the cert content has changed.
 - A renewed leaf chains to the new intermediate, which chains to the (unchanged) root.
 
 ## Notes

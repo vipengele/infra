@@ -8,8 +8,8 @@ issue: "TBD"
 
 The public edge (ingress + gateway nginx) is the most-probed surface in the fleet:
 scanning bots hammer `/.env`, `/wp-admin`, `/.git/config`, phpMyAdmin, and known-CVE
-paths continuously. inforge terminates that traffic at a stock nginx.org build it
-renders deterministically (`internal/nginx`), fronting custom Go services behind a
+paths continuously. vipengele-infra terminates that traffic at a stock nginx.org build it
+renders deterministically (`source/infra/internal/nginx`), fronting custom Go services behind a
 mesh. Today nothing throttles or bans abusive clients at that edge.
 
 This ADR adds an **edge security tier** with two complementary, independently-toggled
@@ -49,7 +49,7 @@ off unless the block enables them.
 security:
   crowdsec:
     enabled: true              # opt-in per env; installs on every public edge host
-    # version: "1.6.4"         # optional pin; else inforge's DefaultVersion
+    # version: "1.6.4"         # optional pin; else vipengele-infra's DefaultVersion
     # console: true            # optional dashboard enrollment (needs reserved secret)
   rate_limit:
     enabled: true              # one blanket IP-based limit on EVERY public edge server
@@ -75,7 +75,7 @@ security: false     # this edge gets neither CrowdSec nor rate limiting
 
 **Optional CrowdSec console** enrollment token is a reserved secret (never inlined),
 mirroring `observability/otlp_auth`:
-`inforge secret set <env> security crowdsec_enroll --reserved`. The community blocklist
+`vipengele-infra secret set <env> security crowdsec_enroll --reserved`. The community blocklist
 needs no secret.
 
 ## Decisions
@@ -83,7 +83,7 @@ needs no secret.
 ### Rate limiting
 
 - **nginx-native `limit_req` + `limit_conn`, rendered — not a module or a sidecar.** It
-  is stock-nginx.org (no lua/OpenResty), flows through the existing `internal/nginx`
+  is stock-nginx.org (no lua/OpenResty), flows through the existing `source/infra/internal/nginx`
   crossplane render, and preserves the deterministic-bytes property. `limit_req` is the
   leaky-bucket request-rate limiter; `limit_conn` caps concurrent connections per IP.
 - **One uniform limit per edge, keyed by client IP (`$binary_remote_addr`) — no per-route
@@ -107,23 +107,23 @@ needs no secret.
   namespace); `requests_per_second`/`burst` do not apply at L4. A forward sharing a mixed
   ssl_preread port is not connection-limited (its socket also carries the terminators'
   traffic) — a documented v1 limitation.
-- **The private mesh nginx (`internal/meshnginx`) is untouched.** Rate limiting is an
+- **The private mesh nginx (`source/infra/internal/meshnginx`) is untouched.** Rate limiting is an
   internet-edge concern; east-west peer traffic is already allowlist-gated.
 
 ### CrowdSec
 
 - **The firewall bouncer (nftables), not the lua nginx bouncer.** The lua/AppSec bouncer
   needs OpenResty and would fight the stock nginx build; the firewall bouncer enforces at
-  nftables from log analysis and touches no nginx config. inforge manages **no host packet
+  nftables from log analysis and touches no nginx config. vipengele-infra manages **no host packet
   filter today** (the firewall is the Hetzner *cloud* firewall via the provider), so the
   bouncer owns its own nft table with zero conflict — confirmed against the codebase.
 - **Signed apt repo (packagecloud) — mirrors the nginx.org repo pattern, not the otelcol
   `.deb` download.** CrowdSec ships `crowdsec` + `crowdsec-firewall-bouncer-nftables`
   (with dependencies) through the `packagecloud.io/crowdsec/crowdsec` apt repository, not
   as standalone checksummed `.deb`s, so the robust install adds that repo with a pinned
-  `signed-by` keyring exactly as `internal/nginx/install.go` adds the nginx.org repo, then
-  `apt-get install`s both packages. New pure package `internal/crowdsec` (stdlib-only,
-  Pulumi-free, like `internal/otelcol`/`internal/nginx`) renders that idempotent install
+  `signed-by` keyring exactly as `source/infra/internal/nginx/install.go` adds the nginx.org repo, then
+  `apt-get install`s both packages. New pure package `source/infra/internal/crowdsec` (stdlib-only,
+  Pulumi-free, like `source/infra/internal/otelcol`/`source/infra/internal/nginx`) renders that idempotent install
   shell and the on-host config. Version pinning is optional and applies to the agent only —
   the bouncer carries its own independent version scheme (0.0.x vs the agent's 1.x), so a
   single pin cannot cover both; unpinned installs the repo's current compatible pair.
@@ -132,8 +132,8 @@ needs no secret.
   the pre-emptive known-bad-IP protection that is CrowdSec's edge over fail2ban. Console
   (dashboard) enrollment is a separate opt-in gated on the reserved `crowdsec_enroll`
   secret.
-- **inforge renders acquisition + bouncer config; hub content is fetched imperatively.**
-  inforge writes `/etc/crowdsec/acquis.d/nginx.yaml` (pointing at `/var/log/nginx/*.log`)
+- **vipengele-infra renders acquisition + bouncer config; hub content is fetched imperatively.**
+  vipengele-infra writes `/etc/crowdsec/acquis.d/nginx.yaml` (pointing at `/var/log/nginx/*.log`)
   and the firewall-bouncer YAML deterministically, and leaves the package `config.yaml`
   default. Hub collections (`crowdsecurity/nginx`, `base-http-scenarios`, `http-cve`) are
   installed via `cscli collections install`, which is a **network-dependent, imperative**
@@ -141,11 +141,11 @@ needs no secret.
   reason ADR-0031 accepted third-party apt: not re-implementing a solved packaging
   problem. `cscli` install is idempotent (re-run is a no-op/upgrade).
 - **Bouncer API key: minted like the Postgres monitor role.** The firewall bouncer
-  authenticates to the local API with a key inforge generates (`random.RandomPassword`,
+  authenticates to the local API with a key vipengele-infra generates (`random.RandomPassword`,
   the ADR-0037 monitor-password precedent), registered on-host and written into the
   bouncer config in the same pass. `cscli bouncers add` is **not idempotent** (errors if
-  the bouncer exists), so the bootstrap does `cscli bouncers delete inforge-fw --force ||
-  true; cscli bouncers add inforge-fw --key <key>` — safe because the key is inforge-owned
+  the bouncer exists), so the bootstrap does `cscli bouncers delete vipengele-infra-fw --force ||
+  true; cscli bouncers add vipengele-infra-fw --key <key>` — safe because the key is vipengele-infra-owned
   and rewritten atomically alongside. The key routes through `ApplyT` + `safeTrigger` so
   it is encrypted in Pulumi state and never lands in the unencrypted `Triggers` array
   (enforced by the `dbrole_test.go` pattern).
@@ -159,7 +159,7 @@ needs no secret.
 - **Observable through the existing otelcol pipeline — CrowdSec's silent failure mode
   demands it.** CrowdSec fails quietly: if it cannot read the nginx logs (rotation, path,
   permissions) it parses nothing and bans nothing while every `cscli` command still looks
-  healthy. So slice 2 wires its telemetry into the pipeline inforge already runs (ADR-0031/
+  healthy. So slice 2 wires its telemetry into the pipeline vipengele-infra already runs (ADR-0031/
   0037): enable the agent's Prometheus endpoint (`127.0.0.1:6060`) and the firewall
   bouncer's loopback metrics endpoint, and add a `prometheus` receiver to the edge host's
   otelcol collector — gated on the same `observability.otlp_endpoint`, exported through the
@@ -178,7 +178,7 @@ needs no secret.
 Grounded in the existing otelcol path (`program.provisionObservability`,
 `program.go:714`) and ingress realization (`program.go:1717`):
 
-- **`internal/crowdsec`** — `paths.go` (constants: package names, service names,
+- **`source/infra/internal/crowdsec`** — `paths.go` (constants: package names, service names,
   `ConfigPath`, `BouncerConfigPath`, `AcquisPath`, `DefaultVersion`, reserved-secret
   namespace/key) + `install.go` (`InstallScript`, `AcquisScript`, `BouncerScript`,
   `EnrollScript`, `WriteFileScript`). Pure, Pulumi-free.
@@ -196,7 +196,7 @@ Grounded in the existing otelcol path (`program.provisionObservability`,
 - **`validate`** — new `checkSecurity`: rate-limit bounds (`requests_per_second > 0`,
   `burst >= 0`, `max_connections >= 0`) when enabled; `crowdsec.enabled` with no edge host
   in the env is an error; console enrollment configured ⇒ reserved secret present.
-- **`internal/nginx/config.go`** — DONE (commit 1): emits the zones + per-location
+- **`source/infra/internal/nginx/config.go`** — DONE (commit 1): emits the zones + per-location
   directives from the `RateLimit` field on the server structs; render is fully unit-tested,
   and a nil profile renders byte-identically to before.
 - **`program.go`** — resolve the single per-edge `RateLimitProfile` from the env
@@ -253,7 +253,7 @@ Grounded in the existing otelcol path (`program.provisionObservability`,
 The install shell and the metric names in slice 2b were originally authored from docs. They
 have since been run end-to-end on a throwaway Hetzner VM (Ubuntu 24.04 `noble`, amd64,
 `crowdsec` 1.7.8 + `crowdsec-firewall-bouncer-nftables` 0.0.34), rendering the exact scripts
-`internal/crowdsec` produces. Confirmed as designed:
+`source/infra/internal/crowdsec` produces. Confirmed as designed:
 
 - **packagecloud repo** — the armored `.asc` works directly via `signed-by` with no
   `gpg --dearmor`, and `.../crowdsec/crowdsec/ubuntu/ noble main` resolves; both packages install.
@@ -271,8 +271,8 @@ have since been run end-to-end on a throwaway Hetzner VM (Ubuntu 24.04 `noble`, 
 - **systemd `Restart=always`** — the drop-in applies to both units; `kill -9` respawns.
 - **Metrics ports** — agent `127.0.0.1:6060` and bouncer `127.0.0.1:60601` are both correct.
 
-**Metric names were substantially wrong** and are corrected in `internal/grafanadash` and
-`internal/grafanaalert`. The bouncer does **not** use the `cs_` prefix:
+**Metric names were substantially wrong** and are corrected in `source/infra/internal/grafanadash` and
+`source/infra/internal/grafanaalert`. The bouncer does **not** use the `cs_` prefix:
 
 | Assumed | Actual |
 |---|---|

@@ -7,7 +7,7 @@ issue: "#34"
 # Declarative user provisioning: deploy user on compute, service user on service
 
 User provisioning — previously embedded in project-supplied cloud-init scripts — is now declared
-in the resource model and applied by inforge at the appropriate lifecycle stage.
+in the resource model and applied by vipengele-infra at the appropriate lifecycle stage.
 
 ## Deploy user (`compute.deploy_user`)
 
@@ -20,7 +20,7 @@ deploy_user:
   name: deploy
 ```
 
-inforge appends a first-boot provisioning step (after the project cloud-init, before the secret
+vipengele-infra appends a first-boot provisioning step (after the project cloud-init, before the secret
 bootstrap) that creates this user with a login shell and installs the authorised key from the
 environment-level `ssh.deployPublicKey`. When `deploy_user` is absent no user is created and the
 `{{deploy_user}}` placeholder in cloud-init templates resolves to the empty string.
@@ -37,8 +37,8 @@ service-level concern: each service declares its own user independently.
 user: wardnet
 ```
 
-When set, inforge:
-1. Emits a `User=<name>` directive in the inforge-managed systemd unit.
+When set, vipengele-infra:
+1. Emits a `User=<name>` directive in the vipengele-infra-managed systemd unit.
 2. Runs `useradd --system --shell /usr/sbin/nologin <name>` via SSH on first deploy (idempotent).
 
 When absent, no user is created and no `User=` directive is emitted. The field is only meaningful
@@ -54,4 +54,4 @@ VM reprovision required to add or change it.
 ## Replaces
 
 User creation in project-supplied cloud-init templates and the hardcoded `User=wardnet` line in
-the inforge-managed systemd unit. SSH key rotation no longer requires a full VM reprovision.
+the vipengele-infra-managed systemd unit. SSH key rotation no longer requires a full VM reprovision.

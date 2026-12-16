@@ -64,7 +64,7 @@ hard-**set** `X-Forwarded-For = $remote_addr` (anti-spoof: it was the internet-f
 first hop). With an ingress in front, `$remote_addr` at the gateway becomes the ingress,
 which would leak the ingress IP to the service.
 
-The fix is entirely inforge-side, **no wardnet-cloud change**:
+The fix is entirely vipengele-infra-side, **no wardnet-cloud change**:
 
 - The termination server **appends** the real client (`$proxy_add_x_forwarded_for`) —
   it is now the trusted internet-facing hop.
@@ -95,5 +95,5 @@ topology, loopback hop) — full security model + client-IP correctness at minim
 The actual host-split is later a one-line `host:` change; the cross-host machinery
 (real_ip, firewall, DNS, peer-IP resolution) is already in place.
 
-Shipped in inforge v6.2.0 (breaking: the required `ingress:` FK). Consumers add the FK
+Shipped in vipengele-infra v6.2.0 (breaking: the required `ingress:` FK). Consumers add the FK
 in lockstep with picking up the release.
