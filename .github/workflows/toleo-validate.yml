@@ -40,9 +40,9 @@ jobs:
           cache-dependency-path: source/infra/go.sum
       # The Automation API tests shell out to `pulumi` and skip without it, so a release gate
       # that lacked it would pass on a suite that quietly skipped them.
-      - uses: pulumi/actions@8e5e406f4007fca908480587cb9893c07090f58d # v7.0.0
+      - uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
         with:
-          pulumi-version: "3.253.0"
+          pulumi-version: "3.280.0"
       - uses: ./.github/actions/toleo
       - name: Build the planned modules
         run: toleo exec --planned -- go build ./...
