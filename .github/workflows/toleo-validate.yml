@@ -42,7 +42,7 @@ jobs:
       # that lacked it would pass on a suite that quietly skipped them.
       - uses: pulumi/actions@8e5e406f4007fca908480587cb9893c07090f58d # v7.0.0
         with:
-          pulumi-version: "3.253.0"
+          pulumi-version: "3.280.0"
       - uses: ./.github/actions/toleo
       - name: Build the planned modules
         run: toleo exec --planned -- go build ./...

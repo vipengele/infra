@@ -10,7 +10,7 @@ inputs:
       Pulumi CLI version to install. vipengele-infra drives the CLI through the Automation
       API, so this pins the engine that writes stack state. Override only to test a
       new CLI — the default is the version vipengele-infra is validated against.
-    default: "3.253.0"
+    default: "3.280.0"
 
 runs:
   using: composite
