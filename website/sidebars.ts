@@ -72,6 +72,7 @@ const sidebars: SidebarsConfig = {
         'cli/db',
         'cli/matrix',
         'cli/plugins',
+        'cli/update',
       ],
     },
     {
@@ -91,7 +92,7 @@ const sidebars: SidebarsConfig = {
       type: 'category',
       label: 'Configuration',
       items: [
-        'configuration/inforge-yaml',
+        'configuration/vipengele-infra-yaml',
         'configuration/environment-yaml',
         'configuration/variables-yaml',
         'configuration/regions-yaml',

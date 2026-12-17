@@ -4,9 +4,9 @@ sidebar_position: 6
 
 # Service
 
-A **Service** resource defines an application hosted on a Compute VM. inforge provisions
+A **Service** resource defines an application hosted on a Compute VM. vipengele-infra provisions
 the host-side scaffolding (folder + systemd unit); the service repo deploys code separately
-via `inforge releases` from its own CI workflow.
+via `vipengele-infra releases` from its own CI workflow.
 
 A service's definition lives in a folder under `regional/service/<name>/`:
 
@@ -75,26 +75,26 @@ Database credentials are **not** declared here — they flow through a [grant](#
 | `container` | string | Yes | Grouping label (cloud tags, URN namespace). It has **no** bearing on secrets — those are keyed by the service. |
 | `host` | string | Yes | **Name** of the Compute resource that hosts this service (e.g. `bridge`). The host must have `instance_count: 1`; a multi-instance host is a validation error. |
 | `type` | string | Yes | Delivery type. Currently only `raw` (SSH-push) is supported. `container` is reserved. |
-| `user` | string | Yes | No-login system user the service runs as. inforge emits `User=<name>` in the systemd unit and creates the account via SSH on first deploy; the agent drops privilege to it before exec. |
-| `pki` | string | Yes | Name of the **two-tier (mesh) PKI** in `pki.enc.yaml` this service is a leaf member of. `inforge validate` checks it names an existing two-tier PKI with an intermediate for every scope the service deploys under (a global service → `global`; a regional service → every region). See [`inforge pki`](/cli/pki). |
+| `user` | string | Yes | No-login system user the service runs as. vipengele-infra emits `User=<name>` in the systemd unit and creates the account via SSH on first deploy; the agent drops privilege to it before exec. |
+| `pki` | string | Yes | Name of the **two-tier (mesh) PKI** in `pki.enc.yaml` this service is a leaf member of. `vipengele-infra validate` checks it names an existing two-tier PKI with an intermediate for every scope the service deploys under (a global service → `global`; a regional service → every region). See [`vipengele-infra pki`](/cli/pki). |
 | `mtls_files` | bool | No | **Opt-in** (default `false`): also project this service's **own** leaf + trust bundle into its tmpfs and inject the `MTLS_*_PATH` env vars — for a service running a **raw mTLS plane outside the mesh** (e.g. a node↔node forward listener on an [exposed port](#exposed-ports)). By default the per-host **mesh proxy** is the sole custodian of a service's mesh leaf and the service holds no cert material at all. See [Leaf custody](#east-west-service-mesh). |
-| `reload` | string | No | `ExecReload=` command the service uses to apply a renewed leaf **without a restart** (e.g. `/bin/kill -HUP $MAINPID`, `nginx -s reload`). Only meaningful with `mtls_files: true` (only then does the service hold its own cert material); when set, `inforge pki renew`'s push reloads the unit, else restarts (a brief interruption). Must be a **single line** (it becomes one `ExecReload=` directive; a newline would inject extra unit directives). The leaf/key/bundle paths are in the `MTLS_LEAF_CERT_PATH` / `MTLS_LEAF_KEY_PATH` / `MTLS_TRUST_BUNDLE_PATH` env vars — these names are **reserved**: a service's own `environment:` may not use them. |
+| `reload` | string | No | `ExecReload=` command the service uses to apply a renewed leaf **without a restart** (e.g. `/bin/kill -HUP $MAINPID`, `nginx -s reload`). Only meaningful with `mtls_files: true` (only then does the service hold its own cert material); when set, `vipengele-infra pki renew`'s push reloads the unit, else restarts (a brief interruption). Must be a **single line** (it becomes one `ExecReload=` directive; a newline would inject extra unit directives). The leaf/key/bundle paths are in the `MTLS_LEAF_CERT_PATH` / `MTLS_LEAF_KEY_PATH` / `MTLS_TRUST_BUNDLE_PATH` env vars — these names are **reserved**: a service's own `environment:` may not use them. |
 | `ingress` | string | When `routes` is set | **Name** of the [ingress](#ingress-and-routes) resource (same scope) whose nginx fronts this service's `routes`. The ingress host and this service's host must share a network when they differ (cross-host routing). |
 | `routes` | array | No | Typed inbound routes (`tls-termination` / `forward`) realized on the referenced ingress's nginx. Each route binds a public `listen` port and a backend `target` port. See [Ingress and routes](#ingress-and-routes) below. |
 | `health_probes_port` | int | No | Backend port the service serves health checks on, surfaced on a public [health port](./ingress#health-probes) (default `81`) demuxed by the service's FQDN. The health server renders on the service's `ingress:` host — or, for a service **without** an ingress that is listed in the scope [gateway](./gateway)'s `services:`, on the **gateway's** host. Requires ≥1 `health_probe_paths`. See [Health probes](#health-probes) below. |
 | `health_probe_paths` | array | When `health_probes_port` is set | Exact request paths (e.g. `/healthz`) the health listener proxies to `health_probes_port` — **only** these paths; anything else is `404` (allowlist-only). Required (≥1) whenever `health_probes_port` is set. Same segment charset as path globs (`[A-Za-z0-9._-]`, no globs) — characters like `?` or `{` can never appear in a matched nginx path and are rejected. |
-| `exposed_ports` | array | No | Ports the service binds that inforge opens on the host's **private network only** (never the public internet) — for peer / service-to-service traffic. Each entry is `{proto: tcp\|udp, port: 1..65535}`. Needs **no** ingress and uses **no** nginx (distinct from `routes`); it is the private sibling of [`compute.firewall.inbound`](./compute#firewall) (which is public). See [Exposed ports](#exposed-ports) below. |
+| `exposed_ports` | array | No | Ports the service binds that vipengele-infra opens on the host's **private network only** (never the public internet) — for peer / service-to-service traffic. Each entry is `{proto: tcp\|udp, port: 1..65535}`. Needs **no** ingress and uses **no** nginx (distinct from `routes`); it is the private sibling of [`compute.firewall.inbound`](./compute#firewall) (which is public). See [Exposed ports](#exposed-ports) below. |
 | `mesh` | object | No | East-west mesh exposure: `port` (the loopback port this service binds to receive mesh traffic), `allowed_services` (the callee-side allow list of who may call it), and the declared endpoint surface `public_paths` / `internal_paths` (a mesh callee must declare ≥1 path across the two lists — see [Path-level exposure](#path-level-exposure)). Omit the whole block for a service that only makes outbound mesh calls. See [East-west service mesh](#east-west-service-mesh) below. |
 
 **`environment.yaml` sidecar:**
 
 An optional flat map of `ENV_VAR_NAME: <source>` entries declaring the runtime environment variables
-inforge injects when the service starts. If absent the service has no environment variables. See
+vipengele-infra injects when the service starts. If absent the service has no environment variables. See
 [Environment](#environment) below.
 
 :::note No `provider` field
 A service has **no `provider`** — it is host-managed, not realized by a cloud provider. Its secrets
-need no provider configuration either: inforge resolves them at deploy time and age-encrypts them
+need no provider configuration either: vipengele-infra resolves them at deploy time and age-encrypts them
 directly to the service's host, over the same SSH connection used to provision it.
 :::
 
@@ -110,10 +110,10 @@ regional/service/<name>/
 
 ### `raw`
 
-The service code is delivered as a gzip payload pushed via SSH. inforge creates:
+The service code is delivered as a gzip payload pushed via SSH. vipengele-infra creates:
 
 - `/srv/wardnet/<name>/` — service working directory
-- `wardnet-<name>.service` — systemd unit (inforge-managed)
+- `wardnet-<name>.service` — systemd unit (vipengele-infra-managed)
 
 The service must provide a `run` executable at the top level of its payload.
 
@@ -123,12 +123,12 @@ Pull-based container deployment. Not yet implemented.
 
 ## Provisioned on-host files
 
-For a service named `api` hosted on `bridge`, `inforge deploy` provisions:
+For a service named `api` hosted on `bridge`, `vipengele-infra deploy` provisions:
 
 | Path | Description |
 |------|-------------|
 | `/srv/wardnet/api/` | Service folder (root-owned, world-readable; the service user gets r-x) |
-| `/etc/systemd/system/wardnet-api.service` | systemd unit (managed by inforge) |
+| `/etc/systemd/system/wardnet-api.service` | systemd unit (managed by vipengele-infra) |
 
 Provisioning runs over SSH as the host's [`deploy_user`](./compute) — so a service's host **must**
 declare one (validation fails otherwise). The unit is written, `daemon-reload`ed, and **enabled**, but
@@ -137,7 +137,7 @@ deploy the unit exists but fails to start until [code lands](#releasing-code) �
 
 ## Releasing code
 
-`inforge deploy` provisions the scaffolding above; `inforge releases` then delivers the payload
+`vipengele-infra deploy` provisions the scaffolding above; `vipengele-infra releases` then delivers the payload
 and starts the service. Release resolves the deploy target
 (host DNS, folder, unit, SSH user) live from the Pulumi stack — no descriptor file is committed —
 then SSHes in as the host's deploy user, extracts the payload into the folder, and
@@ -146,14 +146,14 @@ then SSHes in as the host's deploy user, extracts the payload into the folder, a
 
 ## Service user
 
-Every service must declare a `user`. `inforge deploy`:
+Every service must declare a `user`. `vipengele-infra deploy`:
 
-1. Emits `User=<name>` in the inforge-managed systemd unit so the service process runs as that account.
+1. Emits `User=<name>` in the vipengele-infra-managed systemd unit so the service process runs as that account.
 2. Creates the account with `useradd --system --shell /usr/sbin/nologin <name>` when provisioning the
    unit (idempotent).
 
-The user is a no-login system account, **distinct from the host's `deploy_user`** (the account inforge
-connects as over SSH). It is the account `inforge-agent` drops privilege to before exec, so it is
+The user is a no-login system account, **distinct from the host's `deploy_user`** (the account vipengele-infra
+connects as over SSH). It is the account `vipengele-infra-agent` drops privilege to before exec, so it is
 required for every service — with or without secrets.
 
 ## Environment
@@ -175,12 +175,12 @@ The source kinds are:
 |--------|------|----------------------------|
 | **ref** | `ref:<database\|compute>/<name>.<output>` | A runtime output of another resource (e.g. a compute private IP). A **database credential is never a `ref:`** — it flows through a [grant](#grants). |
 | **env** | `env:<VAR>` | A variable in the **deploy process environment** — e.g. a CI secret mapped to an env var in your workflow. Unset/empty fails the deploy loudly. |
-| **vault** | `vault:<KEY>` | A value held **age-encrypted in git** in the env's committed store, keyed by `(service, KEY)`. Managed with the [`inforge secret`](/cli/secret) CLI. |
+| **vault** | `vault:<KEY>` | A value held **age-encrypted in git** in the env's committed store, keyed by `(service, KEY)`. Managed with the [`vipengele-infra secret`](/cli/secret) CLI. |
 | **literal** | any other string | A verbatim inline value. **Plaintext in git — non-secret config only.** |
 
 Environment variables are **service-scoped**: they belong to the service that declares them, and two
-services sharing a `container` share none of them. At deploy, inforge resolves every entry (regardless of source kind), age-encrypts the
-resulting map directly to the host's own SSH key as `secrets.age`, and `inforge-agent` decrypts it
+services sharing a `container` share none of them. At deploy, vipengele-infra resolves every entry (regardless of source kind), age-encrypts the
+resulting map directly to the host's own SSH key as `secrets.age`, and `vipengele-infra-agent` decrypts it
 locally and injects each value as an env var at start. The [`vault:`](/cli/secret) and full delivery
 mechanics are covered in [Secrets](./secrets).
 
@@ -189,7 +189,7 @@ A literal value (any string without a `ref:`/`env:`/`vault:` prefix) is committe
 it for non-secret per-service config only; use `vault:`, `env:` or `ref:` for anything sensitive.
 :::
 
-Env-var names in the reserved `INFORGE_*` namespace are rejected — see
+Env-var names in the reserved `VIPENGELE_INFRA_*` namespace are rejected — see
 [Runtime environment](#runtime-environment).
 
 ## Grants
@@ -242,9 +242,9 @@ field** resolves to the on-host path of a projected PEM — so a file-field temp
 the placeholder, nothing around it (e.g. `"{CERT}"`, never `"cert={CERT}"`). The two kinds never mix in
 one template.
 
-`inforge validate` checks each grant credential-free: the target resolves to a supported Grantable of
+`vipengele-infra validate` checks each grant credential-free: the target resolves to a supported Grantable of
 the right shape; the permission is `ro`/`rw`; every `{FIELD}` is one the resource publishes for that
-permission; a file field stands alone; and output env-var names avoid the reserved `INFORGE_*` /
+permission; a file field stands alone; and output env-var names avoid the reserved `VIPENGELE_INFRA_*` /
 `MTLS_*_PATH` namespaces and don't collide with `environment.yaml` keys or each other across the
 service's grants.
 
@@ -256,7 +256,7 @@ A service is exposed through a standalone **[ingress](./ingress)** resource — 
 the backend's `target` port over **loopback** when the service is co-located with its ingress host, or
 over the **private network** (the backend's private IP) when they are different hosts. A cross-host
 service and its ingress must share a network (same Hetzner Network — subnets within it are mutually
-routable); `inforge validate` enforces this.
+routable); `vipengele-infra validate` enforces this.
 
 Each route is one of two types: **`tls-termination`** (nginx terminates ACME TLS and reverse-proxies to
 the backend) or **`forward`** (nginx forwards the raw L4 connection with the PROXY protocol). A service
@@ -340,7 +340,7 @@ exposed_ports:
   - { proto: udp, port: 51820 }  # a peer link
 ```
 
-inforge opens each port on the host's **private-network CIDR only** — never `0.0.0.0/0`. There is **no
+vipengele-infra opens each port on the host's **private-network CIDR only** — never `0.0.0.0/0`. There is **no
 ingress and no nginx**: the port is realized purely as a private inbound firewall rule on the service's
 own host. A service may declare `exposed_ports` with **no ingress and no routes** (a *private-only*
 service is valid).
@@ -355,7 +355,7 @@ coexist. An exposed port must not collide with the service's own route `target`s
 with a public listen port nginx holds on that host, or with another service's backend port on the host.
 
 :::note Reachability is the operator's contract
-inforge opens the firewall rule; it does **not** provide service discovery, peer enumeration, or private
+vipengele-infra opens the firewall rule; it does **not** provide service discovery, peer enumeration, or private
 DNS. It is up to you to ensure the peers that need the port sit on the same private network and know how
 to address each other.
 :::
@@ -363,21 +363,21 @@ to address each other.
 ### Hostnames, DNS and certificates
 
 A service's public domain is **derived automatically** from its name:
-`<service>.svc.<env>.<slug>.<baseDomain>` (e.g. `api.svc.prd.use1.wardnet.network`). inforge creates
+`<service>.svc.<env>.<slug>.<baseDomain>` (e.g. `api.svc.prd.use1.wardnet.network`). vipengele-infra creates
 the DNS A-record for it (pointing at the host) on the region's
 [DNS authority](../configuration/regions-yaml#dns) — there is no hand-written DNS resource.
 
 To serve additional public names on a `tls-termination` entry, list them under `vanity`:
 
 - a **bare token** (no dot or `{…}`) is env+region-scoped: `api` → `api.<env>.<slug>.<baseDomain>`;
-- a value with a **dot or placeholder** is a literal/template FQDN: `key-broker.{BASE_DOMAIN}` →
-  `key-broker.<baseDomain>`, or `key-broker.inforge.wardnet.network` used as-is;
+- a value with a **dot or placeholder** is a literal/template FQDN: `portal.{BASE_DOMAIN}` →
+  `portal.<baseDomain>`, or `portal.edge.wardnet.network` used as-is;
 - available placeholders: `{BASE_DOMAIN}`, `{ENV}`, `{REGION_SLUG}`.
 
 Every vanity must resolve **under `base_domain`**. Records are created zone-relative in the DNS
 authority's zone, so a vanity on another domain (`shop.other.net`) would not be a record on that
 domain — it would deploy as `shop.other.net.<baseDomain>`, a wrong hostname whose ACME certificate
-could never issue. `inforge validate` rejects it, and `preview`/`deploy` fail before any record is
+could never issue. `vipengele-infra validate` rejects it, and `preview`/`deploy` fail before any record is
 written.
 
 Each `tls-termination` FQDN (auto + vanity) gets a DNS record and is listed in the service's ACME
@@ -387,7 +387,7 @@ backend owns TLS).
 :::caution Vanity and multiple regions
 The auto `<svc>.svc` name embeds the region slug, so it is unique per region. A **region-independent**
 vanity (a literal FQDN, or one using only `{BASE_DOMAIN}`) does not — if the service deploys to more
-than one region, inforge creates the same DNS name in each region pointing at a different host IP.
+than one region, vipengele-infra creates the same DNS name in each region pointing at a different host IP.
 Scope such a vanity per region with `{REGION_SLUG}` (or a bare token, which is auto-scoped) unless you
 intend the round-robin.
 :::
@@ -395,7 +395,7 @@ intend the round-robin.
 ## East-west service mesh
 
 Services call **each other** over a derived **east-west mesh** (never the public ingress). Any service
-that declares `pki:` is a mesh member; inforge materializes a per-host **mesh proxy** (a second, private
+that declares `pki:` is a mesh member; vipengele-infra materializes a per-host **mesh proxy** (a second, private
 nginx, separate from the north-south ingress) on every host running a mesh member, and generates its
 routing table from the set of mesh services and their hosts. There is **no mesh resource to author** —
 the only authoring surface is the optional per-service `mesh:` block.
@@ -412,16 +412,16 @@ mesh:
 
 | Field | Type | Meaning |
 |-------|------|---------|
-| `mesh.port` | int | The `127.0.0.1:<port>` the service binds to **receive** mesh traffic (plain HTTP). Injected as `INFORGE_MESH_PORT`. Omit the whole block for a service that only makes outbound calls. |
+| `mesh.port` | int | The `127.0.0.1:<port>` the service binds to **receive** mesh traffic (plain HTTP). Injected as `VIPENGELE_INFRA_MESH_PORT`. Omit the whole block for a service that only makes outbound calls. |
 | `mesh.allowed_services` | list | Bare service names permitted to call this service. Enforced at **this** service's local mesh proxy — a disallowed caller is rejected before it reaches the service. Include `gateway` to be reachable by daemon traffic through the [north-south gateway](./gateway). Empty means no service peers may call it. |
 | `mesh.public_paths` | list | Absolute path globs exposed **at the internet edge** through a [gateway](./gateway) that lists this service, **and** admitted from mesh peers. See [Path-level exposure](#path-level-exposure). |
 | `mesh.internal_paths` | list | Absolute path globs admitted from **mesh peers only** — never served by a gateway, internet-invisible even on a gateway-listed service. |
 
-**Calling another service.** Read `INFORGE_MESH_URL` and name the target in the `X-Mesh-Target` header;
+**Calling another service.** Read `VIPENGELE_INFRA_MESH_URL` and name the target in the `X-Mesh-Target` header;
 the path is your real path, unchanged:
 
 ```
-GET $INFORGE_MESH_URL/api/foo      # header: X-Mesh-Target: tunneller
+GET $VIPENGELE_INFRA_MESH_URL/api/foo      # header: X-Mesh-Target: tunneller
 ```
 
 The local mesh resolves the target's **current** location — loopback (co-located), a private IP (same
@@ -468,7 +468,7 @@ additionally declare ≥1 **public** path.
 **Overlap is a validation error.** Because the gateway's routing table is derived, the globs are the
 only thing preventing two services claiming one path: public globs of **different services listed on
 one gateway** must not overlap, and a single service's own **public and internal globs** must not
-overlap (a path cannot be both). `inforge validate` rejects both.
+overlap (a path cannot be both). `vipengele-infra validate` rejects both.
 
 :::danger `public_paths` means internet-reachable
 On a gateway-listed service, **everything in `public_paths` is reachable from the public internet**
@@ -478,9 +478,9 @@ belong in `internal_paths`, where no gateway will ever serve them.
 :::
 
 **Leaf custody.** The mesh proxy — not the service — holds every co-located service's mesh leaf and the
-trust bundle, in its host's persistent `leaf.age`: [`inforge pki renew`](/cli/pki) mints fresh material
+trust bundle, in its host's persistent `leaf.age`: [`vipengele-infra pki renew`](/cli/pki) mints fresh material
 and SSH-pushes the updated `leaf.age` directly to each mesh host, then reload-or-restarts the proxy so
-it picks it up immediately. At boot, `inforge-agent` decrypts `leaf.age` locally with the host's own
+it picks it up immediately. At boot, `vipengele-infra-agent` decrypts `leaf.age` locally with the host's own
 SSH key, so a reboot always restores real certificates from disk with no network round-trip. A service
 therefore ships **no TLS code and no cert files** for east-west traffic. The one exception is
 `mtls_files: true`: a service running its own raw mTLS listener outside the mesh (e.g. an inter-node
@@ -502,8 +502,8 @@ routes:
     listen: 443
     target: 8080
     vanity:
-      - key-broker.{BASE_DOMAIN}
-      - key-broker.inforge.wardnet.network
+      - portal.{BASE_DOMAIN}
+      - portal.edge.wardnet.network
   - type: forward         # raw L4 forward of :853 to a backend (PROXY protocol)
     listen: 853
     target: 5353
@@ -523,32 +523,32 @@ grants:
 
 ## Runtime environment
 
-Every service is started by `inforge-agent` (the systemd `ExecStart`), which builds the process
+Every service is started by `vipengele-infra-agent` (the systemd `ExecStart`), which builds the process
 environment from a minimal base (`PATH`, `HOME`, `USER`, `LOGNAME`), then injects:
 
 - the service's **environment variables** (from `environment.yaml`; see [Secrets](./secrets)), and
-- the **observability/deployment context** as `INFORGE_*` variables — derived, non-secret values
+- the **observability/deployment context** as `VIPENGELE_INFRA_*` variables — derived, non-secret values
   describing where the service is running and which signals it emits. These are present for **every**
   service, including secret-less ones, and double as OpenTelemetry resource attributes.
 
 | Variable | Example | OTel attribute | Meaning |
 |----------|---------|----------------|---------|
-| `INFORGE_SERVICE_NAMESPACE` | `bridge` | `service.namespace` | The service name — stable across all of its instances, restarts and regions. |
-| `INFORGE_INSTANCE_ID` | `9f3a…` | `service.instance.id` | A unique id **regenerated on every (re)start** — distinguishes replicas and restarts. |
-| `INFORGE_HOST_ID` | `wardnet-prd-use1-vm-bridge-01` | `host.id` | The host's full VM resource name — **stable per host** (does not change across restarts). |
-| `INFORGE_DEPLOYMENT_REGION` | `us-east-1` | — | Abstract region the service is deployed to. |
-| `INFORGE_DEPLOYMENT_REGION_SLUG` | `use1` | `region` | Region slug used in resource names and FQDNs. |
-| `INFORGE_DEPLOYMENT_ENV` | `prd` | `deployment.environment.name` | Environment name (the `resources/<env>/` directory). |
-| `INFORGE_DEPLOYMENT_BASE_DOMAIN` | `wardnet.network` | — | The environment's base domain. |
-| `INFORGE_DEPLOYMENT_FQDN` | `bridge.svc.prd.use1.wardnet.network` | — | The service's auto-derived public FQDN (`<service>.svc.<env>.<slug>.<base>`). |
+| `VIPENGELE_INFRA_SERVICE_NAMESPACE` | `bridge` | `service.namespace` | The service name — stable across all of its instances, restarts and regions. |
+| `VIPENGELE_INFRA_INSTANCE_ID` | `9f3a…` | `service.instance.id` | A unique id **regenerated on every (re)start** — distinguishes replicas and restarts. |
+| `VIPENGELE_INFRA_HOST_ID` | `wardnet-prd-use1-vm-bridge-01` | `host.id` | The host's full VM resource name — **stable per host** (does not change across restarts). |
+| `VIPENGELE_INFRA_DEPLOYMENT_REGION` | `us-east-1` | — | Abstract region the service is deployed to. |
+| `VIPENGELE_INFRA_DEPLOYMENT_REGION_SLUG` | `use1` | `region` | Region slug used in resource names and FQDNs. |
+| `VIPENGELE_INFRA_DEPLOYMENT_ENV` | `prd` | `deployment.environment.name` | Environment name (the `resources/<env>/` directory). |
+| `VIPENGELE_INFRA_DEPLOYMENT_BASE_DOMAIN` | `wardnet.network` | — | The environment's base domain. |
+| `VIPENGELE_INFRA_DEPLOYMENT_FQDN` | `bridge.svc.prd.use1.wardnet.network` | — | The service's auto-derived public FQDN (`<service>.svc.<env>.<slug>.<base>`). |
 
 A **mesh member** (any service declaring `pki:`) additionally gets the east-west mesh endpoint
 contract — see [East-west service mesh](#east-west-service-mesh):
 
 | Variable | Example | Meaning |
 |----------|---------|---------|
-| `INFORGE_MESH_URL` | `http://127.0.0.1:9500` | Base URL for **outbound** mesh calls: `GET $INFORGE_MESH_URL/<path>` with an `X-Mesh-Target: <service>` header. Plain HTTP over loopback. |
-| `INFORGE_MESH_SCOPE` | `us-east-1` | The service's mesh scope — a region name, or the literal `global`. The caller identity a peer presents is `<scope>/<service>`. |
-| `INFORGE_MESH_PORT` | `8080` | The loopback port the service **binds to receive** mesh traffic (its `mesh.port`). Present only when the service declares a `mesh:` block (an inbound endpoint). |
+| `VIPENGELE_INFRA_MESH_URL` | `http://127.0.0.1:9500` | Base URL for **outbound** mesh calls: `GET $VIPENGELE_INFRA_MESH_URL/<path>` with an `X-Mesh-Target: <service>` header. Plain HTTP over loopback. |
+| `VIPENGELE_INFRA_MESH_SCOPE` | `us-east-1` | The service's mesh scope — a region name, or the literal `global`. The caller identity a peer presents is `<scope>/<service>`. |
+| `VIPENGELE_INFRA_MESH_PORT` | `8080` | The loopback port the service **binds to receive** mesh traffic (its `mesh.port`). Present only when the service declares a `mesh:` block (an inbound endpoint). |
 
-The `INFORGE_*` names are reserved — do not map a secret to one of them.
+The `VIPENGELE_INFRA_*` names are reserved — do not map a secret to one of them.

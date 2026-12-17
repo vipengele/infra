@@ -38,22 +38,22 @@ into is, as of ADR-0011, the set of keys under `regions:`.
 
 ## Consequences
 
-- `internal/loader.LoadResources` returns a single `types.Resources` read from `resources/<env>/`
+- `source/infra/internal/loader.LoadResources` returns a single `types.Resources` read from `resources/<env>/`
   (no longer a `map[region]Resources`); `RegionDirs` is removed. `cloud_init` resolves against the
   single `compute/` directory.
 - `program.Run` iterates the regions from the `regions.yaml` table (sorted for determinism) and
   instantiates the **same** resource set into each. The output maps stay keyed by region
   (`computeOutputs[region][key]`, …) so per-region outputs remain distinct.
-- `internal/validate` validates the shared set **once** — schema plus the region-independent
+- `source/infra/internal/validate` validates the shared set **once** — schema plus the region-independent
   foreign-key graph — then checks provider availability **per region**: because the same set deploys
   everywhere, each resource's `provider:` must be declared in *every* region's `providers` block, and
   a provider missing from any region fails for that region. The old "region directory must match a
   declared region" check is gone (region selection no longer comes from on-disk directories).
-- `internal/service.BuildDeployDescriptor` takes the single set plus the region table and expands each
+- `source/infra/internal/service.BuildDeployDescriptor` takes the single set plus the region table and expands each
   service into one `DeployTarget` **per region** (region-specific host DNS via the slug). A
   single-region environment produces output identical to before; a multi-region one fans each service
   out across regions.
-- `cmd/inforge matrix` is unaffected: it still derives the environment from `parts[1]` of a
+- `source/infra/cmd/vipengele-infra matrix` is unaffected: it still derives the environment from `parts[1]` of a
   `resources/<env>/…` path.
 - The `wardnet-infrastructure` consumer is controlled end-to-end, so its on-disk layout migrates to
   the single-definition shape without a back-compat shim. Ships as **v1.1.0** (with ADR-0011).

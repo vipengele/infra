@@ -1,12 +1,12 @@
 ---
 sidebar_position: 2
-sidebar_label: "inforge.<env>.yaml"
+sidebar_label: "vipengele-infra.<env>.yaml"
 ---
 
-# inforge.&lt;env&gt;.yaml
+# vipengele-infra.&lt;env&gt;.yaml
 
-Per-environment stack config. One file per environment, named `inforge.<env>.yaml`
-(e.g. `inforge.prd.yaml`).
+Per-environment stack config. One file per environment, named `vipengele-infra.<env>.yaml`
+(e.g. `vipengele-infra.prd.yaml`).
 
 These values are passed into the Pulumi program as stack config. Values that are empty
 strings are expected to come from environment variables at run time.
@@ -22,7 +22,7 @@ config:
   cloudflare:apiToken: ""             # set via CLOUDFLARE_API_TOKEN
 ```
 
-## inforge-specific config keys
+## vipengele-infra-specific config keys
 
 | Key | Description |
 |-----|-------------|
@@ -30,11 +30,11 @@ config:
 
 The deploy SSH private key (used to SSH each host at `pulumi up` to realize host-level resources and
 write each service's descriptor/credential) is supplied at deploy time via the
-`INFORGE_DEPLOY_PRIVATE_KEY` environment variable, not committed here.
+`VIPENGELE_INFRA_DEPLOY_PRIVATE_KEY` environment variable, not committed here.
 
 ## Example
 
-```yaml title="inforge.prd.yaml"
+```yaml title="vipengele-infra.prd.yaml"
 config:
   environment: prd
   hcloud:token: ""

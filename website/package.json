@@ -1,5 +1,5 @@
 {
-  "name": "inforge-website",
+  "name": "vipengele-infra-website",
   "version": "0.0.0",
   "private": true,
   "packageManager": "yarn@4.17.1",
@@ -24,7 +24,7 @@
     "clsx": "^2.0.0",
     "prism-react-renderer": "^2.3.0",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "3.10.2",

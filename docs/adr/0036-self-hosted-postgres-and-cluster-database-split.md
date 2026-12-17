@@ -57,10 +57,10 @@ alongside the provider swap:
 - Storage is modelled provider-agnostically (Hetzner Volume today, AWS EBS/etc. later), like the
   `DatabaseProvider` seam. `size` is authored on the **logical database** as *declared intent*; a
   provider realizes it as its engine allows. **Postgres has no native per-database quota**, so
-  inforge sizes the cluster's **single volume** as `max(Σ database sizes, providerMinimum)`
+  vipengele-infra sizes the cluster's **single volume** as `max(Σ database sizes, providerMinimum)`
   (Hetzner volumes start at 10 GB) and per-database size is a documented no-op on Postgres. Engines
   that support it (a future SQL Server provider) would enforce per-database.
-- The **entire** cluster PGDATA lives on that one volume, mounted at an inforge-controlled path
+- The **entire** cluster PGDATA lives on that one volume, mounted at an vipengele-infra-controlled path
   keyed by the cluster name. This makes durability literal: reattach the volume to a rebuilt VM →
   full recovery of every database in the cluster. The volume is a separate `hcloud.Volume`
   (not the boot disk) and is **attached after the cloud-init readiness gate** — a separate
@@ -78,7 +78,7 @@ Hetzner private network). Neon's `RoleProvisioner` ran pgx *from the deploy mach
 
 - Per-service role minting (`CREATE ROLE` + the `ro`/`rw` `GRANT`s) runs **on the cluster host**
   via `remote.NewCommand` → `sudo -u postgres psql` (local **peer** auth over the unix socket).
-- We reuse Neon's ro/rw **GRANT SQL text** (extracted to a shared `internal/pgrole` package) but
+- We reuse Neon's ro/rw **GRANT SQL text** (extracted to a shared `source/infra/internal/pgrole` package) but
   **drop the pgx transport**. pgx is no longer needed for self-hosted.
 - The owner/admin-DSN-off-host problem **dissolves**: local peer auth needs no owner password
   leaving the host.
@@ -100,24 +100,24 @@ database. No self-hosted-specific coupling leaks into consumers.
 - Backups **must** run on the host (private-only). A per-database `pg_dump -Fc | gzip` → R2 driven by
   a per-database systemd timer. Roles are re-minted by deploy, not captured in the dump, so a restore
   is data-only.
-- **Destination** is a **dedicated** R2 bucket authored flat as `backups.bucket` in `inforge.yaml`
+- **Destination** is a **dedicated** R2 bucket authored flat as `backups.bucket` in `vipengele-infra.yaml`
   (endpoint via `CLOUDFLARE_ACCOUNT_ID`, like artifacts), validated **distinct from both the state and
   the artifacts buckets** — extending ADR-0016's bucket-separation to a third store, since backups are
   sensitive full data with their own lifecycle/retention. Object key:
   `<env>/<cluster>/<database>/<timestamp>.dump.gz` (env in the key → one bucket serves all envs).
 - **Host credential.** Because the timer runs on the cluster host (not the deploy machine, which holds
-  the `AWS_*` R2 creds), a **backup-scoped** R2 token is authored under the reserved inforge-internal
-  secret namespace (#169, like `observability/otlp_auth`) via `inforge secret set <env> backups <KEY>
+  the `AWS_*` R2 creds), a **backup-scoped** R2 token is authored under the reserved vipengele-infra-internal
+  secret namespace (#169, like `observability/otlp_auth`) via `vipengele-infra secret set <env> backups <KEY>
   --reserved`, decrypted once at deploy and delivered `0600` to each cluster host. Least-privilege: the
   DB host can write backups and nothing else. The credential is stored as **two keys** —
   `backups/r2_access_key_id` and `backups/r2_secret_access_key` — mirroring the `AWS_*` chain rather
   than one colon-joined value, so the on-host script needs no delimiter parsing and a secret containing
-  a `:` is never mis-split. Both are registered in `cmd/inforge`'s `knownReservedSecrets` in the backup
+  a `:` is never mis-split. Both are registered in `source/infra/cmd/vipengele-infra`'s `knownReservedSecrets` in the backup
   slice.
 - Backup policy is authored **per database** (`backup: {enabled, interval, keep}`; default enabled,
   24 h, keep 7) with explicit **opt-out** (`enabled: false`) for throwaway/derived databases.
   RPO = the backup interval; WAL/PITR is deferred.
-- `inforge db backup | list-backups | restore` are first-class commands; restore SSH-triggers an
+- `vipengele-infra db backup | list-backups | restore` are first-class commands; restore SSH-triggers an
   on-host `pg_restore` from an R2 backup key (the signal-push pattern of `meshBaseline`).
   `restore --from-dump <file>` uploads a local dump then restores — the path the Neon→self-hosted
   migration uses.
@@ -132,12 +132,12 @@ deliverable.
 ### Postgres version pin
 
 The cluster's `version` field pins the engine major; install is from the PGDG apt repo, version-
-pinned and idempotent, mirroring `internal/otelcol`'s version-pin + upgrade posture. Default is a
+pinned and idempotent, mirroring `source/infra/internal/otelcol`'s version-pin + upgrade posture. Default is a
 conservative recent major, operator-overridable.
 
 ### Neon retirement
 
-Extract the reusable ro/rw GRANT SQL to `internal/pgrole` first, then **delete `providers/neon`**
+Extract the reusable ro/rw GRANT SQL to `source/infra/internal/pgrole` first, then **delete `source/infra/providers/neon`**
 (the adapter and the `pulumi-resource-neon` plugin, whose `NeonProject`/`NeonDatabase`/`NeonRole`
 don't fit the cluster/database model anyway), its goreleaser + `plugins.go` entries, the Neon docs,
 and the `neon-role-diff` rule. The **seam** (`DatabaseProvider`/`DBRoleProvisioner`) stays, so a
@@ -149,15 +149,15 @@ future managed provider re-adds cleanly; git history preserves Neon for referenc
   folders, validation, docs (`website/docs/resources/database.md` rewrite + a new
   `database-cluster.md`), and split test fixtures.
 - **New persistent-volume primitive** on compute/hetzner (`hcloud.Volume` + attachment, on-host
-  mkfs/mount) — the first block storage inforge manages.
+  mkfs/mount) — the first block storage vipengele-infra manages.
 - **New dependency:** `pulumi-random` (a standard Pulumi plugin) for stable per-service passwords.
-- **Descriptor / `inforge-agent` untouched.** Role minting is deploy-time on-host (Pulumi
+- **Descriptor / `vipengele-infra-agent` untouched.** Role minting is deploy-time on-host (Pulumi
   `remote.NewCommand`), and consumers fetch per-service creds via the unchanged grant→git-secrets→
   agent path. The cluster host runs Postgres + backup timers as systemd units written at deploy; it
-  runs no inforge-agent for Postgres.
+  runs no vipengele-infra-agent for Postgres.
 - **The cutover is a dump/restore**, executed by the operator against their deployment repo using
-  the shipped tooling: `pg_dump` from Neon → `inforge db restore --from-dump` → re-point specs to
-  the new cluster/host → `inforge deploy` (roles re-mint per service, consumers unchanged) → verify
+  the shipped tooling: `pg_dump` from Neon → `vipengele-infra db restore --from-dump` → re-point specs to
+  the new cluster/host → `vipengele-infra deploy` (roles re-mint per service, consumers unchanged) → verify
   → remove Neon config (`providers.neon.apiKey`/`NEON_API_KEY`). A **tested restore runbook**
   (de-risking requirement #3 — proven, not assumed) is a first-class deliverable and doubly
   load-bearing because the cutover itself is a restore.
@@ -167,7 +167,7 @@ future managed provider re-adds cleanly; git history preserves Neon for referenc
 - **No HA/failover** — single-instance Postgres; if the host dies the DB is down until restored.
   Acceptable at this scale.
 - **RPO = backup interval** unless WAL archiving is added later.
-- inforge inherits basic Postgres ops (rare major upgrades; OS patching via unattended-upgrades;
+- vipengele-infra inherits basic Postgres ops (rare major upgrades; OS patching via unattended-upgrades;
   autovacuum handles bloat at low write volume).
 - **Durability, not availability, is the real risk:** a host rebuild must not lose data → the
   persistent volume + backups are load-bearing.

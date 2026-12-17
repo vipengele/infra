@@ -1,0 +1,147 @@
+// Package agent is the runtime core of the vipengele-infra-agent binary: the
+// systemd ExecStart for every vipengele-infra-managed service. It runs as root, reads a
+// per-service on-host descriptor (no secrets), decrypts the service's secrets
+// provider credential with the host SSH key, logs in to the provider, fetches
+// the service's secrets, injects them as environment variables, drops privilege
+// to the service user, and execs the real service binary — so nothing secret is
+// ever written to disk, the journal, or argv.
+//
+// The package is split so the security-sensitive privilege-drop/exec is the only
+// platform-gated piece (exec.go is linux-only; exec_other.go stubs it elsewhere)
+// and everything else — descriptor parsing, fetch + backoff, decrypt, env
+// building, passwd resolution — stays cross-platform and unit-testable without
+// root.
+package agent
+
+import (
+	"fmt"
+	"os"
+
+	"go.vipengele.org/infra/v6/internal/yamldoc"
+)
+
+// SupportedVersion is the descriptor schema major this agent understands.
+// A descriptor declaring any other version fails the start, so a fleet running
+// mixed agent builds never silently misreads a newer descriptor. vipengele-infra
+// (the producer) stamps this same constant into every descriptor it writes, so
+// producer and consumer can never disagree on the schema version. Because parsing
+// is strict (KnownFields), any field addition is a breaking change for an older
+// reader, so it bumps this major: v2 added the Deployment block, v3 added the
+// Files map, and v4 swapped Deployment.Namespace for Deployment.HostID; v5 added the
+// cloud/host resource-identity fields (CloudProvider/CloudRegion/AvailabilityZone/
+// MachineType, ADR-0030); v6 added the Mesh block (the east-west service-mesh
+// endpoint contract — VIPENGELE_INFRA_MESH_URL/PORT/SCOPE, ADR-0032); v7 removed the
+// Provider block (ADR-0035 retires the runtime secrets backend — secret VALUES
+// now live only in the host's decrypted secrets.age/leaf.age, never fetched
+// from a provider). An older agent meeting a newer descriptor fails cleanly on
+// the version rather than on an unknown field.
+const SupportedVersion = 7
+
+// Descriptor is the versioned, secret-free on-host contract vipengele-infra writes to
+// /etc/wardnet/services/<svc>/descriptor.yaml (0644 root). It names the service,
+// the binary to exec, the run-as user, and which env vars / files the service
+// expects — the ACTUAL values are resolved separately, at boot, from the
+// host's decrypted secrets.age and/or leaf.age (ADR-0035). It carries no secret
+// values itself.
+type Descriptor struct {
+	Version int    `yaml:"version"`
+	Service string `yaml:"service"`
+	Exec    string `yaml:"exec"`
+	User    string `yaml:"user"`
+	// Env names the env vars this service expects (an identity map: name -> the
+	// same name, the key into the decrypted secrets.age Env map). Empty for a
+	// secret-less service.
+	Env map[string]string `yaml:"env"`
+	// Files maps an env-var name → a key in the decrypted secrets.age/leaf.age
+	// Files map. For an mtls_files: true service, vipengele-infra lists its leaf/key/CA
+	// bundle keys here; the agent looks each up, writes the PEM to a tmpfs file,
+	// and sets the env var to that path (#109). Empty for services with no mesh
+	// PKI material.
+	Files      map[string]string `yaml:"files,omitempty"`
+	Deployment Deployment        `yaml:"deployment"`
+	// Mesh is the east-west service-mesh endpoint contract (ADR-0032), present
+	// only for a mesh member (a pki: service). The agent injects it as the
+	// VIPENGELE_INFRA_MESH_* env vars a service reads to make and receive mesh calls; nil
+	// for a non-mesh service, which emits none of them.
+	Mesh *Mesh `yaml:"mesh,omitempty"`
+}
+
+// Mesh is a mesh member's endpoint contract, injected as VIPENGELE_INFRA_MESH_* env vars
+// (ADR-0032). URL is the loopback base the service dials for ALL outbound mesh
+// calls (its own egress endpoint on the local mesh proxy); the target service is
+// named per-request in the X-Mesh-Target header, never in the URL. Port is the
+// loopback port the service binds to RECEIVE mesh traffic (its mesh.port); it is
+// omitted for an egress-only member (a pki: service with no mesh: block, which
+// makes outbound calls but exposes nothing inbound). Scope is the member's mesh
+// scope — a region name (e.g. "us-east-1") or the literal "global" — used to form
+// the caller identity the service demuxes on (VIPENGELE_INFRA_MESH_SCOPE).
+type Mesh struct {
+	URL   string `yaml:"url"`            // VIPENGELE_INFRA_MESH_URL — http://127.0.0.1:<egress port>
+	Port  int    `yaml:"port,omitempty"` // VIPENGELE_INFRA_MESH_PORT — the service's mesh.port (0 => omitted, egress-only)
+	Scope string `yaml:"scope"`          // VIPENGELE_INFRA_MESH_SCOPE — region name or "global"
+}
+
+// Deployment is the secret-free deployment context vipengele-infra derives for a service
+// and the agent injects as VIPENGELE_INFRA_* environment variables (alongside, and
+// independent of, the service's secrets). Every value is derived from the
+// environment, region, service and host — none is a secret — so it is delivered in
+// the plain descriptor and is present for secret-less services too.
+type Deployment struct {
+	Region      string `yaml:"region"`      // abstract region, e.g. "us-east-1"
+	RegionSlug  string `yaml:"region_slug"` // region slug, e.g. "use1"
+	Environment string `yaml:"environment"` // environment name, e.g. "prd"
+	BaseDomain  string `yaml:"base_domain"` // e.g. "wardnet.network"
+	FQDN        string `yaml:"fqdn"`        // service public FQDN, "<service>.svc.<env>.<slug>.<base>"
+	// HostID is the full VM resource name of the host this service runs on,
+	// "wardnet-<env>-<slug>-vm-<name>-<NN>" (e.g. "wardnet-prd-use1-vm-bridge-01").
+	// It is stable per host (does NOT change across restarts), so it is injected as
+	// VIPENGELE_INFRA_HOST_ID — the OTel host.id resource attribute.
+	HostID string `yaml:"host_id"`
+	// The four fields below are provider-supplied cloud/host resource identity
+	// (ADR-0030), injected as VIPENGELE_INFRA_CLOUD_*/VIPENGELE_INFRA_HOST_TYPE → the OTel
+	// cloud.provider/cloud.region/cloud.availability_zone/host.type attributes.
+	// Each is omitempty: a provider that does not supply one writes nothing.
+	CloudProvider    string `yaml:"cloud_provider,omitempty"`    // cloud.provider, e.g. "hetzner"
+	CloudRegion      string `yaml:"cloud_region,omitempty"`      // cloud.region, e.g. "us-east"
+	AvailabilityZone string `yaml:"availability_zone,omitempty"` // cloud.availability_zone, e.g. "ash"
+	MachineType      string `yaml:"machine_type,omitempty"`      // host.type, e.g. "cx23"
+}
+
+// LoadDescriptor reads and parses the descriptor at path.
+func LoadDescriptor(path string) (Descriptor, error) {
+	b, err := os.ReadFile(path) // #nosec G304 -- path is built from the deploy-tool-controlled on-host service dir and a fixed filename
+	if err != nil {
+		return Descriptor{}, fmt.Errorf("read descriptor: %w", err)
+	}
+	return ParseDescriptor(b)
+}
+
+// ParseDescriptor decodes and validates a descriptor document. Decoding is
+// strict (unknown fields are rejected) so an operator typo in a hand-placed
+// descriptor fails fast rather than silently dropping a key. An unsupported
+// schema version is rejected before any other validation.
+func ParseDescriptor(b []byte) (Descriptor, error) {
+	doc, err := yamldoc.Parse("descriptor", b)
+	if err != nil {
+		return Descriptor{}, err
+	}
+	// STRICT: an unknown key is an error, never a silently dropped value. A descriptor
+	// is machine-written and carries no references, so it decodes literally.
+	var d Descriptor
+	if err := doc.DecodeStrict(&d); err != nil {
+		return Descriptor{}, fmt.Errorf("parse descriptor: %w", err)
+	}
+	if d.Version != SupportedVersion {
+		return Descriptor{}, fmt.Errorf("unsupported descriptor version %d (this agent supports version %d)", d.Version, SupportedVersion)
+	}
+	if d.Service == "" {
+		return Descriptor{}, fmt.Errorf("descriptor: service is required")
+	}
+	if d.Exec == "" {
+		return Descriptor{}, fmt.Errorf("descriptor: exec is required")
+	}
+	if d.User == "" {
+		return Descriptor{}, fmt.Errorf("descriptor: user is required")
+	}
+	return d, nil
+}

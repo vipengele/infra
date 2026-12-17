@@ -31,7 +31,7 @@ dropped at the first proxy that sees them.**
 - **Authoring.** `mesh.public_paths` + `mesh.internal_paths` on the service —
   absolute path globs (`*` = one segment, one-or-more chars; trailing `/**` =
   the node and any tail; charset `[A-Za-z0-9._-]`; compiled by
-  `internal/pathglob`). The gateway spec drops `routes:` for `services:
+  `source/infra/internal/pathglob`). The gateway spec drops `routes:` for `services:
   [names]`; its nginx routing table is derived: one regex location per (listed
   service, public glob), target named in `X-Mesh-Target` as before.
 - **Two-plane enforcement, one source.** The gateway serves only `public_paths`
@@ -42,7 +42,7 @@ dropped at the first proxy that sees them.**
   gateway-listed service.
 - **Closed by default.** A mesh callee must declare ≥1 path across both lists;
   a gateway-listed service must declare ≥1 public path; `health_probes_port`
-  requires ≥1 `health_probe_paths`. All hard `inforge validate` errors — an
+  requires ≥1 `health_probe_paths`. All hard `vipengele-infra validate` errors — an
   optional allowlist is documentation, not an allowlist.
 - **Overlap is the load-bearing invariant.** With a derived table nothing else
   prevents two services claiming one path: validation rejects pairwise-

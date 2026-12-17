@@ -31,9 +31,9 @@ the manifest carry two unrelated concerns.
 - **All existing source DSL strings are valid unchanged** — `ref:`, `env:`, `vault:`, and
   literals work exactly as before. Only the file they live in and the struct field name
   change.
-- **`inforge validate`** reports a validation error if a `vault:` entry in `environment.yaml`
+- **`vipengele-infra validate`** reports a validation error if a `vault:` entry in `environment.yaml`
   has no matching ciphertext in `secrets.enc.yaml`, unchanged from prior behaviour.
-- **`inforge secret`** subcommands use the service name as a handle onto the container; this
+- **`vipengele-infra secret`** subcommands use the service name as a handle onto the container; this
   is unchanged.
 
 ## Considered alternatives
