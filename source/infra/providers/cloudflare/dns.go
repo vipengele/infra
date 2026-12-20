@@ -48,7 +48,7 @@ func (c *CloudflareDns) CreateRecord(ctx *pulumi.Context, rec types.DnsRecord, t
 		ttl = pulumi.Float64(1) // Cloudflare requires ttl=1 when proxied
 	}
 	args := &cf.RecordArgs{
-		ZoneId:  pulumi.StringPtr(c.zoneID),
+		ZoneId:  pulumi.String(c.zoneID),
 		Name:    pulumi.String(rec.RecordName),
 		Type:    pulumi.String("A"),
 		Content: target.PublicIP.ToStringPtrOutput(),
