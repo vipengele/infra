@@ -31,7 +31,7 @@ const IdentityEnvVar = "VIPENGELE_INFRA_SECRETS_KEY"
 // GenerateIdentity mints a fresh X25519 age key pair, returning the private
 // identity (AGE-SECRET-KEY-…) and its public recipient (age1…).
 func GenerateIdentity() (identity, recipient string, err error) {
-	id, err := age.GenerateX25519Identity()
+	id, err := age.GenerateX25519Identity() //nolint:staticcheck // SA1019: the store's key format is X25519; moving to hybrid keys is a separate migration
 	if err != nil {
 		return "", "", fmt.Errorf("generate age identity: %w", err)
 	}
@@ -40,7 +40,7 @@ func GenerateIdentity() (identity, recipient string, err error) {
 
 // ParseRecipient checks that s is a valid X25519 age recipient (age1…).
 func ParseRecipient(s string) error {
-	if _, err := age.ParseX25519Recipient(strings.TrimSpace(s)); err != nil {
+	if _, err := age.ParseX25519Recipient(strings.TrimSpace(s)); err != nil { //nolint:staticcheck // SA1019: X25519 recipients, see GenerateIdentity
 		return fmt.Errorf("parse age recipient: %w", err)
 	}
 	return nil
@@ -51,7 +51,7 @@ func ParseRecipient(s string) error {
 // the committed store. The recipient is trimmed first: it typically arrives
 // from a file or flag value carrying a trailing newline.
 func Encrypt(plaintext []byte, recipient string) (string, error) {
-	r, err := age.ParseX25519Recipient(strings.TrimSpace(recipient))
+	r, err := age.ParseX25519Recipient(strings.TrimSpace(recipient)) //nolint:staticcheck // SA1019: X25519 recipients, see GenerateIdentity
 	if err != nil {
 		return "", fmt.Errorf("parse age recipient: %w", err)
 	}
