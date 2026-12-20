@@ -27,7 +27,8 @@ import (
 // file (and the `cat`/Stdout that reads it) carries a trailing newline that
 // agessh.ParseRecipient would reject.
 func Encrypt(plaintext []byte, sshPublicKey string) ([]byte, error) {
-	recipient, err := agessh.ParseRecipient(strings.TrimSpace(sshPublicKey))
+	// Hosts expose classic SSH keys; age has no post-quantum SSH recipient.
+	recipient, err := agessh.ParseRecipient(strings.TrimSpace(sshPublicKey)) //nolint:staticcheck // SA1019: SSH host keys are the deliberate recipient
 	if err != nil {
 		return nil, fmt.Errorf("parse host public key as age recipient: %w", err)
 	}
