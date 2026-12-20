@@ -4789,12 +4789,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/react@npm:^19.2.18":
-  version: 19.2.18
-  resolution: "@types/react@npm:19.2.18"
+"@types/react@npm:^19.3.0":
+  version: 19.3.3
+  resolution: "@types/react@npm:19.3.3"
   dependencies:
     csstype: "npm:^3.2.2"
-  checksum: 10c0/d04216172b4b4362b310017c210dfbe019fb4f4e7dffd0313e70b3acb3051d5c3e76e7e84e3cf4c6a3c824993ffadfe3949e589a6398a09d4200e7670e2962de
+  checksum: 10c0/b435951e715578f769df747431bcdd95e07b93238008365622b76d46e3ec76235c869d3007b2ea9063c30f05c35dc3baa2d9833bf09c3faf1e548f0e028f79ec
   languageName: node
   linkType: hard
 
@@ -8766,27 +8766,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"inforge-website@workspace:.":
-  version: 0.0.0-use.local
-  resolution: "inforge-website@workspace:."
-  dependencies:
-    "@docusaurus/core": "npm:3.10.2"
-    "@docusaurus/faster": "npm:3.10.2"
-    "@docusaurus/module-type-aliases": "npm:3.10.2"
-    "@docusaurus/preset-classic": "npm:3.10.2"
-    "@docusaurus/theme-mermaid": "npm:3.10.2"
-    "@docusaurus/tsconfig": "npm:3.10.2"
-    "@docusaurus/types": "npm:3.10.2"
-    "@mdx-js/react": "npm:^3.0.0"
-    "@types/react": "npm:^19.2.18"
-    clsx: "npm:^2.0.0"
-    prism-react-renderer: "npm:^2.3.0"
-    react: "npm:^19.2.8"
-    react-dom: "npm:^19.3.1"
-    typescript: "npm:~7.0.2"
-  languageName: unknown
-  linkType: soft
-
 "inherits@npm:2.0.4, inherits@npm:^2.0.1, inherits@npm:^2.0.3, inherits@npm:~2.0.3, inherits@npm:~2.0.4":
   version: 2.0.4
   resolution: "inherits@npm:2.0.4"
@@ -12336,10 +12315,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react@npm:^19.2.8":
-  version: 19.2.8
-  resolution: "react@npm:19.2.8"
-  checksum: 10c0/5f86bdb56426652fd6d989d30a6f2e603c057272c47c9ca3a3fbe190a3a39ee9ccce937d63cfc039717abed1b8891d6a499134bc35311acc07eafdacd86537cd
+"react@npm:^19.3.1":
+  version: 19.3.1
+  resolution: "react@npm:19.3.1"
+  checksum: 10c0/f0ed036d1223562c09c8347858ca712733ea6e27a30db709ee9c3f3f176d3e9e767afce735d59956addf3d030102e256bba82dea635fc1bdb0e01107e98fef10
   languageName: node
   linkType: hard
 
@@ -14152,6 +14131,27 @@ __metadata:
   checksum: 10c0/e5d9eb4810623f23758cfc2205323e33552fb5972e5c2e6587babe08fe4d24859866277404fb9e2a20afb71013860d96ec806cb257536ae463c87d70022ab9ef
   languageName: node
   linkType: hard
+
+"vipengele-infra-website@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "vipengele-infra-website@workspace:."
+  dependencies:
+    "@docusaurus/core": "npm:3.10.2"
+    "@docusaurus/faster": "npm:3.10.2"
+    "@docusaurus/module-type-aliases": "npm:3.10.2"
+    "@docusaurus/preset-classic": "npm:3.10.2"
+    "@docusaurus/theme-mermaid": "npm:3.10.2"
+    "@docusaurus/tsconfig": "npm:3.10.2"
+    "@docusaurus/types": "npm:3.10.2"
+    "@mdx-js/react": "npm:^3.0.0"
+    "@types/react": "npm:^19.3.0"
+    clsx: "npm:^2.0.0"
+    prism-react-renderer: "npm:^2.3.0"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
+    typescript: "npm:~7.0.2"
+  languageName: unknown
+  linkType: soft
 
 "watchpack@npm:^2.5.1":
   version: 2.5.1
