@@ -119,6 +119,7 @@ opened to the internet (rule `exposed-ports-are-private-only`).
 | Third-party software relies on a checksum or key its publisher serves over HTTPS | the publisher is already trusted to write it | it covers third-party software only, never this project's own binaries |
 | CI runs the owner's own tools, such as `gt` and `toleo`, at moving versions | their owner is this repository's owner | every third-party action or download is pinned |
 | Dependabot's minor and patch updates merge without being read | the waiting period gives a bad release time to surface | the waiting period and passing checks stay, and a person merges a major version |
+| Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
 
 ## Out of scope
 
