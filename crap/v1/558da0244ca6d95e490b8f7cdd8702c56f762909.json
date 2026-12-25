@@ -1,0 +1,7 @@
+{
+  "infra": {
+    "above": 54,
+    "worst": 3540,
+    "producer": "go 1.27.5"
+  }
+}
