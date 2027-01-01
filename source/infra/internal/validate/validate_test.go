@@ -73,6 +73,17 @@ func TestValidManifests(t *testing.T) {
 	assert.Empty(t, warnings)
 }
 
+func TestNoResourceDeclared(t *testing.T) {
+	for name, content := range map[string]string{"empty": "", "comments only": "# kind: cluster\n# name: main\n"} {
+		t.Run(name, func(t *testing.T) {
+			_, err := validate(t, content)
+
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "vpg-infra.yaml:1: the included files declare no resource")
+		})
+	}
+}
+
 func TestRules(t *testing.T) {
 	global := vault(t, "global", "ID", "SECRET")
 	for _, tc := range []struct {

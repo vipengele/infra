@@ -59,6 +59,10 @@ func Validate(file string) (warnings []string, err error) {
 	m, loadErr := manifest.Load(file)
 	set, parseErr := resource.Parse(m.Resources)
 	c := &checker{file: file, id: m.ID, set: set}
+	// A truncated or commented-out file loads without error and holds nothing.
+	if loadErr == nil && len(m.Resources) == 0 {
+		c.errs = append(c.errs, fmt.Errorf("%s:1: the included files declare no resource", c.file))
+	}
 	if c.isCloud() {
 		c.cloud()
 	} else {

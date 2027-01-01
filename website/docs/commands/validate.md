@@ -20,7 +20,7 @@ changes nothing.
 
 ## What it checks
 
-- The entry file and the `include` lines.
+- The entry file and the `include` lines, and that the included files declare at least one resource.
 - The fields and formats of each resource, as its page describes.
 - That names are used once, that a namespace has one vault, and that each manifest holds only what belongs
   to it.
