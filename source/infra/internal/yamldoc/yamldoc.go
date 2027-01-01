@@ -37,6 +37,10 @@
 //	doc.DecodeResolved(ctx, chain, &v)   // resolve every leaf it decodes — fail-fast, whole file
 //	doc.At("base_domain")                // one leaf, resolved on demand
 //
+// A file holding several documents is read with ReadAll or ParseAll, one Document
+// each. Line and LineOf place a document and its fields in the file, and no error
+// from parsing or decoding quotes a value from it.
+//
 // An encrypted store or a template carrying its own ${FOO} syntax takes Decode:
 // it resolves nothing, and its leaves come back verbatim.
 //
@@ -49,7 +53,9 @@ package yamldoc
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
@@ -134,11 +140,14 @@ func (s Scalar) Resolve(ctx context.Context, chain Chain[string]) (string, error
 	return v, nil
 }
 
-// Document is a parsed YAML file: a tree of nodes with Scalar leaves.
+// Document is one parsed YAML document of a file: a tree of nodes with Scalar
+// leaves.
 type Document struct {
 	path   string
 	root   *yaml.Node
 	exists bool
+	src    []byte // the whole file, shared by its documents
+	index  int    // this document's position in src
 }
 
 // Read parses the YAML file at path. A file that does not exist yields a
@@ -155,17 +164,48 @@ func Read(path string) (Document, error) {
 	return Parse(path, b)
 }
 
-// Parse is Read for bytes already in hand.
+// Parse is Read for bytes already in hand. It reads the first document only; a
+// file that may hold several takes ParseAll.
 func Parse(path string, b []byte) (Document, error) {
 	var root yaml.Node
 	if err := yaml.Unmarshal(b, &root); err != nil {
-		return Document{}, fmt.Errorf("parse %s: %w", path, err)
+		return Document{}, fmt.Errorf("parse %s: %w", path, redact(err))
 	}
 	// An empty file decodes to a zero node: a valid, empty document.
 	if root.Kind == 0 {
 		return Document{path: path, exists: true}, nil
 	}
-	return Document{path: path, root: &root, exists: true}, nil
+	return Document{path: path, root: &root, exists: true, src: b}, nil
+}
+
+// ReadAll parses every document of the YAML file at path, in file order. Unlike
+// Read, an absent file is an error (matching fs.ErrNotExist), so that it differs
+// from a file holding no document.
+func ReadAll(path string) ([]Document, error) {
+	b, err := os.ReadFile(path) // #nosec G304 -- the caller chooses the path from operator input
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", path, err)
+	}
+	return ParseAll(path, b)
+}
+
+// ParseAll is ReadAll for bytes already in hand. An empty or comments-only file
+// holds no document; a `---` with nothing after it is a document with a null
+// value. A syntax error anywhere fails the whole file.
+func ParseAll(path string, b []byte) ([]Document, error) {
+	dec := yaml.NewDecoder(bytes.NewReader(b))
+	var docs []Document
+	for {
+		var root yaml.Node
+		err := dec.Decode(&root)
+		if errors.Is(err, io.EOF) {
+			return docs, nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("parse %s: %w", path, redact(err))
+		}
+		docs = append(docs, Document{path: path, root: &root, exists: true, src: b, index: len(docs)})
+	}
 }
 
 // Exists reports whether the file was present.
@@ -181,7 +221,7 @@ func (d Document) Decode(out any) error {
 		return nil // absent or empty file: leave out at its zero value
 	}
 	if err := d.root.Decode(out); err != nil {
-		return fmt.Errorf("decode %s: %w", d.path, err)
+		return fmt.Errorf("decode %s: %w", d.path, redact(err))
 	}
 	return nil
 }
@@ -191,9 +231,8 @@ func (d Document) Decode(out any) error {
 // fail loudly — a hand-placed file, or an older reader handed a newer schema it does not
 // understand.
 //
-// yaml.Node.Decode cannot enforce that, so the node is re-encoded and fed to a
-// KnownFields decoder. Re-encoding rather than keeping the source bytes means a
-// Document never carries the file twice.
+// yaml.Node.Decode cannot enforce that, so the source is read again by a
+// KnownFields decoder, which also reports the file's own line numbers.
 //
 // A present-but-EMPTY document is an ERROR here, not a zero value: a caller that asks
 // for strict decoding wants a typo to fail, and a truncated or blank file is the
@@ -206,14 +245,17 @@ func (d Document) DecodeStrict(out any) error {
 	if d.root == nil {
 		return fmt.Errorf("decode %s: empty document", d.path)
 	}
-	b, err := yaml.Marshal(d.root)
-	if err != nil {
-		return fmt.Errorf("decode %s: %w", d.path, err)
+	dec := yaml.NewDecoder(bytes.NewReader(d.src))
+	// Reaching document n re-parses the n before it: quadratic in documents per
+	// file, which suits hand-written files.
+	for range d.index {
+		if err := dec.Decode(new(yaml.Node)); err != nil {
+			return fmt.Errorf("decode %s: %w", d.path, redact(err))
+		}
 	}
-	dec := yaml.NewDecoder(bytes.NewReader(b))
 	dec.KnownFields(true)
 	if err := dec.Decode(out); err != nil {
-		return fmt.Errorf("decode %s: %w", d.path, err)
+		return fmt.Errorf("decode %s: %w", d.path, redact(err))
 	}
 	return nil
 }
@@ -234,40 +276,21 @@ func (d Document) DecodeResolved(ctx context.Context, chain Chain[string], out a
 		return fmt.Errorf("%s: %w", d.path, err)
 	}
 	if err := resolved.Decode(out); err != nil {
-		return fmt.Errorf("decode %s: %w", d.path, err)
+		return fmt.Errorf("decode %s: %w", d.path, redact(err))
 	}
 	return nil
 }
 
-// At navigates to a leaf by its path through mapping keys and returns it. The
-// second result is false when the path is absent — an unset optional field, which
-// is not an error.
+// At navigates to a leaf by its path, in the segments LineOf takes, and returns
+// it. The second result is false when the path is absent — an unset optional
+// field, which is not an error.
 //
 // This is what lets a caller resolve ONE field: it reads the leaf it needs and
 // never touches the rest of the document, so a variable it does not read can
 // never fail it.
 func (d Document) At(path ...string) (Scalar, bool) {
-	node := deref(d.root)
-	if node != nil && node.Kind == yaml.DocumentNode && len(node.Content) > 0 {
-		node = deref(node.Content[0])
-	}
-	for _, key := range path {
-		if node == nil || node.Kind != yaml.MappingNode {
-			return Scalar{}, false
-		}
-		var next *yaml.Node
-		// A mapping's Content alternates key, value.
-		for i := 0; i+1 < len(node.Content); i += 2 {
-			if node.Content[i].Value == key {
-				next = deref(node.Content[i+1])
-				break
-			}
-		}
-		if next == nil {
-			return Scalar{}, false
-		}
-		node = next
-	}
+	_, value := d.lookup(path)
+	node := deref(value)
 	if node == nil || node.Kind != yaml.ScalarNode {
 		return Scalar{}, false
 	}
