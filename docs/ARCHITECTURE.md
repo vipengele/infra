@@ -7,8 +7,9 @@ here are in `.agentic-toolkit/definitions/rules/`.
 
 ## Overview
 
-`vpg-infra` is a command-line tool built from one Go module. Its commands report the version, update the
-binary from this repository's releases and print shell completion.
+`vpg-infra` is a command-line tool built from one Go module. Its commands create a manifest, check it and
+manage its vaults (ADR 0048), report the version, update the binary from this repository's releases and
+print shell completion. No command connects to a cluster.
 
 ## Code map
 
@@ -18,21 +19,38 @@ The Go module is `source/infra/`, and the paths below are inside it.
 flowchart LR
   cmd[cmd/vpg-infra] --> selfupdate[internal/selfupdate]
   selfupdate --> releases[GitHub releases]
-  secretstore[internal/secretstore] --> yamldoc[internal/yamldoc]
-  pathglob[internal/pathglob]
-  granttemplate[internal/granttemplate]
+  cmd --> validate[internal/validate]
+  cmd --> manifest[internal/manifest]
+  cmd --> resource[internal/resource]
+  cmd --> secretstore[internal/secretstore]
+  cmd --> yamldoc[internal/yamldoc]
+  validate --> manifest
+  validate --> resource
+  validate --> yamldoc
+  validate --> pathglob[internal/pathglob]
+  validate --> granttemplate[internal/granttemplate]
+  resource --> manifest
+  resource --> yamldoc
+  resource --> pathglob
+  resource --> secretstore
+  manifest --> yamldoc
+  secretstore --> yamldoc
+  examples --> validate
 ```
 
 | Where | Purpose | Depends on |
 |---|---|---|
-| `cmd/vpg-infra` | the entry point and its commands | `selfupdate`, the `go.vipengele.org` CLI and update libraries |
-| `internal/selfupdate` | which releases the binary updates from, the key they are verified against and the asset names | the same libraries |
-| `internal/secretstore` | the encrypted secret store committed to git (ADR 0017) | `yamldoc` |
-| `internal/yamldoc` | the one YAML reader and the reference syntax | nothing in the module |
-| `internal/pathglob` | the path glob syntax: parse, compile to a regex, detect overlap | nothing in the module |
+| `cmd/vpg-infra` | the entry point and its commands | `selfupdate`, `manifest`, `resource`, `validate`, `secretstore`, `yamldoc`, the `go.vipengele.org` CLI and update libraries |
+| `internal/manifest` | load the entry file and the files it includes, from inside its folder only | `yamldoc` |
+| `internal/resource` | one type per kind of resource, and the checks of each on its own | `manifest`, `yamldoc`, `pathglob`, `secretstore` |
+| `internal/validate` | the checks that span resources, and the difference between a cloud and an infra manifest | `manifest`, `resource`, `yamldoc`, `pathglob`, `granttemplate` |
+| `schemas` | JSON schemas that describe the resource documents to editors; `validate` does not read them | nothing |
+| `examples` | example manifests, valid and broken, and the test that checks them | `validate` |
+| `internal/selfupdate` | which releases the binary updates from, the key they are verified against and the asset names | the `go.vipengele.org` CLI and update libraries |
+| `internal/secretstore` | age keys and encryption, which the vaults use, and the environment-wide secret store (ADR 0017), which no command uses | `yamldoc` |
+| `internal/yamldoc` | the one YAML reader and the reference syntax; it also rewrites one entry of a mapping in a file, keeping the rest | nothing in the module |
+| `internal/pathglob` | the path glob syntax: parse, compile to a regex, detect overlap and containment | nothing in the module |
 | `internal/granttemplate` | parse and fill a grant's output templates (ADR 0025) | nothing in the module |
-
-No command uses `secretstore`, `yamldoc`, `pathglob` or `granttemplate`.
 
 Outside the module: `action.yml` installs the CLI in a consumer's CI, `scripts/install.sh` is the
 installer, and `website/` is the user documentation.
@@ -40,6 +58,10 @@ installer, and `website/` is the user documentation.
 ## Invariants
 
 - **Invariant:** YAML is decoded only in `internal/yamldoc`. (`TestYamldocIsTheOnlyReader`)
+- **Invariant:** loading a manifest reads nothing outside the entry file's folder, and `validate`
+  resolves no `env:` or `vault:` value.
+- **Invariant:** `validate`, `init` and the `secret` commands make no network connection, and none reads a
+  private key.
 - **Invariant:** the installer is rendered from the same configuration the CLI updates itself with, so
   both trust one key and name the same assets. (`TestInstallScriptIsWhatInstallscriptRenders`)
 - **Invariant:** the assets the release build publishes are the ones the CLI selects.
@@ -51,8 +73,9 @@ installer, and `website/` is the user documentation.
 
 ## Boundaries
 
-The binary meets the outside at this repository's GitHub releases. What crosses and who is trusted is in
-the [threat model](THREAT_MODEL.md).
+The binary meets the outside at this repository's GitHub releases and at the manifest files it reads, which
+may come from an unmerged pull request. What crosses and who is trusted is in the
+[threat model](THREAT_MODEL.md).
 
 ## Cross-cutting concerns
 

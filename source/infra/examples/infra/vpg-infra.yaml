@@ -1,0 +1,10 @@
+# The entry file of this manifest: it lists the files that declare its resources.
+kind: manifest
+
+# What the cluster knows this manifest by. Keep it when the files move, and never
+# copy it into another manifest.
+id: 01MB8WKTK6MN9KY4GM0VTYDYA7
+
+# File names or globs, relative to this file's folder. Each must match a file.
+include:
+  - "*.yaml"

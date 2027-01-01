@@ -28,6 +28,13 @@ These terms describe deployment on k3s ([ADR 0047](./docs/adr/0047-k3s-is-the-ru
 A set of **Resource**s, listed by one entry file and deployed together. It carries a generated id that stays with it wherever its files are kept.
 _Avoid_: stack, project, repository (a repository may hold it, but is not it)
 
+**Resource**:
+One YAML document of a **Manifest**, of one kind: cluster, namespace, postgres, database, service or vault.
+
+**Entry file**:
+The file, `vpg-infra.yaml` by default, that holds a **Manifest**'s id and lists the files of its **Resource**s.
+_Avoid_: index, root file
+
 **Cloud manifest**:
 The **Manifest** that declares the **Cluster**, its **Namespace**s, its **Shared service**s and their **Vault**.
 _Avoid_: configuration repository, root config
@@ -55,6 +62,19 @@ _Avoid_: global service, core service
 **Vault**:
 The encrypted secrets of one **Namespace**. A service receives only the entries it names.
 _Avoid_: secret store, per-service secrets
+
+**Recipient**:
+The age public key a **Vault**'s secrets are encrypted to. The matching private key is the **Vault key**.
+
+**Vault key**:
+The private age key of one **Vault**, held by a person and kept out of the **Manifest**.
+_Avoid_: master key
+
+**Public path**:
+A path of a service open to the internet.
+
+**Internal path**:
+A path of a service open only to the services it names, its allowed services.
 
 **Resource reference**:
 A resource named as `<namespace>/<kind>/<name>`.

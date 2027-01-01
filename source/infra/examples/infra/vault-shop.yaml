@@ -1,0 +1,13 @@
+kind: vault
+namespace: shop
+# The public key the secrets are encrypted to. The private key is not in these files.
+recipient: age1xtpaeal8hlwyetcr4cc7y8qq8hcjqcyy2pq9jd76ehdnc8t9tghspzwwhs
+secrets:
+  PAYMENT_API_KEY: |
+    -----BEGIN AGE ENCRYPTED FILE-----
+    YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBzNkFRYUIvczlaQWZtN0gr
+    SU13N1hGTm9aamVQR0ZVelZObjlYMW5DbGpJCmxUbE1NYU9hQ2YwUGNWNTlvcGdH
+    dldvSHE3RHM1UEJIbEdOVUl6YlVVczgKLS0tIFJ3RFhGT2RNNU5Ua0E1NDY4K1VC
+    aUxZVS9OVUg2SlgwOTJWTllqeExxc28KVGrU1t++6eiMjLSUtWi2qFdJomPHYvsi
+    +Sm4M2AQ6VCrvHDT3XVpD6cDN03VFxBAbQ==
+    -----END AGE ENCRYPTED FILE-----

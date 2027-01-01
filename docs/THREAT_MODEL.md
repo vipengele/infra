@@ -9,15 +9,17 @@ Paths under `internal/` and `cmd/` are in `source/infra/`. ADRs are in
 
 ## What this is and where it runs
 
-`vpg-infra` is a command-line tool a user runs on their own machine or in their own CI. It reports its
-version, prints shell completion and replaces itself with a release of this repository. It listens on no
-network. `scripts/install.sh` and `action.yml` install it.
+`vpg-infra` is a command-line tool a user runs on their own machine or in their own CI. It creates and
+checks manifests (ADR 0048), manages their vaults, reports its version, prints shell completion and
+replaces itself with a release of this repository. It listens on no network and connects to no cluster.
+`scripts/install.sh` and `action.yml` install it.
 
 ## What we protect
 
 1. The release signing key, which decides what the installer and `vpg-infra update` accept.
 2. The machine or CI job that installs and runs the binary.
-3. `VPG_INFRA_SECRETS_KEY`, which decrypts every value in an environment's secret store (ADR 0017).
+3. The private key of each vault, an age key that decrypts every value of one namespace.
+4. The secret values themselves.
 
 ## Who is trusted
 
@@ -33,7 +35,32 @@ wrote it.
 |---|---|---|
 | This project's own release binaries | `scripts/install.sh`, `internal/selfupdate` | the release's minisign signature, then the checksum |
 | A pull request, a fork or an issue | CI | it runs without stored secrets, as the next section says |
+| A manifest and the files it includes | `internal/manifest`, `internal/resource`, `internal/validate`, the `secret` commands | as the next section says |
 | The minisign download | `action.yml`, `.github/workflows/toleo-ship.yml` | a SHA-256 pinned in this repository |
+
+## Untrusted manifests
+
+A consumer runs `vpg-infra validate` on pull requests, so every file of a manifest is treated as written by
+an attacker.
+
+- Only files inside the entry file's folder are read, through `os.Root`, so neither a path nor a symlink
+  leaves it. Only regular files are opened.
+- Nothing is executed, no `env:` or `vault:` value is resolved, and no network connection or key is needed.
+- A message does not quote a value from a file, so a secret pasted where it does not belong stays out of the
+  CI log. Names of files and of unknown fields do appear.
+- A file built to be large or slow to check costs the time of its own CI job.
+
+## Vaults
+
+- `secret init` prints the new private key to the standard output, once, and stores it nowhere. Run it on a
+  user's machine, never in CI, where the log would keep the key.
+- `secret set` reads the value from the standard input or a hidden prompt, never from an argument, and no
+  message quotes an argument that is not a well-formed name.
+- `secret set` encrypts to the `recipient` written in the vault file. On an unreviewed checkout that key can
+  be the author's, so review the line first.
+- `validate` does not decrypt, so it does not show that an entry is encrypted to the `recipient`.
+- The commands write only inside the manifest's folder and not through a symlink. `init`, which creates the
+  entry file where the user says, overwrites nothing.
 
 ## Secrets in CI
 
@@ -52,11 +79,15 @@ wrote it.
 - An error from `url.Parse` is never printed or wrapped as it arrived: it repeats the URL, password
   included (rule `redact-url-parse-errors`).
 - A decrypted secret is returned in memory and never written to disk.
+- The one credential printed is the private key `secret init` creates, which is its output.
 
 ## Mechanisms to reuse
 
-- **Secrets in git**: `internal/secretstore`. Secrets a tool consumes for itself go in its reserved
-  namespace, never under a service.
+- **Secrets in git**: a vault per namespace, encrypted with `internal/secretstore` and rewritten with
+  `internal/yamldoc`. In the environment-wide store of `internal/secretstore`, secrets a tool consumes for
+  itself go in its reserved namespace, never under a service.
+- **Reading a manifest**: `internal/manifest`. An error about a file's content goes through the redaction of
+  `internal/yamldoc`.
 - **Release verification**: `internal/selfupdate` holds the one trusted public key. The release lookup is
   unauthenticated, so a token in the environment is never sent.
 
@@ -64,7 +95,8 @@ wrote it.
 
 | Risk | Why it is accepted | Holds as long as |
 |---|---|---|
-| Anyone who can commit to a consumer repository can replace a secret, though not read one | encrypting needs only the public key (ADR 0017) | changes to the store are reviewed before they merge |
+| Anyone who can commit to a consumer repository can replace a secret or a vault's `recipient`, though not read one | encrypting needs only the public key | changes to vaults are reviewed before they merge |
+| Anyone with administrator rights on a cluster, or root on its node, can read every secret a manifest puts there (ADR 0048) | the cluster holds the secrets its services run with; encryption at rest protects a copy of the datastore only | those rights are held only by people trusted with every secret |
 | CI runs the owner's own tools, such as `gt` and `toleo`, at moving versions | their owner is this repository's owner | every third-party action or download is pinned |
 | Dependabot's minor and patch updates merge without being read | the waiting period gives a bad release time to surface | the waiting period and passing checks stay, and a person merges a major version |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |

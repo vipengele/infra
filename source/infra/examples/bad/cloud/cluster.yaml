@@ -1,0 +1,14 @@
+# Bad: `base_domain` is not a domain name.
+kind: cluster
+name: main
+base_domain: localhost
+# The object store that holds database backups. Its keys are entries of the
+# global vault.
+backups:
+  endpoint: https://s3.example.com
+  bucket: example-backups
+  access_key_id: vault:BACKUP_ACCESS_KEY_ID
+  secret_access_key: vault:BACKUP_SECRET_ACCESS_KEY
+default_rate_limit:
+  requests_per_second: 20
+  burst: 40

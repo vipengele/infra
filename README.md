@@ -6,8 +6,17 @@
 [![Semgrep](https://img.shields.io/badge/semgrep-scanned-1B2733?logo=semgrep)](https://semgrep.dev/orgs/wardnet/findings?repo=vipengele/infra)
 [![Docs](https://img.shields.io/badge/docs-vipengele.github.io%2Finfra-blue)](https://vipengele.github.io/infra/)
 
-**vpg-infra** is the command-line tool of vipengele/infra. Its commands are `version`, `update` and
-`completion`.
+**vpg-infra** is the command-line tool of vipengele/infra. It reads manifests, YAML files that declare a
+k3s cluster and the services and databases of its namespaces:
+
+| Command | What it does |
+|---------|--------------|
+| `vpg-infra init` | Create a manifest's entry file with a new id |
+| `vpg-infra validate` | Check a manifest and the files it includes |
+| `vpg-infra secret` | Manage the encrypted vaults of a manifest |
+
+It also has `version`, `update` and `completion`. No command deploys a manifest.
+[Example manifests](source/infra/examples) show what one holds.
 
 📖 **Full documentation:** [vipengele.github.io/infra](https://vipengele.github.io/infra/)
 
@@ -31,9 +40,19 @@ See [Installation](https://vipengele.github.io/infra/getting-started/installatio
 
 ## In GitHub Actions
 
-One action installs the CLI. You own your workflow:
+One action installs the CLI. You own your workflow. To check a manifest on a pull request:
 
 ```yaml
-- uses: vipengele/infra@v7   # installs the latest vpg-infra release
-- run: vpg-infra version
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: vipengele/infra@v7   # installs the latest vpg-infra release
+      - run: vpg-infra validate
 ```
+
+The workflow runs once `v7.0.0` is released.

@@ -1,0 +1,15 @@
+# Bad: `memory` is not in Mi or Gi.
+kind: namespace
+name: shop
+# The id of the one manifest that may deploy into this namespace: the `id` in
+# ../infra/vpg-infra.yaml.
+manifest: 01MB8WKTK6MN9KY4GM0VTYDYA7
+memory: 2G
+cpu: 2
+global_resources:
+  - global/postgres/main
+domains:
+  - shop.example.com
+max_rate_limit:
+  requests_per_second: 100
+  burst: 200
