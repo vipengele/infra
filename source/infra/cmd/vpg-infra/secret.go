@@ -27,6 +27,11 @@ import (
 // secretKeyPattern is the names every shell can read.
 var secretKeyPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
+// maxPromptedValue is the length in bytes from which an answer at the prompt is
+// refused. A terminal cuts a line off without an error, at 4095 bytes on Linux
+// and about 1024 on macOS, so a longer value would be stored in part.
+const maxPromptedValue = 1000
+
 // newSecret returns the "secret" command and its subcommands. They work on the
 // files of a manifest alone: only "set" sees a value, and none reads a private key.
 //
@@ -131,7 +136,8 @@ func newSecretSet() *spec.Command {
 		Summary: "Encrypt a secret into the vault of a namespace, adding or replacing it",
 		Description: "set <namespace> <KEY>\n\n" +
 			"Reads the value from the standard input, without one newline at its end. At a\n" +
-			"terminal it asks for a single line and does not show it; pipe a value of more lines.",
+			"terminal it asks for a single line and does not show it; pipe a value of more lines,\n" +
+			"or of " + strconv.Itoa(maxPromptedValue) + " bytes or more.",
 		Args:        spec.ExactArgs(2),
 		Flags:       []spec.Flag{file},
 		Annotations: map[string]string{spec.SkipUpdateCheck: ""},
@@ -334,9 +340,20 @@ func readHidden(ctx context.Context, inv *spec.Invocation, question string) ([]b
 	}()
 	select {
 	case a := <-answered:
-		return a.value, a.err
+		if a.err != nil {
+			return nil, a.err
+		}
+		return checkPrompted(a.value)
 	case <-ctx.Done():
 		// The read goes on, so the echo it turned off is restored here.
 		return nil, errors.Join(ctx.Err(), term.Restore(fd, state))
 	}
+}
+
+// checkPrompted refuses an answer long enough that the terminal may have cut it.
+func checkPrompted(value []byte) ([]byte, error) {
+	if len(value) >= maxPromptedValue {
+		return nil, fmt.Errorf("a value of %d bytes or more cannot be typed or pasted here; pipe it instead", maxPromptedValue)
+	}
+	return value, nil
 }

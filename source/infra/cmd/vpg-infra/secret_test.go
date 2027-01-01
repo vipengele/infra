@@ -263,6 +263,17 @@ func TestReadValueRefusesPipedInputAfterAnInterrupt(t *testing.T) {
 	assert.Nil(t, value)
 }
 
+func TestCheckPromptedRefusesALineTheTerminalMayHaveCut(t *testing.T) {
+	short := []byte(strings.Repeat("s", maxPromptedValue-1))
+	value, err := checkPrompted(short)
+	require.NoError(t, err)
+	assert.Equal(t, short, value)
+
+	value, err = checkPrompted(append(short, 's'))
+	assert.ErrorContains(t, err, "pipe it")
+	assert.Nil(t, value)
+}
+
 func TestReplaceFile(t *testing.T) {
 	dir := t.TempDir()
 	root, err := os.OpenRoot(dir)

@@ -40,7 +40,8 @@ vpg-infra secret set shop TLS_KEY < key.pem            # reads the file
 
 `KEY` holds letters, digits and `_` and does not start with a digit. The value is read from the standard
 input, without one newline at its end. At a terminal the command asks for a single line and does not show
-it, so pipe a value of more than one line. An empty value is refused. Never pass a value as an argument.
+it, so pipe a value of more than one line. A terminal cuts a long line off, so an answer of 1000 bytes or
+more is refused: pipe such a value too. An empty value is refused. Never pass a value as an argument.
 
 The value is encrypted to the `recipient` written in the vault file. The command shows that key and the file
 on the standard error before it reads the value, and names the key again once the secret is set; `--quiet`
