@@ -37,6 +37,10 @@ const maxPromptedValue = 1000
 // cancel the context.
 const interruptWait = 100 * time.Millisecond
 
+// pasteWait is how long the prompt waits, after each line, for another line of the
+// same paste.
+const pasteWait = 100 * time.Millisecond
+
 // newSecret returns the "secret" command and its subcommands. They work on the
 // files of a manifest alone: only "set" sees a value, and none reads a private key.
 //
@@ -346,24 +350,64 @@ func readHidden(ctx context.Context, inv *spec.Invocation, question string) ([]b
 	_, _ = fmt.Fprint(inv.Env.Stderr, question)
 	defer func() { _, _ = fmt.Fprintln(inv.Env.Stderr) }()
 
-	type answer struct {
-		value []byte
-		err   error
+	value, err := readOnlyLine(ctx, func() <-chan answer {
+		answered := make(chan answer, 1)
+		go func() {
+			value, err := term.ReadPassword(fd)
+			answered <- answer{value, err}
+		}()
+		return answered
+	})
+	// A read can still be blocked, with the echo off, so the echo is restored here.
+	// That read ends with the process. If a line ends it first, it restores the same state.
+	if err := errors.Join(err, term.Restore(fd, state)); err != nil {
+		return nil, err
 	}
-	answered := make(chan answer, 1)
-	go func() {
-		value, err := term.ReadPassword(fd)
-		answered <- answer{value, err}
-	}()
+	return checkPrompted(value)
+}
+
+// answer is the result of reading one line at the prompt.
+type answer struct {
+	value []byte
+	err   error
+}
+
+// readOnlyLine returns the first line, and refuses it when more lines follow within
+// pasteWait of each other: storing the first line of a pasted key would lose the
+// rest. It discards those lines, so that the shell does not run them. Each call of
+// next starts the read of one line, and the last one can be left unanswered.
+//
+// The terminal hands over a line only at its newline, so a last line without one is
+// neither seen nor discarded: a paste of two lines that does not end in a newline is
+// taken as its first line.
+func readOnlyLine(ctx context.Context, next func() <-chan answer) ([]byte, error) {
+	var first answer
 	select {
-	case a := <-answered:
-		if a.err != nil {
-			return nil, a.err
-		}
-		return checkPrompted(a.value)
+	case first = <-next():
 	case <-ctx.Done():
-		// The read goes on, so the echo it turned off is restored here.
-		return nil, errors.Join(ctx.Err(), term.Restore(fd, state))
+		return nil, ctx.Err()
+	}
+	if first.err != nil {
+		return nil, first.err
+	}
+
+	var refused error
+	for {
+		select {
+		case a := <-next():
+			if errors.Is(a.err, io.EOF) {
+				return first.value, refused
+			}
+			if a.err != nil {
+				return nil, errors.Join(refused, a.err)
+			}
+			first.value = nil
+			refused = errors.New("a value of more than one line cannot be typed or pasted here; pipe it instead")
+		case <-time.After(pasteWait):
+			return first.value, refused
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
 	}
 }
 

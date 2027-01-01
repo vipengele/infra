@@ -40,8 +40,10 @@ vpg-infra secret set shop TLS_KEY < key.pem            # reads the file
 
 `KEY` holds letters, digits and `_` and does not start with a digit. The value is read from the standard
 input, without one newline at its end. At a terminal the command asks for a single line and does not show
-it, so pipe a value of more than one line. A terminal cuts a long line off, so an answer of 1000 bytes or
-more is refused: pipe such a value too. An empty value is refused. Never pass a value as an argument.
+it, so pipe a value of more than one line. A paste of several lines is refused, but one of two lines that
+does not end in a newline is not recognised and only its first line is stored. A terminal cuts a long line
+off, so an answer of 1000 bytes or more is refused: pipe such a value too. An empty value is refused. Never
+pass a value as an argument.
 A Ctrl-C that cuts a piped value short stops the write, but one the command learns of more than 100 ms after
 the input ends is missed, so set the secret again after interrupting.
 

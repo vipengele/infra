@@ -1,8 +1,11 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"strings"
 
+	"github.com/spf13/pflag"
 	vcli "go.vipengele.org/cli/core"
 	"go.vipengele.org/cli/core/buildinfo"
 	"go.vipengele.org/infra/v6/internal/selfupdate"
@@ -42,6 +45,28 @@ func (b buildInfo) info() buildinfo.Info {
 	return info
 }
 
+// secretFlagRefusal replaces a flag error of a "secret" command, which quotes
+// the argument.
+const secretFlagRefusal = "secret: an argument starting with - is not a known flag with a valid value; " +
+	"a value is read from the standard input, never from an argument"
+
+// renderSecretFlagError returns secretFlagRefusal for a flag error of a "secret"
+// command that quotes what was typed, because a value starting with - is parsed
+// as a flag. It returns "" for every other error.
+func renderSecretFlagError(err error) string {
+	// The message of a usage error starts with the path of its command.
+	if msg := err.Error(); !strings.HasPrefix(msg, "secret ") && !strings.HasPrefix(msg, "secret: ") {
+		return ""
+	}
+	var syntax *pflag.InvalidSyntaxError
+	var unknown *pflag.NotExistError
+	var invalid *pflag.InvalidValueError
+	if errors.As(err, &syntax) || errors.As(err, &unknown) || errors.As(err, &invalid) {
+		return secretFlagRefusal
+	}
+	return ""
+}
+
 // newApp returns the App: vpg-infra's identity, build information,
 // standard flags (JSON output and logging among them) and directory layout, the
 // "update", "init", "secret" and "validate" commands, and the background update
@@ -68,6 +93,7 @@ func newApp(b buildInfo, opts appOptions) *vcli.App {
 		vcli.WithPathsLayout(selfupdate.PathsLayout),
 		vcli.WithPreRun(checkBefore),
 		vcli.WithPostRun(checkAfter),
+		vcli.WithErrorRenderer(renderSecretFlagError),
 	)
 	for _, cmd := range updatecmd.Commands(base) {
 		app.Add(cmd)

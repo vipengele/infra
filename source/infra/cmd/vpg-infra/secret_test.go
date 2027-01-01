@@ -244,14 +244,18 @@ func TestSecretSetRefusals(t *testing.T) {
 		args           []string
 		want           string
 	}{
-		"no vault":            {good, "s3cret", []string{"other", "A"}, "no vault"},
-		"two vaults":          {good + "---\n" + good, "s3cret", []string{"shop", "A"}, "v.yaml:7: a second vault"},
-		"malformed recipient": {vault(identity), "s3cret", []string{"shop", "A"}, "v.yaml:3: recipient: want"},
-		"no recipient":        {vault(""), "s3cret", []string{"shop", "A"}, "v.yaml:3: recipient: want"},
-		"malformed key":       {good, "", []string{"shop", "A=s3cret"}, "KEY is not valid"},
-		"value as argument":   {good, "", []string{"shop", "A", "s3cret"}, "exactly 2"},
-		"empty value":         {good, "\n", []string{"shop", "A"}, "the value is empty"},
-		"anchor":              {strings.Replace(good, "x", "&a x", 1), "s3cret", []string{"shop", "A"}, "anchor"},
+		"no vault":                 {good, "s3cret", []string{"other", "A"}, "no vault"},
+		"two vaults":               {good + "---\n" + good, "s3cret", []string{"shop", "A"}, "v.yaml:7: a second vault"},
+		"malformed recipient":      {vault(identity), "s3cret", []string{"shop", "A"}, "v.yaml:3: recipient: want"},
+		"no recipient":             {vault(""), "s3cret", []string{"shop", "A"}, "v.yaml:3: recipient: want"},
+		"malformed key":            {good, "", []string{"shop", "A=s3cret"}, "KEY is not valid"},
+		"value as argument":        {good, "", []string{"shop", "A", "s3cret"}, "exactly 2"},
+		"value as shorthand flags": {good, "", []string{"shop", "A", "-s3cret"}, secretFlagRefusal},
+		"value as long flag":       {good, "", []string{"shop", "A", "--s3cret"}, secretFlagRefusal},
+		"value as bad syntax":      {good, "", []string{"shop", "A", "-----BEGIN s3cret"}, secretFlagRefusal},
+		"value as flag value":      {good, "", []string{"shop", "A", "--json=s3cret"}, secretFlagRefusal},
+		"empty value":              {good, "\n", []string{"shop", "A"}, "the value is empty"},
+		"anchor":                   {strings.Replace(good, "x", "&a x", 1), "s3cret", []string{"shop", "A"}, "anchor"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			entry := newManifest(t, map[string]string{"v.yaml": tc.content})
@@ -259,6 +263,9 @@ func TestSecretSetRefusals(t *testing.T) {
 			code, stdout, stderr := runWith(t, tc.stdin, append([]string{"secret", "set", "-f", entry}, tc.args...)...)
 
 			assert.NotZero(t, code)
+			if tc.want == secretFlagRefusal {
+				assert.Equal(t, 2, code)
+			}
 			assert.Contains(t, stderr, tc.want)
 			assert.NotContains(t, stdout+stderr, "s3cret")
 			assert.NotContains(t, stdout+stderr, "AGE-SECRET-KEY")
@@ -266,6 +273,14 @@ func TestSecretSetRefusals(t *testing.T) {
 			assert.Len(t, names(t, filepath.Dir(entry)), 2)
 		})
 	}
+}
+
+func TestSecretRefusesAnUnknownFlagWithoutQuotingIt(t *testing.T) {
+	code, stdout, stderr := runWith(t, "", "secret", "--s3cret")
+
+	assert.Equal(t, 2, code)
+	assert.Contains(t, stderr, secretFlagRefusal)
+	assert.NotContains(t, stdout+stderr, "s3cret")
 }
 
 func TestReadValueRefusesPipedInputAfterAnInterrupt(t *testing.T) {
@@ -388,4 +403,36 @@ func TestNewULID(t *testing.T) {
 	a, b := newULID(at), newULID(at)
 	assert.Regexp(t, `^01ARZ3NDEK[0-9A-HJKMNP-TV-Z]{16}$`, a)
 	assert.NotEqual(t, a, b)
+}
+
+// pasted answers one line per call, then leaves the read blocked as a terminal does.
+func pasted(lines ...string) (next func() <-chan answer, left func() int) {
+	return func() <-chan answer {
+		answered := make(chan answer, 1)
+		if len(lines) > 0 {
+			answered <- answer{value: []byte(lines[0])}
+			lines = lines[1:]
+		}
+		return answered
+	}, func() int { return len(lines) }
+}
+
+func TestReadOnlyLineAcceptsOneLine(t *testing.T) {
+	next, _ := pasted("s3cret")
+
+	value, err := readOnlyLine(context.Background(), next)
+
+	require.NoError(t, err)
+	assert.Equal(t, "s3cret", string(value))
+}
+
+func TestReadOnlyLineRefusesAndDiscardsAPasteOfMoreLines(t *testing.T) {
+	next, left := pasted("-----BEGIN", "s3cret", "-----END")
+
+	value, err := readOnlyLine(context.Background(), next)
+
+	assert.ErrorContains(t, err, "pipe it")
+	assert.NotContains(t, err.Error(), "s3cret")
+	assert.Nil(t, value)
+	assert.Zero(t, left())
 }
