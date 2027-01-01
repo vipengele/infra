@@ -55,4 +55,4 @@ jobs:
       - run: vpg-infra validate
 ```
 
-The workflow runs once `v7.0.0` is released.
+The workflow needs `v7.0.0` or later.

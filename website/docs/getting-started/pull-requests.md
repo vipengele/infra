@@ -23,7 +23,7 @@ jobs:
       - run: vpg-infra validate
 ```
 
-The workflow runs once `v7.0.0` of vipengele/infra is released.
+The workflow needs `v7.0.0` or later of vipengele/infra.
 
 For a manifest in a folder, name its entry file: `vpg-infra validate -f infra/vpg-infra.yaml`.
 
