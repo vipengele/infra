@@ -1,0 +1,115 @@
+package manifest
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	id    = "01ARZ3NDEKTSV4RRFFQ69G5FAV"
+	entry = "kind: manifest\nid: " + id + "\ninclude:\n"
+)
+
+// write lays out files under a new folder and returns the folder.
+func write(t *testing.T, files map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	for name, content := range files {
+		file := filepath.Join(dir, name)
+		require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o700))
+		require.NoError(t, os.WriteFile(file, []byte(content), 0o600))
+	}
+	return dir
+}
+
+func TestLoad(t *testing.T) {
+	dir := write(t, map[string]string{
+		// The glob covers the entry file, and both includes cover a.yaml.
+		"vpg-infra.yaml": entry + "  - '*.yaml'\n  - ./a.yaml\n  - sub/*/c.yaml\n---\n",
+		"a.yaml":         "kind: namespace\n---\n# comment\nkind: vault\n---\n",
+		"sub/b/c.yaml":   "kind: service\n",
+	})
+
+	m, err := Load(filepath.Join(dir, "vpg-infra.yaml"))
+
+	require.NoError(t, err)
+	assert.Equal(t, id, m.ID)
+	var got []string
+	for _, r := range m.Resources {
+		got = append(got, r.Kind)
+	}
+	assert.Equal(t, []string{"namespace", "vault", "service"}, got)
+	assert.Equal(t, filepath.Join(dir, "a.yaml"), m.Resources[1].File)
+	assert.Equal(t, 4, m.Resources[1].Line)
+}
+
+func TestLoadReportsEveryError(t *testing.T) {
+	dir := write(t, map[string]string{
+		"vpg-infra.yaml": "kind: manifest\nid: s3cret\nextra: 1\ninclude:\n" +
+			"  - none/*.yaml\n  - a.yaml\n  - broken.yaml\n  - missing.yaml\n  - '**/*.yaml'\n" +
+			"---\nkind: vault\n",
+		"a.yaml":      "kind: manifest\n---\nname: s3cret\n",
+		"broken.yaml": "kind: vault\nvalue: *s3cret\n",
+	})
+	file := filepath.Join(dir, "vpg-infra.yaml")
+
+	_, err := Load(file)
+
+	require.Error(t, err)
+	for _, want := range []string{
+		file + ":11: the entry file holds the manifest document only",
+		file + ":3: decode",
+		file + ":2: id is not a ULID",
+		file + ":5: include matches nothing",
+		filepath.Join(dir, "a.yaml") + ":1: second manifest document",
+		filepath.Join(dir, "a.yaml") + ":3: document has no kind",
+		filepath.Join(dir, "broken.yaml") + ":1: parse",
+		file + ":8: include matches nothing",
+		file + ":9: include uses **",
+	} {
+		assert.Contains(t, err.Error(), want)
+	}
+	assert.NotContains(t, err.Error(), "s3cret")
+}
+
+func TestLoadStaysInsideTheFolder(t *testing.T) {
+	outside := write(t, map[string]string{"o.yaml": "kind: vault\n"})
+	for name, include := range map[string]string{
+		"parent path":       "../o.yaml",
+		"absolute path":     filepath.Join(outside, "o.yaml"),
+		"file symlink":      "file.yaml",
+		"globbed symlink":   "f*.yaml",
+		"directory symlink": "d*/o.yaml",
+		"directory":         "real",
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := write(t, map[string]string{
+				"vpg-infra.yaml": entry + "  - '" + include + "'\n",
+				"real/o.yaml":    "kind: vault\n",
+			})
+			require.NoError(t, os.Symlink(filepath.Join(outside, "o.yaml"), filepath.Join(dir, "file.yaml")))
+			require.NoError(t, os.Symlink(outside, filepath.Join(dir, "dir")))
+
+			m, err := Load(filepath.Join(dir, "vpg-infra.yaml"))
+
+			require.Error(t, err)
+			assert.True(t, strings.HasPrefix(err.Error(), dir), err.Error())
+			assert.Empty(t, m.Resources)
+		})
+	}
+}
+
+func TestLoadRefusesAnEntryFileOutsideItsFolder(t *testing.T) {
+	outside := write(t, map[string]string{"o.yaml": entry + "  - o.yaml\n"})
+	file := filepath.Join(t.TempDir(), "vpg-infra.yaml")
+	require.NoError(t, os.Symlink(filepath.Join(outside, "o.yaml"), file))
+
+	_, err := Load(file)
+
+	assert.ErrorContains(t, err, file+":1:")
+}
