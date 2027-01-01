@@ -218,6 +218,23 @@ func TestReplaceFile(t *testing.T) {
 	assert.Equal(t, []string{"a.yaml"}, names(t, filepath.Join(dir, "real")))
 }
 
+func TestReplaceFileLeavesTheFileOfAnotherWriter(t *testing.T) {
+	dir := t.TempDir()
+	root, err := os.OpenRoot(dir)
+	require.NoError(t, err)
+	defer func() { _ = root.Close() }()
+	file, temp := filepath.Join(dir, "a.yaml"), filepath.Join(dir, ".a.yaml.tmp")
+	require.NoError(t, os.WriteFile(file, []byte("old"), 0o600))
+	require.NoError(t, os.WriteFile(temp, []byte("theirs"), 0o600))
+
+	err = replaceFile(root, "a.yaml", []byte("old"), []byte("new"))
+
+	assert.ErrorContains(t, err, "another command may be changing a.yaml")
+	assert.ErrorContains(t, err, temp, "the error names the file to remove")
+	assert.Equal(t, "old", read(t, file))
+	assert.Equal(t, "theirs", read(t, temp))
+}
+
 func TestNewULID(t *testing.T) {
 	at := time.UnixMilli(1469922850259) // the time of 01ARZ3NDEK…
 	a, b := newULID(at), newULID(at)

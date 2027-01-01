@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"crypto/rand"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -23,6 +22,10 @@ func createFile(root *os.Root, name string, content []byte) error {
 // replaceFile swaps the content of the file name from before to after. The new
 // content is complete on disk before it takes the name, so a failure leaves the
 // file as it was. A file that no longer holds before is an error.
+//
+// The temporary file is also the lock: its name is fixed per target and only one
+// writer can create it, so no other replaceFile runs between the compare and the
+// rename, which releases it.
 func replaceFile(root *os.Root, name string, before, after []byte) error {
 	if err := noSymlink(root, name); err != nil {
 		return err
@@ -31,8 +34,14 @@ func replaceFile(root *os.Root, name string, before, after []byte) error {
 	if err != nil {
 		return err
 	}
-	temp := filepath.Join(filepath.Dir(name), "."+filepath.Base(name)+"."+rand.Text()+".tmp")
-	if err := writeNew(root, temp, after, info.Mode().Perm()); err != nil {
+	temp := filepath.Join(filepath.Dir(name), "."+filepath.Base(name)+".tmp")
+	err = writeNew(root, temp, after, info.Mode().Perm())
+	if errors.Is(err, fs.ErrExist) {
+		// It belongs to another writer, so it is not removed here.
+		return fmt.Errorf("another command may be changing %s; if none is running, remove %q and run this again",
+			name, filepath.Join(root.Name(), temp))
+	}
+	if err != nil {
 		return err
 	}
 	current, err := root.ReadFile(name)
@@ -49,7 +58,7 @@ func replaceFile(root *os.Root, name string, before, after []byte) error {
 }
 
 // writeNew creates name with exactly mode and syncs it. It removes what it
-// created when it fails.
+// created when it fails, and leaves a file that was already there.
 func writeNew(root *os.Root, name string, content []byte, mode fs.FileMode) error {
 	f, err := root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
