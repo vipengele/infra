@@ -43,7 +43,7 @@ func ParseRef(raw string) (Ref, bool, error) {
 	}
 	m := refPattern.FindStringSubmatch(raw)
 	if m == nil {
-		return Ref{}, true, fmt.Errorf("invalid source %q: want ref:<type>/<name>.<output>, e.g. ref:compute/edge.publicIp", raw)
+		return Ref{}, true, fmt.Errorf("invalid source %q: want ref:<type>/<name>.<output>", raw)
 	}
 	return Ref{Type: m[1], Name: m[2], Output: m[3]}, true, nil
 }

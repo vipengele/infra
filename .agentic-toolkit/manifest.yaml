@@ -1,3 +1,5 @@
+context: .agentic-toolkit/definitions/repo.md
+
 memory:
   agent: claudecode
 
