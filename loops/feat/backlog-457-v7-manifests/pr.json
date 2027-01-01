@@ -1,0 +1,17 @@
+{
+  "branch": "feat/backlog-457-v7-manifests",
+  "created": "2027-01-01T18:30:35Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "0f9e4682603770f32490c3519caabca5ea38540d",
+    "pass": 1,
+    "review_base": null,
+    "started": "2027-01-01T18:30:35Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
