@@ -36,8 +36,6 @@ var databaseFields = []string{"USER", "PASSWORD", "HOST", "PORT", "DBNAME", "URL
 var (
 	// envNamePattern is the names every shell can read.
 	envNamePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	// fieldPattern is the field names an error may quote.
-	fieldPattern = regexp.MustCompile(`^[-._A-Za-z0-9]+$`)
 	// namePattern is the names an error may quote: other text could forge lines
 	// of a CI log.
 	namePattern     = regexp.MustCompile(`^[a-z][-a-z0-9]*$`)
@@ -90,9 +88,7 @@ func ref(namespace, kind, name string) string {
 func (c *checker) fail(src resource.Source, id, message string, path ...string) {
 	shown := slices.Clone(path)
 	for i, field := range shown {
-		if !fieldPattern.MatchString(field) {
-			shown[i] = "?"
-		}
+		shown[i] = yamldoc.PlainName(field)
 	}
 	c.errs = append(c.errs, fmt.Errorf("%s:%d: %s: %s: %s", src.File, src.LineOf(path...), id, strings.Join(shown, "."), message))
 }

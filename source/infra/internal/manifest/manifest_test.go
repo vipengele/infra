@@ -77,6 +77,20 @@ func TestLoadReportsEveryError(t *testing.T) {
 	assert.NotContains(t, err.Error(), "s3cret")
 }
 
+func TestLoadQuotesOnlyPlainFieldNames(t *testing.T) {
+	dir := write(t, map[string]string{
+		"vpg-infra.yaml": entry + "  - a.yaml\nextra: 1\n\"x\\n::error::forged\": 1\n",
+		"a.yaml":         "kind: vault\n",
+	})
+
+	_, err := Load(filepath.Join(dir, "vpg-infra.yaml"))
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "field extra not found in type")
+	assert.Contains(t, err.Error(), "field ? not found in type")
+	assert.NotContains(t, err.Error(), "forged")
+}
+
 func TestLoadStaysInsideTheFolder(t *testing.T) {
 	outside := write(t, map[string]string{"o.yaml": "kind: vault\n"})
 	for name, include := range map[string]string{

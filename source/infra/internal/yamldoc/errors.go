@@ -11,7 +11,7 @@ import (
 // quoted lists the yaml.v3 messages that echo text from the file, each with what
 // is left of it once that text is cut. Any of it may be a secret: a value of the
 // wrong type, or one that YAML takes for a tag, an alias or a nested mapping (an
-// unquoted leading `!`, `*` or `{`). Names of keys and fields stay.
+// unquoted leading `!`, `*` or `{`). Names of keys and fields are not cut here.
 var quoted = []struct {
 	pattern *regexp.Regexp
 	keep    string
@@ -23,8 +23,23 @@ var quoted = []struct {
 	{regexp.MustCompile(`(?s)anchor '.*' value contains itself`), "anchor value contains itself"},
 }
 
-// redact returns a yaml.v3 error without the file's values. The result does not
-// wrap err, which would carry them along.
+var (
+	// unknownField is the yaml.v3 message that echoes a field name as written.
+	unknownField = regexp.MustCompile(`(?s)field (.*) not found in type `)
+	plainName    = regexp.MustCompile(`^[-._A-Za-z0-9]+$`)
+)
+
+// PlainName returns name if an error may quote it, and ? if not: other text could
+// forge lines of a CI log.
+func PlainName(name string) string {
+	if plainName.MatchString(name) {
+		return name
+	}
+	return "?"
+}
+
+// redact returns a yaml.v3 error without the file's values, and with only plain
+// field names. The result does not wrap err, which would carry them along.
 func redact(err error) error {
 	messages := []string{err.Error()}
 	var typeErr *yaml.TypeError
@@ -36,6 +51,9 @@ func redact(err error) error {
 		for _, q := range quoted {
 			messages[i] = q.pattern.ReplaceAllString(messages[i], q.keep)
 		}
+		messages[i] = unknownField.ReplaceAllStringFunc(messages[i], func(m string) string {
+			return "field " + PlainName(unknownField.FindStringSubmatch(m)[1]) + " not found in type "
+		})
 	}
 	return errors.New(strings.Join(messages, "\n  "))
 }
