@@ -39,7 +39,7 @@ grants:
       DATABASE_URL: "{URL}"
 ```
 
-This example calls `shop/service/web`, so the manifest declares that service too.
+This example lets `shop/service/web` call its internal paths, so the manifest declares that service too.
 
 | Field | Required | Meaning |
 |-------|----------|---------|
