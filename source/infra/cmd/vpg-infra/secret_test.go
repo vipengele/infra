@@ -81,6 +81,9 @@ func TestInitThenSecretsRoundTrip(t *testing.T) {
 	want["A"] = "changed"
 	code, _, stderr = runWith(t, "changed\r\n", "secret", "set", "shop", "A", "-f", entry)
 	require.Zero(t, code, stderr)
+	want["C"] = "binary\r"
+	code, _, stderr = runWith(t, want["C"], "secret", "set", "shop", "C", "-f", entry)
+	require.Zero(t, code, stderr)
 
 	v, err := findVault(entry, "shop")
 	require.NoError(t, err)

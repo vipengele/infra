@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -12,7 +13,6 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
-	"strings"
 	"syscall"
 
 	"go.vipengele.org/cli/spec"
@@ -296,7 +296,10 @@ func readValue(ctx context.Context, inv *spec.Invocation, question string) ([]by
 		// An interrupt cancels ctx without failing the read, and one that ends the
 		// program writing to the pipe leaves part of the value.
 		err = errors.Join(ctx.Err(), err)
-		value = []byte(strings.TrimSuffix(strings.TrimSuffix(string(value), "\n"), "\r"))
+		// A "\r" with no "\n" after it is part of the value.
+		if v, ok := bytes.CutSuffix(value, []byte("\n")); ok {
+			value = bytes.TrimSuffix(v, []byte("\r"))
+		}
 	}
 	if err != nil {
 		return nil, err
