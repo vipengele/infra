@@ -167,6 +167,34 @@ func TestLoadReportsADanglingSymlink(t *testing.T) {
 	}
 }
 
+func TestLoadGlobMatchesHiddenNamesOnlyAfterADot(t *testing.T) {
+	dir := write(t, map[string]string{
+		"vpg-infra.yaml": entry + "  - '*.yaml'\n  - '*/s.yaml'\n",
+		"r.yaml":         "kind: vault\n",
+		"sub/s.yaml":     "kind: service\n",
+		".h.yaml":        "kind: namespace\n",
+		".hidden/s.yaml": "kind: namespace\n",
+	})
+	require.NoError(t, os.Symlink("gone", filepath.Join(dir, ".#r.yaml")))
+	file := filepath.Join(dir, "vpg-infra.yaml")
+
+	m, err := Load(file)
+
+	require.NoError(t, err)
+	require.Len(t, m.Resources, 2)
+	assert.Equal(t, "vault", m.Resources[0].Kind)
+	assert.Equal(t, "service", m.Resources[1].Kind)
+
+	require.NoError(t, os.WriteFile(file, []byte(entry+"  - '.h*.yaml'\n  - '.hid*/s.yaml'\n"), 0o600))
+
+	m, err = Load(file)
+
+	require.NoError(t, err)
+	require.Len(t, m.Resources, 2)
+	assert.Equal(t, filepath.Join(dir, ".h.yaml"), m.Resources[0].File)
+	assert.Equal(t, filepath.Join(dir, ".hidden/s.yaml"), m.Resources[1].File)
+}
+
 func TestLoadRefusesAnEntryFileOutsideItsFolder(t *testing.T) {
 	outside := write(t, map[string]string{"o.yaml": entry + "  - o.yaml\n"})
 	file := filepath.Join(t.TempDir(), "vpg-infra.yaml")

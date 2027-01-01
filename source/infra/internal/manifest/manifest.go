@@ -233,6 +233,11 @@ func (l *loader) expand(pattern string, line int) []string {
 				l.fail(l.entry, line, "%w", withoutName(err))
 			}
 			for _, e := range entries {
+				// As in a shell, and unlike path.Match, only a segment starting with a
+				// dot matches a hidden name, such as an editor's dangling lock symlink.
+				if strings.HasPrefix(e.Name(), ".") && !strings.HasPrefix(segment, ".") {
+					continue
+				}
 				if ok, _ := path.Match(segment, e.Name()); ok {
 					// Printed, such a name could forge lines of a CI log.
 					if hasControl(e.Name()) {

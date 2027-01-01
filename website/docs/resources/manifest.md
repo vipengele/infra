@@ -45,6 +45,8 @@ The entry file holds the manifest document and nothing else.
 - Each `include` line must match at least one file. A glob may match the entry file, which is read once.
 - A path must stay inside the entry file's folder, symlinks included, and name regular files.
 - `**` is not supported. `*` does not cross a `/`.
+- As in a shell, a glob skips a file or folder whose name starts with `.`, unless that part of the pattern
+  starts with `.` too, as in `.*.yaml`.
 
 ## Names and references
 
