@@ -16,7 +16,9 @@ import (
 	"strconv"
 	"strings"
 
+	"go.vipengele.org/infra/v6/internal/granttemplate"
 	"go.vipengele.org/infra/v6/internal/manifest"
+	"go.vipengele.org/infra/v6/internal/pathglob"
 	"go.vipengele.org/infra/v6/internal/resource"
 	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
@@ -25,7 +27,17 @@ import (
 // cluster's name.
 var reservedNamespaces = []string{resource.GlobalNamespace, "mgmt", "default", "traefik", "cert-manager", "linkerd", "cnpg-system"}
 
+// reservedEnvPrefix starts the environment variables vpg-infra sets itself.
+const reservedEnvPrefix = "VPG_INFRA_"
+
+// databaseFields are the fields a grant on a database publishes.
+var databaseFields = []string{"USER", "PASSWORD", "HOST", "PORT", "DBNAME", "URL"}
+
 var (
+	// envNamePattern is the names every shell can read.
+	envNamePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	// fieldPattern is the field names an error may quote.
+	fieldPattern = regexp.MustCompile(`^[-._A-Za-z0-9]+$`)
 	// namePattern is the names an error may quote: other text could forge lines
 	// of a CI log.
 	namePattern     = regexp.MustCompile(`^[a-z][-a-z0-9]*$`)
@@ -56,6 +68,7 @@ func Validate(file string) (warnings []string, err error) {
 	}
 	c.unique()
 	c.references()
+	c.services()
 	c.vaults()
 	return c.warnings, errors.Join(loadErr, parseErr, errors.Join(c.errs...))
 }
@@ -72,9 +85,16 @@ func ref(namespace, kind, name string) string {
 	return out
 }
 
-// fail reports a problem with the field at path of the resource called id.
+// fail reports a problem with the field at path of the resource called id. A
+// mapping key in path is text from the file, and is shown as ? when it is not plain.
 func (c *checker) fail(src resource.Source, id, message string, path ...string) {
-	c.errs = append(c.errs, fmt.Errorf("%s:%d: %s: %s: %s", src.File, src.LineOf(path...), id, strings.Join(path, "."), message))
+	shown := slices.Clone(path)
+	for i, field := range shown {
+		if !fieldPattern.MatchString(field) {
+			shown[i] = "?"
+		}
+	}
+	c.errs = append(c.errs, fmt.Errorf("%s:%d: %s: %s: %s", src.File, src.LineOf(path...), id, strings.Join(shown, "."), message))
 }
 
 func (c *checker) isCloud() bool {
@@ -186,22 +206,14 @@ func (c *checker) unique() {
 // in this manifest.
 func (c *checker) references() {
 	declared := map[string]bool{}
-	// owned are the namespaces this manifest deploys into. One manifest owns a
-	// namespace, so all that is in it is declared here.
-	owned := map[string]bool{}
 	for _, r := range c.set.Postgres {
 		declared[ref(resource.GlobalNamespace, resource.KindPostgres, r.Name)] = true
 	}
 	for _, r := range c.set.Databases {
 		declared[ref(r.Namespace, resource.KindDatabase, r.Name)] = true
-		owned[r.Namespace] = true
 	}
 	for _, r := range c.set.Services {
 		declared[ref(r.Namespace, resource.KindService, r.Name)] = true
-		owned[r.Namespace] = true
-	}
-	for _, r := range c.set.Vaults {
-		owned[r.Namespace] = true
 	}
 
 	const missing = "no such resource in this manifest"
@@ -215,7 +227,12 @@ func (c *checker) references() {
 	for _, r := range c.set.Services {
 		id := ref(r.Namespace, resource.KindService, r.Name)
 		for i, g := range r.Grants {
-			if m := databasePattern.FindStringSubmatch(g.Resource); m != nil && owned[m[1]] && !declared[g.Resource] {
+			m := databasePattern.FindStringSubmatch(g.Resource)
+			switch {
+			case m == nil: // already reported
+			case m[1] != r.Namespace:
+				c.fail(r.Source, id, "want a database in the service's own namespace", "grants", strconv.Itoa(i), "resource")
+			case !declared[g.Resource]:
 				c.fail(r.Source, id, missing, "grants", strconv.Itoa(i), "resource")
 			}
 		}
@@ -224,8 +241,128 @@ func (c *checker) references() {
 			switch {
 			case m == nil:
 				c.fail(r.Source, id, "want <namespace>/service/<name>", "allowed_services", strconv.Itoa(i))
-			case owned[m[1]] && !declared[caller]:
+			case m[1] != r.Namespace:
+				c.fail(r.Source, id, "want a service in the service's own namespace", "allowed_services", strconv.Itoa(i))
+			case !declared[caller]:
 				c.fail(r.Source, id, missing, "allowed_services", strconv.Itoa(i))
+			}
+		}
+	}
+}
+
+// services checks the paths, rate limits, grants and environment of each service,
+// and that services sharing a domain share no public path: a request must have one
+// destination.
+func (c *checker) services() {
+	public := make([][]pathglob.Pattern, len(c.set.Services))
+	for i, r := range c.set.Services {
+		id := ref(r.Namespace, resource.KindService, r.Name)
+		public[i] = c.paths(r, id)
+		c.environment(r, id)
+		for j, other := range c.set.Services[:i] {
+			if !slices.ContainsFunc(r.Domains, func(d string) bool { return slices.Contains(other.Domains, d) }) {
+				continue
+			}
+			for k, p := range public[i] {
+				if slices.ContainsFunc(public[j], p.Overlaps) {
+					c.fail(r.Source, id, "overlaps a public path of "+ref(other.Namespace, resource.KindService, other.Name)+", which shares a domain", "public_paths", strconv.Itoa(k))
+				}
+			}
+		}
+	}
+}
+
+// globs parses the path globs of a list field, each at field.<index>.<rest>. It
+// returns none unless all are valid, so that no check runs on part of a list.
+func (c *checker) globs(src resource.Source, id string, paths []string, field string, rest ...string) (globs []pathglob.Pattern, ok bool) {
+	ok = true
+	for i, path := range paths {
+		p, err := pathglob.Parse(path)
+		if err != nil {
+			// The error of Parse quotes the path.
+			c.fail(src, id, "want an absolute path of [A-Za-z0-9._-] and *, such as /v1/users/*, or a subtree such as /v1/**",
+				append([]string{field, strconv.Itoa(i)}, rest...)...)
+			ok = false
+		}
+		globs = append(globs, p)
+	}
+	if !ok {
+		return nil, false
+	}
+	return globs, true
+}
+
+// paths checks what a service exposes: public_paths to the internet, internal_paths
+// to allowed_services only. It returns the public globs.
+func (c *checker) paths(r resource.Service, id string) []pathglob.Pattern {
+	if len(r.InternalPaths) > 0 && len(r.AllowedServices) == 0 {
+		c.fail(r.Source, id, "needs allowed_services", "internal_paths")
+	}
+	if len(r.AllowedServices) > 0 && len(r.InternalPaths) == 0 {
+		c.fail(r.Source, id, "needs internal_paths", "allowed_services")
+	}
+	public, publicOK := c.globs(r.Source, id, r.PublicPaths, "public_paths")
+	internal, _ := c.globs(r.Source, id, r.InternalPaths, "internal_paths")
+	for i, p := range internal {
+		if j := slices.IndexFunc(public, p.Overlaps); j >= 0 {
+			c.fail(r.Source, id, fmt.Sprintf("overlaps public_paths.%d", j), "internal_paths", strconv.Itoa(i))
+		}
+	}
+
+	var limited []string
+	for _, l := range r.RateLimits {
+		limited = append(limited, l.Path)
+	}
+	limits, _ := c.globs(r.Source, id, limited, "rate_limits", "path")
+	for i, p := range limits {
+		if publicOK && !slices.ContainsFunc(public, p.Within) {
+			c.fail(r.Source, id, "is not inside one of public_paths", "rate_limits", strconv.Itoa(i), "path")
+		}
+		// Limits may nest, and the innermost applies. Any other overlap leaves a
+		// request with no one limit.
+		if j := slices.IndexFunc(limits[:i], func(o pathglob.Pattern) bool {
+			return p.Overlaps(o) && p.Within(o) == o.Within(p)
+		}); j >= 0 {
+			c.fail(r.Source, id, fmt.Sprintf("overlaps rate_limits.%d, and neither path is the more specific", j), "rate_limits", strconv.Itoa(i), "path")
+		}
+	}
+	return public
+}
+
+// environment checks the variables a service receives, from its environment and
+// from the outputs of its grants.
+func (c *checker) environment(r resource.Service, id string) {
+	used := map[string]bool{}
+	name := func(name string, path ...string) {
+		switch {
+		case !envNamePattern.MatchString(name):
+			c.fail(r.Source, id, "want a name of letters, digits and _, not starting with a digit", path...)
+		case strings.HasPrefix(name, reservedEnvPrefix):
+			c.fail(r.Source, id, "names starting with "+reservedEnvPrefix+" are reserved", path...)
+		case used[name]:
+			c.fail(r.Source, id, "the name is already used by environment or another grant", path...)
+		}
+		used[name] = true
+	}
+	for _, key := range slices.Sorted(maps.Keys(r.Environment)) {
+		name(key, "environment", key)
+	}
+	granted := map[string]bool{}
+	for i, g := range r.Grants {
+		at := strconv.Itoa(i)
+		if g.Resource != "" && granted[g.Resource] {
+			c.fail(r.Source, id, "the service already has a grant on this database", "grants", at, "resource")
+		}
+		granted[g.Resource] = true
+		for _, key := range slices.Sorted(maps.Keys(g.Outputs)) {
+			name(key, "grants", at, "outputs", key)
+			// The error of ParseTemplate quotes the template.
+			t, err := granttemplate.ParseTemplate(g.Outputs[key])
+			fields := t.Fields()
+			if err != nil || len(fields) == 0 ||
+				slices.ContainsFunc(fields, func(f string) bool { return !slices.Contains(databaseFields, f) }) {
+				c.fail(r.Source, id, "want a template of at least one of {"+strings.Join(databaseFields, "}, {")+"} and no other field",
+					"grants", at, "outputs", key)
 			}
 		}
 	}

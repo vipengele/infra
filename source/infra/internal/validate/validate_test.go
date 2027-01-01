@@ -64,9 +64,11 @@ func TestValidManifests(t *testing.T) {
 	assert.Empty(t, warnings)
 
 	warnings, err = validate(t, database, vault(t, "shop", "KEY"),
-		service("api", "shop", "environment: {A: 'vault:KEY'}\nallowed_services: [shop/service/web]\ngrants: [{resource: shop/database/orders, permission: ro, outputs: {U: '{URL}'}}]\n"),
-		// Targets in a namespace this manifest holds nothing of are not checkable.
-		service("web", "shop", "allowed_services: [other/service/x]\ngrants: [{resource: other/database/x, permission: ro, outputs: {U: '{URL}'}}]\n"))
+		service("api", "shop", "environment: {A: 'vault:KEY'}\ndomains: [shop.example.com]\npublic_paths: [/v1/**, /login]\ninternal_paths: [/internal/**]\nallowed_services: [shop/service/web]\n"+
+			"rate_limits: [{path: /v1/**, requests_per_second: 9, burst: 9}, {path: /v1/users/*, requests_per_second: 1, burst: 1}, {path: /login, requests_per_second: 1, burst: 1}]\ngrants: [{resource: shop/database/orders, permission: ro, outputs: {U: '{URL}'}}]\n"),
+		service("web", "shop", "domains: [shop.example.com]\npublic_paths: [/web/**]\n"),
+		// Without a shared domain, services may have the same public paths.
+		service("admin", "shop", "domains: [admin.example.com]\npublic_paths: [/v1/**]\n"))
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
 }
@@ -107,6 +109,63 @@ func TestRules(t *testing.T) {
 			assert.NotContains(t, err.Error(), "hunter2")
 		})
 	}
+}
+
+func TestServiceRules(t *testing.T) {
+	limits := func(paths ...string) string {
+		out := "rate_limits:\n"
+		for _, p := range paths {
+			out += "  - {path: '" + p + "', requests_per_second: 1, burst: 1}\n"
+		}
+		return out
+	}
+	grant := func(resource, outputs string) string {
+		return "  - {resource: " + resource + ", permission: ro, outputs: {" + outputs + "}}\n"
+	}
+	const orders = "shop/database/orders"
+	for _, tc := range []struct {
+		name, extra, want string
+	}{
+		{"caller of another namespace", "internal_paths: [/i]\nallowed_services: [other/service/x]\n", "r.yaml:13: shop/service/api: allowed_services.0: want a service in the service's own namespace"},
+		{"internal paths without callers", "internal_paths: [/i]\n", "internal_paths: needs allowed_services"},
+		{"callers without internal paths", "allowed_services: [shop/service/api]\n", "allowed_services: needs internal_paths"},
+		{"path that is no glob", "public_paths: [/a, '/hunter2 x']\n", "public_paths.1: want an absolute path"},
+		{"internal path that is no glob", "internal_paths: ['/**']\nallowed_services: [shop/service/api]\n", "internal_paths.0: want an absolute path"},
+		{"internal path that is public", "public_paths: [/a, /v*/**]\ninternal_paths: [/v1/hunter2]\nallowed_services: [shop/service/api]\n", "internal_paths.0: overlaps public_paths.1"},
+		{"limit that is no glob", "public_paths: [/a]\n" + limits("/a/"), "rate_limits.0.path: want an absolute path"},
+		{"limit without public paths", limits("/a"), "rate_limits.0.path: is not inside one of public_paths"},
+		{"limit wider than a public path", "public_paths: [/v1, /v1/*]\n" + limits("/v1/*", "/v1/**"), "rate_limits.1.path: is not inside one of public_paths"},
+		{"same limit twice", "public_paths: [/v1/**]\n" + limits("/v1/a", "/v1/a"), "rate_limits.1.path: overlaps rate_limits.0"},
+		{"limits that cross", "public_paths: [/v1/**]\n" + limits("/v1/*/a", "/v1/b/*"), "rate_limits.1.path: overlaps rate_limits.0"},
+		{"database of another namespace", "grants:\n" + grant("other/database/x", "U: '{URL}'"), "grants.0.resource: want a database in the service's own namespace"},
+		{"two grants on a database", "grants:\n" + grant(orders, "U: '{URL}'") + grant(orders, "V: '{URL}'"), "grants.1.resource: the service already has a grant on this database"},
+		{"template without a field", "grants:\n" + grant(orders, "U: hunter2"), "grants.0.outputs.U: want a template"},
+		{"template with an unknown field", "grants:\n" + grant(orders, "U: '{URL}{HUNTER}hunter2'"), "grants.0.outputs.U: want a template"},
+		{"malformed template", "grants:\n" + grant(orders, "U: 'hunter2{URL'"), "grants.0.outputs.U: want a template"},
+		{"output named like a variable", "environment: {U: hunter2}\ngrants:\n" + grant(orders, "U: '{URL}'"), "grants.0.outputs.U: the name is already used"},
+		{"output named like another grant's", "grants:\n" + grant(orders, "U: '{URL}'") + grant("shop/database/x", "U: '{URL}'"), "grants.1.outputs.U: the name is already used"},
+		{"reserved variable", "environment: {VPG_INFRA_X: hunter2}\n", "environment.VPG_INFRA_X: names starting with VPG_INFRA_ are reserved"},
+		{"reserved output", "grants:\n" + grant(orders, "VPG_INFRA_X: '{URL}'"), "grants.0.outputs.VPG_INFRA_X: names starting with VPG_INFRA_ are reserved"},
+		{"invalid variable name", "environment: {1A: hunter2}\n", "environment.1A: want a name of letters"},
+		{"invalid output name", "grants:\n" + grant(orders, "A-B: '{URL}'"), "grants.0.outputs.A-B: want a name of letters"},
+		{"variable name that forges a log line", "environment: {\"A\\n::error::hunter2\": 'vault:NONE'}\n", "environment.?: no such entry"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := validate(t, database, service("api", "shop", tc.extra))
+
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), tc.want)
+			assert.NotContains(t, err.Error(), "hunter2")
+		})
+	}
+}
+
+func TestServicesSharingADomainShareNoPublicPath(t *testing.T) {
+	_, err := validate(t,
+		service("api", "shop", "domains: [a.example.com, b.example.com]\npublic_paths: [/v1/**]\n"),
+		service("web", "blog", "domains: [b.example.com]\npublic_paths: [/web, /*/users]\n"))
+
+	require.ErrorContains(t, err, "blog/service/web: public_paths.1: overlaps a public path of shop/service/api, which shares a domain")
 }
 
 func TestUnusedVaultEntryWarns(t *testing.T) {

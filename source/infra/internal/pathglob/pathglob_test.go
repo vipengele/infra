@@ -1,6 +1,7 @@
 package pathglob
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -12,11 +13,11 @@ func TestParseAndRegex(t *testing.T) {
 	}{
 		{"/status", "^/status$"},
 		{"/v1/account", "^/v1/account$"},
-		{"/v*/account/**", `^/v[^/]+/account(/.*)?$`},
+		{"/v*/account/**", `^/v[^/\n]+/account(/.*)?$`},
 		{"/tenants/**", `^/tenants(/.*)?$`},
 		{"/a-b_c.d/e", `^/a-b_c\.d/e$`},
-		{"/*", `^/[^/]+$`},
-		{"/v*x*/y", `^/v[^/]+x[^/]+/y$`},
+		{"/*", `^/[^/\n]+$`},
+		{"/v*x*/y", `^/v[^/\n]+x[^/\n]+/y$`},
 	}
 	for _, c := range cases {
 		p, err := Parse(c.glob)
@@ -82,6 +83,8 @@ func TestMatches(t *testing.T) {
 		{"/tenants/**", "/tenantsx", false},
 		{"/*", "/healthz", true},
 		{"/*", "/a/b", false},
+		{"/*", "/a\nb", false},
+		{"/a/**", "/a/b\nc", false},
 	}
 	for _, c := range cases {
 		p, err := Parse(c.glob)
@@ -168,6 +171,123 @@ func TestOverlaps(t *testing.T) {
 		}
 		if got := pb.Overlaps(pa); got != c.overlap {
 			t.Errorf("Overlaps(%q, %q) = %v, want %v (symmetry)", c.b, c.a, got, c.overlap)
+		}
+	}
+}
+
+func mustParse(t *testing.T, glob string) Pattern {
+	t.Helper()
+	p, err := Parse(glob)
+	if err != nil {
+		t.Fatalf("Parse(%q): %v", glob, err)
+	}
+	return p
+}
+
+func TestWithin(t *testing.T) {
+	cases := []struct {
+		p, o   string
+		within bool
+	}{
+		{"/v1/login", "/v1/login", true},
+		{"/v1/login", "/v1/**", true},
+		{"/v1", "/v1/**", true},
+		{"/v1/*", "/v1/**", true},
+		{"/v1/*/x/**", "/v1/**", true},
+		{"/v1/**", "/v*/**", true},
+		{"/v1/ab*", "/v1/a*", true},
+		{"/*a*", "/*", true},
+		// A subtree holds its parent node and every depth.
+		{"/v1/**", "/v1/*", false},
+		{"/v1/**", "/v1", false},
+		{"/v1/**", "/v1/*/**", false},
+		{"/v1/**", "/v1/a/**", false},
+		{"/v*/**", "/v1/**", false},
+		// A `*` takes at least one character.
+		{"/a", "/a*", false},
+		{"/a*", "/a*", true},
+		{"/a*", "/a*x", false},
+		{"/a*b", "/a*b*", false},
+		{"/*", "/*a*", false},
+		{"/v1x", "/v1/**", false},
+		{"/a.b", "/a.b", true},
+		{"/a*b", "/a.b", false},
+		{"/a/b", "/a", false},
+	}
+	for _, c := range cases {
+		if got := mustParse(t, c.p).Within(mustParse(t, c.o)); got != c.within {
+			t.Errorf("Within(%q, %q) = %v, want %v", c.p, c.o, got, c.within)
+		}
+	}
+}
+
+// Within and Overlaps agree with matching, for every pair of small globs over every
+// small path. The paths hold a character no glob has (c), empty segments and a line
+// feed.
+func TestWithinAndOverlapsAgreeWithMatching(t *testing.T) {
+	segments := []string{"a", "*", "aa", "a*", "*a", "a*a", "*a*"}
+	var globs []Pattern
+	for _, x := range segments {
+		for _, raw := range append([]string{""}, segments...) {
+			raw = strings.TrimSuffix("/"+x+"/"+raw, "/")
+			globs = append(globs, mustParse(t, raw), mustParse(t, raw+"/**"))
+		}
+	}
+
+	parts := []string{"", "\n"}
+	for from, n := 0, 0; n < 3; n++ {
+		end := len(parts)
+		for _, s := range parts[from:end] {
+			if s != "\n" {
+				parts = append(parts, s+"a", s+"c")
+			}
+		}
+		from = end
+	}
+	var paths []string
+	for _, x := range parts {
+		paths = append(paths, "/"+x)
+		for _, y := range parts {
+			paths = append(paths, "/"+x+"/"+y)
+			for _, z := range parts {
+				paths = append(paths, "/"+x+"/"+y+"/"+z)
+			}
+		}
+	}
+
+	matches := make([][]bool, len(globs))
+	for i, g := range globs {
+		for _, path := range paths {
+			matches[i] = append(matches[i], g.Matches(path))
+		}
+	}
+	for i, p := range globs {
+		// outside is the paths of p that no glob p is not within matches. One must
+		// exist, or those globs hold p together and testing them one by one misses it.
+		outside := append([]bool(nil), matches[i]...)
+		for j, o := range globs {
+			within, overlaps := true, false
+			for k, match := range matches[i] {
+				if match && matches[j][k] {
+					overlaps = true
+				} else if match {
+					within = false
+				}
+			}
+			if got := p.Within(o); got != within {
+				t.Errorf("Within(%q, %q) = %v, matching says %v", p, o, got, within)
+			}
+			if got := p.Overlaps(o); got != overlaps {
+				t.Errorf("Overlaps(%q, %q) = %v, matching says %v", p, o, got, overlaps)
+			}
+			if !within {
+				for k := range outside {
+					outside[k] = outside[k] && !matches[j][k]
+				}
+			}
+		}
+		if !slices.Contains(outside, true) {
+			t.Errorf("%q is within a set of globs, but within none of them", p)
 		}
 	}
 }
