@@ -52,6 +52,21 @@ func TestParseTemplateErrors(t *testing.T) {
 	}
 }
 
+// Every segment is exactly one of literal text or a field, so a placeholder with
+// no text around it yields no empty literal beside it.
+func TestParseTemplateHasNoEmptySegments(t *testing.T) {
+	tpl, err := ParseTemplate("{USER}{HOST}")
+	require.NoError(t, err)
+	assert.Equal(t, []segment{{field: "USER"}, {field: "HOST"}}, tpl.segments)
+}
+
+// An empty placeholder is closed, so it is reported as invalid rather than as an
+// unbalanced brace.
+func TestParseTemplateNamesAnEmptyPlaceholder(t *testing.T) {
+	_, err := ParseTemplate("{}")
+	require.ErrorContains(t, err, "invalid placeholder {}")
+}
+
 func TestInterpolate(t *testing.T) {
 	tpl, err := ParseTemplate("{USER}:{PASSWORD}@{HOST}:{PORT}/{DBNAME}")
 	require.NoError(t, err)
@@ -71,6 +86,7 @@ func TestInterpolate(t *testing.T) {
 	// A missing value is an error.
 	tpl, err = ParseTemplate("{USER}")
 	require.NoError(t, err)
-	_, err = tpl.Interpolate(map[string]string{})
+	got, err = tpl.Interpolate(map[string]string{})
 	assert.Error(t, err)
+	assert.Empty(t, got)
 }
