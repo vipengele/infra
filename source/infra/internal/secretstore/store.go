@@ -33,9 +33,8 @@ type Store struct {
 	// IdentityEnvVar.
 	Recipient string `yaml:"recipient"`
 	// Services maps service -> KEY -> armored age ciphertext (ADR-0040). The key
-	// is the SERVICE, not its container: the blast radius of a secret is the unit
-	// that rotates it, and two services sharing a container each hold their own
-	// entry. Per-value ciphertext (not a whole-file blob) keeps diffs reviewable
+	// is the SERVICE: the blast radius of a secret is the unit that rotates it,
+	// so a value two services both need is stored under each. Per-value ciphertext (not a whole-file blob) keeps diffs reviewable
 	// and lets one key rotate without touching its neighbours.
 	Services map[string]map[string]string `yaml:"services,omitempty"`
 	// Reserved holds vpg-infra-internal, env-level secrets that are NOT service
@@ -61,7 +60,7 @@ func Path(dir, env string) string {
 // present store without a recipient is corrupt, since nothing could have
 // encrypted its values.
 func Load(path string) (*Store, error) {
-	b, err := os.ReadFile(path) // #nosec G304 -- path derives from the operator's --dir flag and env argument
+	b, err := os.ReadFile(path) // #nosec G304 -- the caller builds the path with Path from operator input
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil, fmt.Errorf("%w: %s", ErrNotFound, path)
@@ -92,7 +91,7 @@ func Load(path string) (*Store, error) {
 			names = append(names, c)
 		}
 		sort.Strings(names)
-		return nil, fmt.Errorf("secret store %s still has a `containers:` block (%s) — secrets are keyed by SERVICE now, not by container (ADR-0040). Move each entry under `services:` keyed by the service that declares the `vault:` reference, duplicating a value shared by two services; the ciphertext is unchanged, so this is a plain YAML edit", path, strings.Join(names, ", "))
+		return nil, fmt.Errorf("secret store %s has a `containers:` block (%s) — secrets are keyed by SERVICE, not by container (ADR-0040). Move each entry under `services:` keyed by the service that declares the `vault:` reference, duplicating a value shared by two services; the ciphertext is unchanged, so this is a plain YAML edit", path, strings.Join(names, ", "))
 	}
 	return &s, nil
 }

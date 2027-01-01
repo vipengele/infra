@@ -1,5 +1,5 @@
 // Package pathglob compiles a restricted absolute-path glob syntax into anchored
-// regexes for nginx `location ~` blocks, and answers whether two globs overlap.
+// regexes, and answers whether two globs overlap.
 //
 // Syntax (ADR-0034):
 //   - a pattern is an absolute path: `/` followed by `/`-separated segments;
@@ -28,12 +28,12 @@ type Pattern struct {
 }
 
 // segmentChars are the characters a segment may contain besides `*` (D6): the
-// compiled regex must be emittable as a bare nginx/crossplane argument, so the
-// charset excludes anything that would need quoting.
+// compiled regex must be writable into a configuration file as a bare argument,
+// so the charset excludes anything that would need quoting.
 const segmentChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-"
 
 // Parse validates a path glob and compiles it. Every rejection names the
-// offending element so validation can surface the message verbatim.
+// offending element so a caller can surface the message verbatim.
 func Parse(s string) (Pattern, error) {
 	if s == "" || s == "/" {
 		return Pattern{}, fmt.Errorf("a path glob must be a non-root absolute path (e.g. /v1/account/**)")
@@ -88,12 +88,11 @@ func Parse(s string) (Pattern, error) {
 	return p, nil
 }
 
-// CheckExact validates an exact (glob-free) absolute path, e.g. a declared
-// health probe path: leading "/", no trailing "/", non-empty segments, no "."
-// or ".." segments, and every character in the same restricted charset the
-// glob syntax uses — nginx matches locations against the decoded,
-// query-stripped URI, so characters like "?" or "#" can never appear in a
-// matched path and would render a location that silently never fires.
+// CheckExact validates an exact (glob-free) absolute path, e.g. /healthz:
+// leading "/", no trailing "/", non-empty segments, no "." or ".." segments,
+// and every character in the same restricted charset the glob syntax uses.
+// Request paths are matched decoded and query-stripped, so a path carrying "?"
+// or "#" would silently never match.
 func CheckExact(p string) error {
 	if p == "" || p == "/" {
 		return fmt.Errorf("an exact path must be a non-root absolute path (e.g. /healthz)")
@@ -123,7 +122,7 @@ func CheckExact(p string) error {
 // String returns the raw glob as authored.
 func (p Pattern) String() string { return p.raw }
 
-// Regex returns the fully anchored regex for an nginx `location ~` matcher,
+// Regex returns the pattern as a fully anchored regex,
 // e.g. /v*/account/** -> ^/v[^/]+/account(/.*)?$.
 func (p Pattern) Regex() string {
 	var b strings.Builder
@@ -139,8 +138,7 @@ func (p Pattern) Regex() string {
 	return b.String()
 }
 
-// Matches reports whether an exact request path matches the pattern. Used by
-// validation to reject a gateway health probe path shadowed by a public glob.
+// Matches reports whether an exact request path matches the pattern.
 func (p Pattern) Matches(path string) bool { return p.re.MatchString(path) }
 
 // segmentRegex compiles one segment: literal runs are quoted, each `*` becomes
@@ -156,10 +154,9 @@ func segmentRegex(seg string) string {
 	return b.String()
 }
 
-// Overlaps reports whether some concrete request path matches both patterns —
-// the load-bearing invariant for a gateway's derived routing table (D7): two
-// services on one gateway must not claim overlapping public paths, or emission
-// order would pick the winner silently.
+// Overlaps reports whether some concrete request path matches both patterns.
+// Two claimants of one routing table must not hold overlapping paths, or
+// evaluation order picks the winner silently (D7).
 func (p Pattern) Overlaps(o Pattern) bool {
 	n := len(p.segments)
 	if len(o.segments) < n {

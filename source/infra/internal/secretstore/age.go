@@ -4,8 +4,8 @@
 // committed X25519 recipient recorded in the store file itself. Only the holder of
 // the matching master identity can decrypt them.
 //
-// This is native X25519 age, not the SSH-host-key flavour of age: the two key
-// shapes must never be interchangeable.
+// Identities and recipients are native X25519 age keys; no other key type is
+// accepted.
 package secretstore
 
 import (
@@ -26,7 +26,7 @@ const IdentityEnvVar = "VPG_INFRA_SECRETS_KEY"
 // GenerateIdentity mints a fresh X25519 age key pair, returning the private
 // identity (AGE-SECRET-KEY-…) and its public recipient (age1…).
 func GenerateIdentity() (identity, recipient string, err error) {
-	id, err := age.GenerateX25519Identity() //nolint:staticcheck // SA1019: the store's key format is X25519; moving to hybrid keys is a separate migration
+	id, err := age.GenerateX25519Identity() //nolint:staticcheck // SA1019: the store's key format is X25519, not a hybrid key
 	if err != nil {
 		return "", "", fmt.Errorf("generate age identity: %w", err)
 	}

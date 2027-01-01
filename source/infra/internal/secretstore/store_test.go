@@ -81,26 +81,26 @@ func TestLoadMissingRecipientFails(t *testing.T) {
 	require.ErrorContains(t, err, "no recipient")
 }
 
-// TestLoadUnmigratedContainersFails: a store still carrying the pre-ADR-0040
-// container-keyed block is REJECTED, not silently ignored. yaml.v3 decodes
+// TestLoadContainersBlockFails: a store carrying a container-keyed
+// `containers:` block is REJECTED, not silently ignored. yaml.v3 decodes
 // non-strictly, so without the detect-only Containers field the block would be
 // dropped and the store would load clean while serving no secrets at all —
 // every service would come up missing every value. Load is the single guard, so
 // every reader inherits it.
-func TestLoadUnmigratedContainersFails(t *testing.T) {
+func TestLoadContainersBlockFails(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "secrets.enc.yaml")
 	require.NoError(t, os.WriteFile(path, []byte("recipient: age1test\ncontainers:\n  edge:\n    OTEL_AUTH_TOKEN: ct\n"), 0o644))
 
 	_, err := secretstore.Load(path)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "`containers:`", "the error must name the stale block")
-	assert.Contains(t, err.Error(), "edge", "and list the containers to migrate")
+	assert.Contains(t, err.Error(), "`containers:`", "the error must name the rejected block")
+	assert.Contains(t, err.Error(), "edge", "and list the containers it declares")
 	assert.Contains(t, err.Error(), "services:", "and say where the entries belong")
-	assert.False(t, errors.Is(err, secretstore.ErrNotFound), "an unmigrated store exists — it is not a missing one")
+	assert.False(t, errors.Is(err, secretstore.ErrNotFound), "a rejected store exists — it is not a missing one")
 }
 
-// TestSaveNeverWritesContainers: the legacy field is detect-only. A store that
-// loaded clean and is written back must not resurrect a `containers:` key.
+// TestSaveNeverWritesContainers: the Containers field is detect-only. A store
+// that is saved must not carry a `containers:` key.
 func TestSaveNeverWritesContainers(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "secrets.enc.yaml")
 	s := &secretstore.Store{Recipient: "age1test"}
@@ -137,8 +137,8 @@ func TestGetSetDeleteKeys(t *testing.T) {
 
 // TestReservedNamespaceIsolated: reserved secrets share none of the service
 // namespace — a reserved namespace and a SERVICE of the same name coexist
-// without collision (ADR-0034 / the observability fix), and the two-level-map
-// behaviour (nil-alloc, prune, sort) matches the service accessors.
+// without collision, and the two-level-map behaviour (nil-alloc, prune, sort)
+// matches the service accessors.
 func TestReservedNamespaceIsolated(t *testing.T) {
 	s := &secretstore.Store{Recipient: "age1test"}
 
@@ -166,7 +166,7 @@ func TestReservedNamespaceIsolated(t *testing.T) {
 	assert.Equal(t, []string{"SVC_TOKEN"}, s.Keys("observability"))
 }
 
-// The store is read through the one reader now. A corrupt file must still fail with an
+// The store is read through the one reader. A corrupt file must still fail with an
 // error that NAMES the subsystem — an operator hitting this at 3am needs to know it is
 // the secret store, not just "some yaml".
 func TestLoadMalformedStore(t *testing.T) {

@@ -52,13 +52,11 @@ func TestReadNeverResolves(t *testing.T) {
 
 // This is why the reader needs no opt-out, no lenient mode and no exceptions
 // list. A file whose leaves nobody resolves comes back verbatim — which is what
-// makes it safe to read an encrypted store, or a Grafana dashboard carrying
-// Grafana's OWN env:DS_FOO template syntax, through the same reader as everything
-// else. Nothing asked for a resolved value, so nothing was resolved.
+// makes it safe to read an encrypted store, or a template carrying its own
+// ${FOO} syntax, through the same reader as everything else. Nothing asked for a resolved value, so nothing was resolved.
 func TestUnresolvedDocumentSurvivesVerbatim(t *testing.T) {
-	// Grafana's OWN template syntax is ${var}. Under the one DSL it is claimed by no
-	// resolver, so it is a static value — and even a chain that resolves everything
-	// leaves it alone. A dashboard reads through the same reader as everything else.
+	// A foreign ${var} template syntax is claimed by no resolver, so it is a static
+	// value — and even a chain that resolves everything leaves it alone.
 	d, err := Parse("dashboard.yaml", []byte("datasource: ${DS_PROMETHEUS}\ntitle: Infra\n"))
 	require.NoError(t, err)
 
@@ -205,9 +203,8 @@ func (p prefixResolver) Resolve(_ context.Context, raw string) (string, error) {
 
 // ANCHORS AND ALIASES. An alias node carries no content, only a pointer to its
 // anchor — so a naive copy leaves that pointer aimed at the ORIGINAL, unresolved
-// node, and yaml follows it at decode time. That shipped a literal
-// "env:HCLOUD_TOKEN" to the provider with no error at all: the exact hazard this
-// design exists to prevent. Merge keys (<<:) are aliases too.
+// node, and yaml follows it at decode time, delivering a literal
+// "env:HCLOUD_TOKEN" to the consumer with no error at all. Merge keys (<<:) are aliases too.
 func TestAnchorsAndMergeKeysResolve(t *testing.T) {
 	d, err := Parse("regions.yaml", []byte(`defaults: &d
   apiToken: env:HCLOUD_TOKEN
@@ -295,7 +292,7 @@ func TestDecodeStrictAcceptsKnownFields(t *testing.T) {
 	assert.Equal(t, "edge", v.Name)
 }
 
-// The guarantee the migration had to preserve: a key the target does not declare is
+// Under strict decoding a key the target does not declare is
 // an error, so an operator typo or a newer schema fails loudly instead of silently
 // dropping the value.
 func TestDecodeStrictRejectsUnknownFields(t *testing.T) {

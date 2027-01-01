@@ -16,7 +16,7 @@
 //
 //	authorizedKeys: env:SSH_AUTHORIZED_KEYS
 //	STRIPE_SECRET_KEY: vault:STRIPE_SECRET_KEY
-//	DATABASE_URL: ref:database/tenants.url
+//	UPSTREAM: ref:<type>/<name>.<output>
 //
 // What a reference can reach is decided by the CHAIN the caller
 // passes, not by which file it appears in — a vault: reference in a document decoded
@@ -40,8 +40,8 @@
 // An encrypted store or a template carrying its own ${FOO} syntax takes Decode:
 // it resolves nothing, and its leaves come back verbatim.
 //
-// A command that touches real infrastructure decodes the whole file resolved, so
-// a missing value is reported before anything is created. A command that reads
+// A caller that acts on real infrastructure decodes the whole file resolved, so
+// a missing value is reported before anything is created. A caller that reads
 // one field resolves one field, and cannot be failed by a variable it never
 // reads.
 package yamldoc
@@ -60,10 +60,8 @@ import (
 // scheme the Resolver claims — it is what makes a Chain work without the reader
 // knowing anything about any particular syntax.
 //
-// It is generic in the value it produces, because different consumers of the SAME
-// DSL need different values: one takes a plain string, another a value that is known
-// only later or is marked secret. The grammar and the dispatch are shared; the value
-// type is the consumer's.
+// It is generic in the value it produces: the grammar and the dispatch are shared,
+// and the value type is the consumer's.
 type Resolver[T any] interface {
 	// Name identifies the resolver in errors ("env", "vault", "ref").
 	Name() string
@@ -147,7 +145,7 @@ type Document struct {
 // Document reporting Exists() == false and no error — an absent optional file is
 // the caller's business, not a parse failure.
 func Read(path string) (Document, error) {
-	b, err := os.ReadFile(path) // #nosec G304 -- path derives from operator-supplied --dir/env
+	b, err := os.ReadFile(path) // #nosec G304 -- the caller chooses the path from operator input
 	if os.IsNotExist(err) {
 		return Document{path: path}, nil
 	}
@@ -221,7 +219,7 @@ func (d Document) DecodeStrict(out any) error {
 }
 
 // DecodeResolved decodes the document into out, resolving EVERY leaf it decodes
-// through the chain first. This is the fail-fast path: a command that is about to
+// through the chain first. This is the fail-fast path: a caller that is about to
 // touch real infrastructure resolves the whole file up front, so a missing value
 // is reported before anything is created rather than part-way through.
 //
@@ -245,7 +243,7 @@ func (d Document) DecodeResolved(ctx context.Context, chain Chain[string], out a
 // second result is false when the path is absent — an unset optional field, which
 // is not an error.
 //
-// This is what lets a command resolve ONE field: it reads the leaf it needs and
+// This is what lets a caller resolve ONE field: it reads the leaf it needs and
 // never touches the rest of the document, so a variable it does not read can
 // never fail it.
 func (d Document) At(path ...string) (Scalar, bool) {
@@ -294,7 +292,7 @@ func deref(node *yaml.Node) *yaml.Node {
 // straight to the consumer with no error. Here an alias is repointed at the
 // RESOLVED copy of its anchor, and the memo both keeps the two views identical and
 // terminates on recursive anchors. Merge keys (`<<: *defaults`) are aliases, so
-// they are covered by the same fix.
+// the same repointing covers them.
 //
 // Only string leaves are resolved: a pattern is text, and a resolver has nothing to
 // say about an int. Mapping KEYS are carried through untouched — a reference
