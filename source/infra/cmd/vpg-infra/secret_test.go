@@ -144,6 +144,8 @@ func TestSecretSetKeepsTheRestOfTheFile(t *testing.T) {
 
 	code, _, stderr := runWith(t, "value", "secret", "set", "shop", "A", "-f", entry)
 	require.Zero(t, code, stderr)
+	assert.Contains(t, stderr, "encrypting to "+recipient)
+	assert.Contains(t, stderr, "encrypted to "+recipient)
 
 	got := read(t, file)
 	assert.True(t, strings.HasPrefix(got, strings.TrimSuffix(before, "TODO\r\n")+"|\r\n"), got)

@@ -42,8 +42,10 @@ vpg-infra secret set shop TLS_KEY < key.pem            # reads the file
 input, without one newline at its end. At a terminal the command asks for a single line and does not show
 it, so pipe a value of more than one line. An empty value is refused. Never pass a value as an argument.
 
-The value is encrypted to the `recipient` written in the vault file, so look at that line before setting a
-secret in a checkout you have not reviewed.
+The value is encrypted to the `recipient` written in the vault file. The command shows that key and the file
+on the standard error before it reads the value, and names the key again once the secret is set; `--quiet`
+hides both lines. Anyone who can change the file can put their own key there, so check that the key is the one
+you expect, above all in a checkout you have not reviewed.
 
 Only the entry is rewritten; the rest of the file is kept as it was. A file that uses YAML anchors, aliases
 or tags is not rewritten: edit it by hand.

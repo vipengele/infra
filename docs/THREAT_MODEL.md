@@ -56,8 +56,9 @@ an attacker.
   user's machine, never in CI, where the log would keep the key.
 - `secret set` reads the value from the standard input or a hidden prompt, never from an argument, and no
   message quotes an argument that is not a well-formed name.
-- `secret set` encrypts to the `recipient` written in the vault file. On an unreviewed checkout that key can
-  be the author's, so review the line first.
+- `secret set` encrypts to the `recipient` written in the vault file, and shows that key on the standard error
+  before it reads the value, unless `--quiet` is given. On an unreviewed checkout the key can be the
+  author's, so check it.
 - `validate` does not decrypt, so it does not show that an entry is encrypted to the `recipient`.
 - The commands write only inside the manifest's folder and not through a symlink. `init`, which creates the
   entry file where the user says, overwrites nothing.
@@ -95,7 +96,7 @@ an attacker.
 
 | Risk | Why it is accepted | Holds as long as |
 |---|---|---|
-| Anyone who can commit to a consumer repository can replace a secret or a vault's `recipient`, though not read one | encrypting needs only the public key | changes to vaults are reviewed before they merge |
+| Anyone who can commit to a consumer repository can replace a secret or a vault's `recipient`. Whoever changes the `recipient` can read the values set from then on, but not those already stored | encrypting needs only the public key | changes to vaults are reviewed before they merge |
 | Anyone with administrator rights on a cluster, or root on its node, can read every secret a manifest puts there (ADR 0048) | the cluster holds the secrets its services run with; encryption at rest protects a copy of the datastore only | those rights are held only by people trusted with every secret |
 | CI runs the owner's own tools, such as `gt` and `toleo`, at moving versions | their owner is this repository's owner | every third-party action or download is pinned |
 | Dependabot's minor and patch updates merge without being read | the waiting period gives a bad release time to surface | the waiting period and passing checks stay, and a person merges a major version |
