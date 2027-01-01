@@ -40,6 +40,8 @@ database was nearly empty and nothing was under load.
 | Calls between services | Only the allowed service got through, and only on its declared path. Another service, another project and a pod outside the mesh were refused, also straight to the pod |
 | Memory | 0.6 GB before k3s, 2.1 GB with everything except PostgreSQL, 2.6 GB at the peak with two PostgreSQL servers |
 | Reboot | Everything came back without help |
+| Deploy | 10 deploys under traffic without a failed request in 11,402. With a broken version, the old one kept answering |
+| Restricted key | An SSH key could run one command and nothing else |
 
 Linkerd uses about 116 MiB, plus 11 to 13 MiB for each pod in the mesh. An idle
 PostgreSQL server uses about 80 MiB, and the backup helper beside it up to
