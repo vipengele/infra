@@ -1,12 +1,15 @@
 # vpg-infra — agent guide
 
 This repository builds one statically-linked binary, `vpg-infra`, a command-line tool whose commands are
-`version`, `update` and `completion`.
+`init`, `validate`, `secret`, `version`, `update` and `completion`. It creates and checks manifests, the
+YAML files that declare a k3s cluster and what runs on it, and manages their vaults. No command connects
+to a cluster.
 
 ## Layout
 
 The Go module lives under `source/infra`; nothing at the repository root builds. Run the commands
 below from there. `action.yml`, `scripts/`, `docs/` and `website/` stay at the root.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) maps the module's packages, schemas and examples.
 
 ## Commands
 
