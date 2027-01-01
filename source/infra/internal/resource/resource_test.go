@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"filippo.io/age/armor"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
@@ -141,6 +142,20 @@ kind: s3cret
 		"21: shop/vault: secrets.KEY: want an armored age ciphertext",
 		"23: unknown kind",
 	}, got)
+}
+
+func TestParseRejectsArmorThatIsNotAnAgeFile(t *testing.T) {
+	var block strings.Builder
+	w := armor.NewWriter(&block)
+	_, err := w.Write([]byte("s3cret"))
+	require.NoError(t, err)
+	require.NoError(t, w.Close())
+	doc := documents(t)[KindVault]
+	doc["secrets"] = map[string]any{"KEY": block.String()}
+
+	_, err = parse(t, marshal(t, KindVault, doc))
+
+	assert.ErrorContains(t, err, "secrets.KEY: want an armored age ciphertext")
 }
 
 type schema struct {

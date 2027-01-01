@@ -1,6 +1,7 @@
 package resource
 
 import (
+	"bytes"
 	"io"
 	"strconv"
 	"strings"
@@ -188,10 +189,11 @@ func (r *Vault) check(c *checker) {
 	}, "secrets")
 }
 
-// armored reports whether s is a well-formed age armor block.
+// armored reports whether s is an armor block that holds an age file. Armor
+// alone is any base64, which includes an encoded plaintext.
 func armored(s string) bool {
 	b, err := io.ReadAll(armor.NewReader(strings.NewReader(s)))
-	return err == nil && len(b) > 0
+	return err == nil && bytes.HasPrefix(b, []byte("age-encryption.org/v1\n"))
 }
 
 // Service is the `kind: service` resource.
