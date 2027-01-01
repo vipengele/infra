@@ -1,6 +1,5 @@
 # Go build output
-/source/infra/vipengele-infra
-/source/infra/vipengele-infra-agent
+/source/infra/vpg-infra
 *.exe
 *.test
 *.out

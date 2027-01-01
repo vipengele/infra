@@ -14145,9 +14145,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vipengele-infra-website@workspace:.":
+"vpg-infra-website@workspace:.":
   version: 0.0.0-use.local
-  resolution: "vipengele-infra-website@workspace:."
+  resolution: "vpg-infra-website@workspace:."
   dependencies:
     "@docusaurus/core": "npm:3.10.2"
     "@docusaurus/faster": "npm:3.10.2"

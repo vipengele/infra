@@ -1,5 +1,5 @@
-// Package yamldoc is the single YAML reader in vipengele-infra. EVERY YAML file — the ones an
-// operator authors and the ones vipengele-infra writes itself — is parsed here, into a document
+// Package yamldoc is the single YAML reader in vpg-infra. EVERY YAML file — the ones an
+// operator authors and the ones vpg-infra writes itself — is parsed here, into a document
 // of nodes whose leaves are Scalars rather than strings. Nothing else in the codebase
 // calls yaml.Unmarshal; TestYamldocIsTheOnlyReader enforces that, because a claim in a
 // doc comment is not a guarantee.
@@ -16,19 +16,18 @@
 //
 //	authorizedKeys: env:SSH_AUTHORIZED_KEYS
 //	STRIPE_SECRET_KEY: vault:STRIPE_SECRET_KEY
-//	DATABASE_URL: ref:database/tenants.url
+//	UPSTREAM: ref:<type>/<name>.<output>
 //
-// environment.yaml has spoken this DSL for years; variables.yaml and regions.yaml
-// now speak it too. What a reference can reach is decided by the CHAIN the caller
+// What a reference can reach is decided by the CHAIN the caller
 // passes, not by which file it appears in — a vault: reference in a document decoded
 // with an env-only chain resolves to nothing, because no resolver claims it. The
 // caller owns the capability; the syntax merely names the mechanism.
 //
 // This is why the reader needs no exceptions, no lenient mode and no opt-out. A
-// file whose leaves nobody resolves — an encrypted store, a Grafana dashboard, a
-// descriptor vipengele-infra wrote itself — is read through the same reader and comes back
-// verbatim, because nothing asked for a resolved value. Reading and resolving are
-// separate acts.
+// file whose leaves nobody resolves — an encrypted store, a template with its own
+// syntax, a file vpg-infra wrote itself — is read through the same reader and
+// comes back verbatim, because nothing asked for a resolved value. Reading and
+// resolving are separate acts.
 //
 // Four ways out of a Document, and picking one is where a caller says what a file's
 // references may reach:
@@ -38,14 +37,11 @@
 //	doc.DecodeResolved(ctx, chain, &v)   // resolve every leaf it decodes — fail-fast, whole file
 //	doc.At("base_domain")                // one leaf, resolved on demand
 //
-// Most files take Decode: a resource manifest, an encrypted store, a Grafana dashboard
-// carrying its own ${DS_FOO} syntax, a descriptor vipengele-infra wrote — none of them resolve
-// anything, and their leaves come back verbatim. Only variables.yaml and regions.yaml
-// are decoded resolved (by the deploy program, which needs real credentials), and only
-// a service's environment.yaml values go through a chain of their own.
+// An encrypted store or a template carrying its own ${FOO} syntax takes Decode:
+// it resolves nothing, and its leaves come back verbatim.
 //
-// A command that touches real infrastructure decodes the whole file resolved, so
-// a missing value is reported before anything is created. A command that reads
+// A caller that acts on real infrastructure decodes the whole file resolved, so
+// a missing value is reported before anything is created. A caller that reads
 // one field resolves one field, and cannot be failed by a variable it never
 // reads.
 package yamldoc
@@ -64,12 +60,8 @@ import (
 // scheme the Resolver claims — it is what makes a Chain work without the reader
 // knowing anything about any particular syntax.
 //
-// It is generic in the value it produces, because different consumers of the SAME
-// DSL need different values. A config file resolves to a string. The deploy program
-// resolves a service's environment.yaml to a pulumi.StringOutput: a
-// ref:compute/edge.publicIp is not known until the host exists, and a vault: value
-// is marked secret so its plaintext is encrypted in Pulumi state. The grammar and
-// the dispatch are shared; the value type is the consumer's.
+// It is generic in the value it produces: the grammar and the dispatch are shared,
+// and the value type is the consumer's.
 type Resolver[T any] interface {
 	// Name identifies the resolver in errors ("env", "vault", "ref").
 	Name() string
@@ -100,7 +92,7 @@ func (c Chain[T]) Claim(raw string) (Resolver[T], bool) {
 
 // Resolve runs raw through the chain. claimed reports whether any resolver owned
 // it; when false, v is the zero value and the caller decides what a static literal
-// means for its value type (a string is itself; a pulumi value is pulumi.String).
+// means for its value type (a string is itself).
 func (c Chain[T]) Resolve(ctx context.Context, raw string) (v T, claimed bool, err error) {
 	r, ok := c.Claim(raw)
 	if !ok {
@@ -123,7 +115,7 @@ type Scalar struct {
 }
 
 // Literal returns the leaf exactly as written, references unresolved. Use it when
-// the text IS the value (an encrypted blob, a dashboard's own template syntax).
+// the text IS the value (an encrypted blob, a template's own syntax).
 func (s Scalar) Literal() string { return s.raw }
 
 // Path returns the leaf's dotted path within its document.
@@ -153,7 +145,7 @@ type Document struct {
 // Document reporting Exists() == false and no error — an absent optional file is
 // the caller's business, not a parse failure.
 func Read(path string) (Document, error) {
-	b, err := os.ReadFile(path) // #nosec G304 -- path derives from operator-supplied --dir/env
+	b, err := os.ReadFile(path) // #nosec G304 -- the caller chooses the path from operator input
 	if os.IsNotExist(err) {
 		return Document{path: path}, nil
 	}
@@ -196,8 +188,8 @@ func (d Document) Decode(out any) error {
 
 // DecodeStrict is Decode, but REJECTS unknown fields: a key the target type does not
 // declare is an error rather than a silently dropped value. Use it where a typo must
-// fail loudly — a hand-placed host descriptor, or an older agent handed a newer schema
-// it does not understand.
+// fail loudly — a hand-placed file, or an older reader handed a newer schema it does not
+// understand.
 //
 // yaml.Node.Decode cannot enforce that, so the node is re-encoded and fed to a
 // KnownFields decoder. Re-encoding rather than keeping the source bytes means a
@@ -227,7 +219,7 @@ func (d Document) DecodeStrict(out any) error {
 }
 
 // DecodeResolved decodes the document into out, resolving EVERY leaf it decodes
-// through the chain first. This is the fail-fast path: a command that is about to
+// through the chain first. This is the fail-fast path: a caller that is about to
 // touch real infrastructure resolves the whole file up front, so a missing value
 // is reported before anything is created rather than part-way through.
 //
@@ -251,7 +243,7 @@ func (d Document) DecodeResolved(ctx context.Context, chain Chain[string], out a
 // second result is false when the path is absent — an unset optional field, which
 // is not an error.
 //
-// This is what lets a command resolve ONE field: it reads the leaf it needs and
+// This is what lets a caller resolve ONE field: it reads the leaf it needs and
 // never touches the rest of the document, so a variable it does not read can
 // never fail it.
 func (d Document) At(path ...string) (Scalar, bool) {
@@ -297,10 +289,10 @@ func deref(node *yaml.Node) *yaml.Node {
 // ALIASES work: an alias node carries no Content, only a pointer to its anchor, so
 // a naive copy would leave that pointer aimed at the ORIGINAL, unresolved node —
 // and yaml would follow it at decode time, delivering a raw `env:HCLOUD_TOKEN`
-// straight to the provider with no error. Here an alias is repointed at the
+// straight to the consumer with no error. Here an alias is repointed at the
 // RESOLVED copy of its anchor, and the memo both keeps the two views identical and
 // terminates on recursive anchors. Merge keys (`<<: *defaults`) are aliases, so
-// they are covered by the same fix.
+// the same repointing covers them.
 //
 // Only string leaves are resolved: a pattern is text, and a resolver has nothing to
 // say about an int. Mapping KEYS are carried through untouched — a reference

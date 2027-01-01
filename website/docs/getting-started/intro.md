@@ -5,31 +5,17 @@ sidebar_position: 1
 
 # Introduction
 
-**vipengele-infra** is a Go toolchain that turns declarative YAML resource definitions into real cloud
-deployments using Pulumi and GitHub Actions. It enforces an opinionated, multi-region,
-multi-provider infrastructure model with built-in runtime secret delivery for services.
+**vpg-infra** is the command-line tool of [vipengele/infra](https://github.com/vipengele/infra). It is one
+statically-linked binary for Linux (amd64 and arm64) and macOS (Apple Silicon).
 
-## What vipengele-infra does
+| Command | What it does |
+|---------|--------------|
+| `vpg-infra version` | Print the version and build information |
+| `vpg-infra update` | Replace the binary with a release |
+| `vpg-infra completion <shell>` | Print the completion script for bash, zsh, fish or powershell |
 
-1. **Validates** your resource definitions against JSON schemas
-2. **Previews** what Pulumi would create, update, or destroy
-3. **Deploys** your infrastructure via the Pulumi Automation API
-4. **Delivers secrets** to services — resolving each service's env-var and grant values and writing
-   them, age-encrypted directly to the host's own SSH key, to the host as `secrets.age` (no secret
-   value is ever baked into an artifact, and there is no runtime fetch from any backend)
-5. **Provides reusable GitHub Actions** so consumer repos get preview/deploy/reconcile
-   workflows with a single `uses:` line
+`vpg-infra <command> --help` lists a command's flags, and `--json` makes output machine-readable.
 
-## Supported providers
-
-| Provider | Resources |
-|----------|-----------|
-| Hetzner Cloud | Network, Compute, self-hosted PostgreSQL (database cluster + database) |
-| Cloudflare | DNS |
-
-## Quick links
+## Next
 
 - [Installation](/getting-started/installation)
-- [Quick Start](/getting-started/quick-start)
-- [Project Layout](/getting-started/project-layout)
-- [Resource Reference](/resources/network)
