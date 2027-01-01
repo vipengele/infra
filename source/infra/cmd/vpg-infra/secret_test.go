@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -270,6 +272,31 @@ func TestReadValueRefusesPipedInputAfterAnInterrupt(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	inv := &spec.Invocation{Env: &spec.Env{Stdin: strings.NewReader("part")}}
+
+	value, err := readValue(ctx, inv, "")
+
+	assert.ErrorIs(t, err, context.Canceled)
+	assert.Nil(t, value)
+}
+
+// cancelAfterEOF cancels a context shortly after its input has ended.
+type cancelAfterEOF struct {
+	io.Reader
+	cancel context.CancelFunc
+}
+
+func (r cancelAfterEOF) Read(p []byte) (int, error) {
+	n, err := r.Reader.Read(p)
+	if errors.Is(err, io.EOF) {
+		time.AfterFunc(20*time.Millisecond, r.cancel)
+	}
+	return n, err
+}
+
+func TestReadValueWaitsForAnInterruptThatFollowsTheInput(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	inv := &spec.Invocation{Env: &spec.Env{Stdin: cancelAfterEOF{strings.NewReader("part"), cancel}}}
 
 	value, err := readValue(ctx, inv, "")
 

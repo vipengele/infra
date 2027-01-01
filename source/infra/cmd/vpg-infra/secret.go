@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"syscall"
+	"time"
 
 	"go.vipengele.org/cli/spec"
 	"golang.org/x/term"
@@ -31,6 +32,10 @@ var secretKeyPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 // refused. A terminal cuts a line off without an error, at 4095 bytes on Linux
 // and about 1024 on macOS, so a longer value would be stored in part.
 const maxPromptedValue = 1000
+
+// interruptWait is how long the end of a piped value waits for an interrupt to
+// cancel the context.
+const interruptWait = 100 * time.Millisecond
 
 // newSecret returns the "secret" command and its subcommands. They work on the
 // files of a manifest alone: only "set" sees a value, and none reads a private key.
@@ -306,7 +311,13 @@ func readValue(ctx context.Context, inv *spec.Invocation, question string) ([]by
 	} else {
 		value, err = io.ReadAll(inv.Env.Stdin)
 		// An interrupt cancels ctx without failing the read, and one that ends the
-		// program writing to the pipe leaves part of the value.
+		// program writing to the pipe leaves part of the value. The cancellation is
+		// asynchronous and can follow the end of the input, so it is waited for. An
+		// interrupt that takes longer than the wait is missed.
+		select {
+		case <-ctx.Done():
+		case <-time.After(interruptWait):
+		}
 		err = errors.Join(ctx.Err(), err)
 		// A "\r" with no "\n" after it is part of the value.
 		if v, ok := bytes.CutSuffix(value, []byte("\n")); ok {
