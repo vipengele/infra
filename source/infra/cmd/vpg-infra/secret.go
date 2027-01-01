@@ -150,9 +150,10 @@ func newSecretSet() *spec.Command {
 			if err != nil {
 				return err
 			}
-			// The key comes from the checkout, so it is shown before the value is read. The
-			// file name is quoted, so its control characters cannot redraw the line.
-			inv.Info("encrypting to %s, the recipient in %q", v.Recipient, v.File)
+			// The key comes from the checkout, so it is shown before the value is read. It
+			// and the file name are quoted, so their control characters cannot redraw
+			// the line.
+			inv.Info("encrypting to %q, the recipient in %q", v.Recipient, v.File)
 			value, err := readValue(ctx, inv, "Value of "+key+" (not shown): ")
 			if err != nil {
 				return err
@@ -168,7 +169,7 @@ func newSecretSet() *spec.Command {
 			if err := v.replace(file.Get(inv), content); err != nil {
 				return err
 			}
-			inv.Success("set %s in %q, encrypted to %s", key, v.File, v.Recipient)
+			inv.Success("set %s in %q, encrypted to %q", key, v.File, v.Recipient)
 			return nil
 		},
 	}

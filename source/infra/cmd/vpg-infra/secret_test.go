@@ -200,8 +200,8 @@ func TestSecretSetKeepsTheRestOfTheFile(t *testing.T) {
 
 	code, _, stderr := runWith(t, "value", "secret", "set", "shop", "A", "-f", entry)
 	require.Zero(t, code, stderr)
-	assert.Contains(t, stderr, "encrypting to "+recipient)
-	assert.Contains(t, stderr, "encrypted to "+recipient)
+	assert.Contains(t, stderr, `encrypting to "`+recipient+`"`)
+	assert.Contains(t, stderr, `encrypted to "`+recipient+`"`)
 
 	got := read(t, file)
 	assert.True(t, strings.HasPrefix(got, strings.TrimSuffix(before, "TODO\r\n")+"|\r\n"), got)
@@ -214,6 +214,20 @@ func TestSecretSetKeepsTheRestOfTheFile(t *testing.T) {
 	value, err := secretstore.Decrypt(v.Secrets["A"], identity)
 	require.NoError(t, err)
 	assert.Equal(t, "value", string(value))
+}
+
+func TestSecretSetQuotesTheRecipient(t *testing.T) {
+	_, recipient, err := secretstore.GenerateIdentity()
+	require.NoError(t, err)
+	entry := newManifest(t, map[string]string{"v.yaml": "kind: vault\nnamespace: shop\nrecipient: \"" + recipient +
+		"\\r    \"\nsecrets: {}\n"})
+
+	code, _, stderr := runWith(t, "value", "secret", "set", "shop", "A", "-f", entry)
+
+	require.Zero(t, code, stderr)
+	assert.NotContains(t, stderr, "\r")
+	assert.Contains(t, stderr, `encrypting to "`+recipient+`\r    "`)
+	assert.Contains(t, stderr, `encrypted to "`+recipient+`\r    "`)
 }
 
 func TestSecretSetRefusals(t *testing.T) {
