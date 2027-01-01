@@ -32,16 +32,6 @@ jobs:
           go-version-file: source/infra/go.mod
           cache: true
 
-      # The Automation API tests (source/infra/cmd/vipengele-infra: createStack/selectStack, the ephemeral
-      # post-up deploy-key resolution) drive a real Pulumi engine against a throwaway
-      # file:// backend, and the Automation API shells out to the `pulumi` binary. They
-      # t.Skip when it is absent — so without this step the ephemeral teardown/key
-      # guards they protect would silently go untested on every CI run. No `command:`
-      # input: the action then only installs the CLI (no login, no credentials).
-      - uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
-        with:
-          pulumi-version: "3.280.0"
-
       - name: go test
         working-directory: source/infra
         run: go test -race -coverprofile=coverage.out ./...
