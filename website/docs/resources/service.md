@@ -59,7 +59,7 @@ This example lets `shop/service/web` call its internal paths, so the manifest de
 
 ## Environment
 
-A value is a literal, `env:NAME` (an environment variable) or `vault:KEY` (an entry of the namespace's
+A value is a literal, `env:NAME` (an environment variable, whose name is letters, digits and `_` and does not start with a digit) or `vault:KEY` (an entry of the namespace's
 [vault](vault.md)). Every value is a string, so quote numbers and booleans: `PORT: "8080"`.
 
 A name holds letters, digits and `_` and does not start with a digit. Names starting with `VPG_INFRA_` are

@@ -346,6 +346,10 @@ func (c *checker) environment(r resource.Service, id string) {
 	}
 	for _, key := range slices.Sorted(maps.Keys(r.Environment)) {
 		name(key, "environment", key)
+		// An env: with no name is already reported.
+		if v, ok, err := yamldoc.ParseKey(yamldoc.EnvScheme, r.Environment[key]); ok && err == nil && !envNamePattern.MatchString(v) {
+			c.fail(r.Source, id, "want env:NAME, a name of letters, digits and _, not starting with a digit", "environment", key)
+		}
 	}
 	granted := map[string]bool{}
 	for i, g := range r.Grants {
@@ -412,8 +416,8 @@ func (c *checker) vaults() {
 	for _, v := range c.set.Vaults {
 		for _, key := range slices.Sorted(maps.Keys(v.Secrets)) {
 			if !entries[v.Namespace][key] {
-				c.warnings = append(c.warnings, fmt.Sprintf("%s:%d: %s: secrets.%q: nothing reads this entry",
-					v.File, v.LineOf("secrets", key), ref(v.Namespace, resource.KindVault, ""), key))
+				c.warnings = append(c.warnings, fmt.Sprintf("%s:%d: %s: secrets.%s: nothing reads this entry",
+					v.File, v.LineOf("secrets", key), ref(v.Namespace, resource.KindVault, ""), yamldoc.PlainName(key)))
 			}
 		}
 	}

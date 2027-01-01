@@ -4,7 +4,8 @@
 //
 // A manifest is read from unmerged pull requests, so nothing outside the entry
 // file's folder is read, only regular files are opened, no error quotes a
-// value from a file, and no name holding a control character is printed.
+// value from a file, and no included name is printed unless every segment of it
+// is plain (yamldoc.PlainName).
 package manifest
 
 import (
@@ -19,7 +20,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode"
 
 	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
@@ -156,10 +156,6 @@ func (l *loader) include(pattern string, line int) {
 		l.fail(l.entry, line, "include leaves the manifest's folder: want a relative path inside it")
 		return
 	}
-	if hasControl(pattern) {
-		l.fail(l.entry, line, "include holds a control character")
-		return
-	}
 	// path.Match reads ** as *, which would silently leave out deeper files.
 	if strings.Contains(pattern, "**") {
 		l.fail(l.entry, line, "include uses **, which is not supported")
@@ -202,12 +198,20 @@ func (l *loader) include(pattern string, line int) {
 // drops what it cannot read, and a symlink leaving the folder is an error.
 func (l *loader) expand(pattern string, line int) []string {
 	if !hasMeta(pattern) {
+		if slices.ContainsFunc(strings.Split(pattern, "/"), unprintable) {
+			l.refuseName(line)
+			return nil
+		}
 		return []string{pattern}
 	}
 	names := []string{"."}
 	for i, segment := range strings.Split(pattern, "/") {
 		if _, err := path.Match(segment, ""); err != nil {
 			l.fail(l.entry, line, "include is not a valid glob")
+			return nil
+		}
+		if !hasMeta(segment) && unprintable(segment) {
+			l.refuseName(line)
 			return nil
 		}
 		var next []string
@@ -239,9 +243,8 @@ func (l *loader) expand(pattern string, line int) []string {
 					continue
 				}
 				if ok, _ := path.Match(segment, e.Name()); ok {
-					// Printed, such a name could forge lines of a CI log.
-					if hasControl(e.Name()) {
-						l.fail(l.entry, line, "include matches a name holding a control character")
+					if unprintable(e.Name()) {
+						l.refuseName(line)
 						continue
 					}
 					next = append(next, path.Join(dir, e.Name()))
@@ -275,7 +278,16 @@ func (l *loader) failDangling(name string, line int) {
 
 func hasMeta(pattern string) bool { return strings.ContainsAny(pattern, `*?[\`) }
 
-func hasControl(name string) bool { return strings.ContainsFunc(name, unicode.IsControl) }
+// unprintable reports a segment of an included name that no error may quote:
+// printed, it could forge lines or commands of a CI log. PlainName answers ? for
+// such text, so a name that is itself ? is refused too.
+func unprintable(segment string) bool {
+	return segment == "?" || yamldoc.PlainName(segment) != segment
+}
+
+func (l *loader) refuseName(line int) {
+	l.fail(l.entry, line, "include matches a name holding characters other than letters, digits, '.', '_' and '-'")
+}
 
 // read returns the documents of the file name, reported as file. A null
 // document, such as the one after a trailing `---`, is skipped.

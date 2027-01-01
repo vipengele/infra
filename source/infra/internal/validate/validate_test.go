@@ -155,6 +155,8 @@ func TestServiceRules(t *testing.T) {
 		{"malformed template", "grants:\n" + grant(orders, "U: 'hunter2{URL'"), "grants.0.outputs.U: want a template"},
 		{"output named like a variable", "environment: {U: hunter2}\ngrants:\n" + grant(orders, "U: '{URL}'"), "grants.0.outputs.U: the name is already used"},
 		{"output named like another grant's", "grants:\n" + grant(orders, "U: '{URL}'") + grant("shop/database/x", "U: '{URL}'"), "grants.1.outputs.U: the name is already used"},
+		{"env reference that is no name", "environment: {U: 'env:$hunter2'}\n", "environment.U: want env:NAME"},
+		{"env reference starting with a digit", "environment: {U: 'env:1hunter2'}\n", "environment.U: want env:NAME"},
 		{"reserved variable", "environment: {VPG_INFRA_X: hunter2}\n", "environment.VPG_INFRA_X: names starting with VPG_INFRA_ are reserved"},
 		{"reserved output", "grants:\n" + grant(orders, "VPG_INFRA_X: '{URL}'"), "grants.0.outputs.VPG_INFRA_X: names starting with VPG_INFRA_ are reserved"},
 		{"invalid variable name", "environment: {1A: hunter2}\n", "environment.1A: want a name of letters"},
@@ -184,7 +186,16 @@ func TestUnusedVaultEntryWarns(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Len(t, warnings, 1)
-	assert.Contains(t, warnings[0], `r.yaml:5: shop/vault: secrets."SPARE": nothing reads this entry`)
+	assert.Contains(t, warnings[0], "r.yaml:5: shop/vault: secrets.SPARE: nothing reads this entry")
+}
+
+func TestUnusedVaultEntryWarningQuotesOnlyPlainKeys(t *testing.T) {
+	warnings, err := validate(t, vault(t, "shop", `"##[add-mask]hunter2"`))
+
+	require.NoError(t, err)
+	require.Len(t, warnings, 1)
+	assert.Contains(t, warnings[0], "shop/vault: secrets.?: nothing reads this entry")
+	assert.NotContains(t, warnings[0], "hunter2")
 }
 
 func TestEveryStageIsReported(t *testing.T) {

@@ -205,12 +205,23 @@ func TestLoadRefusesAnEntryFileOutsideItsFolder(t *testing.T) {
 	assert.ErrorContains(t, err, file+":1:")
 }
 
-func TestLoadDoesNotPrintNamesHoldingControlCharacters(t *testing.T) {
-	const name = "a\n::error file=x"
-	for title, test := range map[string]struct{ file, include, want string }{
-		"globbed file":      {name + ".yaml", "'*.yaml'", "include matches a name holding a control character"},
-		"globbed directory": {name + "/r.yaml", "'*/r.yaml'", "include matches a name holding a control character"},
-		"literal include":   {name + ".yaml", `"a\n::error file=x.yaml"`, "include holds a control character"},
+func TestLoadRefusesNamesThatAreNotPlain(t *testing.T) {
+	const (
+		control = "a\n::error file=x"
+		command = "##[add-mask]x"
+		bidi    = "a\u202eb"
+	)
+	for title, test := range map[string]struct{ file, include string }{
+		"globbed file":               {control + ".yaml", "'*.yaml'"},
+		"globbed directory":          {control + "/r.yaml", "'*/r.yaml'"},
+		"literal include":            {control + ".yaml", `"a\n::error file=x.yaml"`},
+		"globbed logging command":    {command + ".yaml", "'*.yaml'"},
+		"literal logging command":    {"##x.yaml", "'##x.yaml'"},
+		"literal folder":             {"##x/r.yaml", "'##x/*.yaml'"},
+		"literal file after a glob":  {"sub/##x.yaml", "'*/##x.yaml'"},
+		"globbed bidi override":      {bidi + ".yaml", "'*.yaml'"},
+		"literal bidi override":      {bidi + ".yaml", `"a\u202eb.yaml"`},
+		"globbed question mark name": {"?", "'*'"},
 	} {
 		t.Run(title, func(t *testing.T) {
 			dir := write(t, map[string]string{
@@ -221,7 +232,7 @@ func TestLoadDoesNotPrintNamesHoldingControlCharacters(t *testing.T) {
 
 			_, err := Load(file)
 
-			require.EqualError(t, err, file+":4: "+test.want)
+			require.EqualError(t, err, file+":4: include matches a name holding characters other than letters, digits, '.', '_' and '-'")
 		})
 	}
 }

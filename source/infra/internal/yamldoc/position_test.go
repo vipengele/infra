@@ -98,6 +98,7 @@ func TestErrorsNeverQuoteValues(t *testing.T) {
 		"recursion":      "port: &hunter2secret [*hunter2secret]\n",
 		"nested map key": "port: {{hunter2secret: 1}}\n",
 		"second doc":     "port: 1\n---\nport: hunter2secret\n",
+		"duplicate key":  "\"hunter2 invalid map key: x\": 1\n\"hunter2 invalid map key: x\": 2\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			decode := []func() error{

@@ -3,6 +3,7 @@ package yamldoc
 import (
 	"errors"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -11,7 +12,8 @@ import (
 // quoted lists the yaml.v3 messages that echo text from the file, each with what
 // is left of it once that text is cut. Any of it may be a secret: a value of the
 // wrong type, or one that YAML takes for a tag, an alias or a nested mapping (an
-// unquoted leading `!`, `*` or `{`). Names of keys and fields are not cut here.
+// unquoted leading `!`, `*` or `{`). Names of duplicated keys and unknown fields are
+// not listed: redact keeps the plain ones.
 var quoted = []struct {
 	pattern *regexp.Regexp
 	keep    string
@@ -24,6 +26,8 @@ var quoted = []struct {
 }
 
 var (
+	// duplicateKey is the yaml.v3 message that echoes a mapping key, Go-quoted.
+	duplicateKey = regexp.MustCompile(`(?s)mapping key (.*) already defined at line `)
 	// unknownField is the yaml.v3 message that echoes a field name as written.
 	unknownField = regexp.MustCompile(`(?s)field (.*) not found in type `)
 	plainName    = regexp.MustCompile(`^[-._A-Za-z0-9]+$`)
@@ -39,7 +43,7 @@ func PlainName(name string) string {
 }
 
 // redact returns a yaml.v3 error without the file's values, and with only plain
-// field names. The result does not wrap err, which would carry them along.
+// field names and keys. The result does not wrap err, which would carry them along.
 func redact(err error) error {
 	messages := []string{err.Error()}
 	var typeErr *yaml.TypeError
@@ -48,6 +52,13 @@ func redact(err error) error {
 	}
 	// One message at a time, so that a pattern cannot span two of them.
 	for i := range messages {
+		// Before quoted, whose patterns would otherwise cut inside a key and leave its
+		// start behind.
+		messages[i] = duplicateKey.ReplaceAllStringFunc(messages[i], func(m string) string {
+			// A key that does not unquote is "", which PlainName hides.
+			key, _ := strconv.Unquote(duplicateKey.FindStringSubmatch(m)[1])
+			return "mapping key " + PlainName(key) + " already defined at line "
+		})
 		for _, q := range quoted {
 			messages[i] = q.pattern.ReplaceAllString(messages[i], q.keep)
 		}
