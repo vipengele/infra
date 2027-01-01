@@ -48,6 +48,9 @@ on the standard error before it reads the value, and names the key again once th
 hides both lines. Anyone who can change the file can put their own key there, so check that the key is the one
 you expect, above all in a checkout you have not reviewed.
 
+While it writes, the command holds a `.<vault file>.tmp` file beside the vault. A command that is killed can
+leave it behind, and later writes are refused until you delete it.
+
 Only the entry is rewritten; the rest of the file is kept as it was. A file that uses YAML anchors, aliases
 or tags is not rewritten: edit it by hand.
 
