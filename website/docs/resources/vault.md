@@ -40,5 +40,7 @@ to the `recipient`.
 ## Who can read it
 
 Whoever holds the private key can read every value in the vault. Whoever can commit to the repository can
-replace a value or the `recipient`, without reading anything, so review every change to a vault. A new
-`recipient` means that values set from then on are encrypted to that key.
+replace a value or the `recipient`, so review every change to a vault. Replacing the `recipient` does not
+reveal the values already stored, but whoever replaces it can read the values set from then on. Run
+[`secret set`](../commands/secret.md#set) only on a checkout whose `recipient` you have reviewed or checked:
+the command prints it before it reads the value, unless `--quiet` is given.
