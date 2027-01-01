@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "database",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "name",
+    "namespace",
+    "server"
+  ],
+  "properties": {
+    "kind": {
+      "const": "database"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z]([-a-z0-9]{0,61}[a-z0-9])?$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z]([-a-z0-9]{0,61}[a-z0-9])?$"
+    },
+    "server": {
+      "type": "string",
+      "pattern": "^global/postgres/[a-z][-a-z0-9]*$"
+    },
+    "protect": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

@@ -1,0 +1,206 @@
+package resource
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
+
+	"go.vipengele.org/infra/v6/internal/manifest"
+	"go.vipengele.org/infra/v6/internal/secretstore"
+)
+
+// documents returns one valid document of each kind, using every field.
+func documents(t *testing.T) map[string]map[string]any {
+	t.Helper()
+	_, recipient, err := secretstore.GenerateIdentity()
+	require.NoError(t, err)
+	armor, err := secretstore.Encrypt([]byte("v"), recipient)
+	require.NoError(t, err)
+	limit := map[string]any{"requests_per_second": 1, "burst": 2}
+	return map[string]map[string]any{
+		KindCluster: {
+			"name": "main", "base_domain": "example.com", "default_rate_limit": limit,
+			"backups": map[string]any{"endpoint": "https://s3.example.com", "bucket": "b", "access_key_id": "vault:ID", "secret_access_key": "vault:SECRET"},
+		},
+		KindNamespace: {
+			"name": "shop", "manifest": "01ARZ3NDEKTSV4RRFFQ69G5FAV", "memory": "1Gi", "cpu": 1.5,
+			"global_resources": []any{"global/postgres/main"}, "domains": []any{"shop.example.com"}, "max_rate_limit": limit,
+		},
+		KindPostgres: {"name": "main", "namespace": "global", "version": 18, "memory": "512Mi", "storage": "10Gi", "backup": map[string]any{"keep": "30d"}, "protect": false},
+		KindDatabase: {"name": "orders", "namespace": "shop", "server": "global/postgres/main", "protect": false},
+		KindVault:    {"namespace": "shop", "recipient": recipient, "secrets": map[string]any{"KEY": armor}},
+		KindService: {
+			"name": "api", "namespace": "shop", "port": 8080, "health_path": "/healthz", "memory": "128Mi", "cpu": "250m",
+			"environment": map[string]any{"A": "x", "B": "env:B", "C": "vault:C"},
+			"domains":     []any{"api.example.com"}, "public_paths": []any{"/v1/**"}, "internal_paths": []any{"/i/**"}, "allowed_services": []any{"web"},
+			"rate_limits": []any{map[string]any{"path": "/v1/**", "requests_per_second": 1, "burst": 2}},
+			"grants":      []any{map[string]any{"resource": "shop/database/orders", "permission": "rw", "outputs": map[string]any{"URL": "{URL}"}}},
+		},
+	}
+}
+
+// parse loads the documents through a manifest and parses them.
+func parse(t *testing.T, content string) (Set, error) {
+	t.Helper()
+	dir := t.TempDir()
+	entry := filepath.Join(dir, "vpg-infra.yaml")
+	require.NoError(t, os.WriteFile(entry, []byte("kind: manifest\nid: 01ARZ3NDEKTSV4RRFFQ69G5FAV\ninclude: [r.yaml]\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "r.yaml"), []byte(content), 0o600))
+	m, err := manifest.Load(entry)
+	require.NoError(t, err)
+	return Parse(m.Resources)
+}
+
+func marshal(t *testing.T, kind string, doc map[string]any) string {
+	t.Helper()
+	doc["kind"] = kind
+	b, err := yaml.Marshal(doc)
+	require.NoError(t, err)
+	return string(b)
+}
+
+func TestParse(t *testing.T) {
+	var content []string
+	for kind, doc := range documents(t) {
+		content = append(content, marshal(t, kind, doc))
+	}
+
+	s, err := parse(t, strings.Join(content, "---\n"))
+
+	require.NoError(t, err)
+	assert.Equal(t, "250m", s.Services[0].CPU)
+	assert.Equal(t, "1.5", s.Namespaces[0].CPU)
+	assert.Equal(t, 2, s.Services[0].RateLimits[0].Burst)
+	assert.False(t, s.Postgres[0].Protect)
+	assert.Positive(t, s.Services[0].LineOf("grants", "0", "permission"))
+}
+
+func TestParseDefaults(t *testing.T) {
+	s, err := parse(t, "kind: cluster\n---\nkind: postgres\nprotect:\n---\nkind: database\n")
+
+	require.Error(t, err)
+	assert.Equal(t, RateLimit{RequestsPerSecond: 20, Burst: 40}, *s.Clusters[0].DefaultRateLimit)
+	assert.True(t, s.Postgres[0].Protect)
+	assert.True(t, s.Databases[0].Protect)
+}
+
+func TestParseReportsEveryErrorWithoutValues(t *testing.T) {
+	_, err := parse(t, `kind: service
+name: api
+namespace: shop
+port: s3cret
+health_path: s3cret
+memory: s3cret
+extra: s3cret
+environment:
+  A.B: 12345
+  B: "env:"
+  C:
+grants:
+  - resource: s3cret
+    permission: s3cret
+    outputs: {URL: 12345}
+---
+kind: vault
+namespace: shop
+recipient: s3cret
+secrets:
+  KEY: s3cret
+---
+kind: s3cret
+`)
+
+	require.Error(t, err)
+	assert.NotContains(t, err.Error(), "s3cret")
+	assert.NotContains(t, err.Error(), "12345")
+	var got []string
+	for _, line := range strings.Split(err.Error(), "\n") {
+		_, rest, _ := strings.Cut(line, "r.yaml:")
+		got = append(got, rest)
+	}
+	assert.Equal(t, []string{
+		"4: shop/service/api: cannot unmarshal value into int",
+		"7: shop/service/api: unknown field extra",
+		"5: shop/service/api: health_path: want an exact absolute path such as /healthz",
+		"6: shop/service/api: memory: want a whole number of Mi or Gi",
+		"9: shop/service/api: environment.A.B: want a string",
+		"10: shop/service/api: environment.B: want a name after env:",
+		"11: shop/service/api: environment.C: want a string",
+		"13: shop/service/api: grants.0.resource: want <namespace>/database/<name>",
+		"14: shop/service/api: grants.0.permission: want ro or rw",
+		"15: shop/service/api: grants.0.outputs.URL: want a string",
+		"19: shop/vault: recipient: want an age public key (age1...)",
+		"21: shop/vault: secrets.KEY: want an armored age ciphertext",
+		"23: unknown kind",
+	}, got)
+}
+
+type schema struct {
+	Properties map[string]*schema `json:"properties"`
+	Items      *schema            `json:"items"`
+	Required   []string           `json:"required"`
+}
+
+// assertProperties checks that s and the type name the same fields.
+func assertProperties(t *testing.T, typ reflect.Type, s *schema, at string) {
+	t.Helper()
+	switch typ.Kind() {
+	case reflect.Pointer:
+		assertProperties(t, typ.Elem(), s, at)
+	case reflect.Slice:
+		require.NotNil(t, s.Items, at)
+		assertProperties(t, typ.Elem(), s.Items, at)
+	case reflect.Struct:
+		fields := map[string]reflect.Type{}
+		var collect func(reflect.Type)
+		collect = func(typ reflect.Type) {
+			for i := range typ.NumField() {
+				f := typ.Field(i)
+				switch name := f.Tag.Get("yaml"); name {
+				case "-":
+				case ",inline":
+					collect(f.Type)
+				default:
+					fields[name] = f.Type
+				}
+			}
+		}
+		collect(typ)
+		assert.Len(t, s.Properties, len(fields), at)
+		for name, field := range fields {
+			if assert.Contains(t, s.Properties, name, at) {
+				assertProperties(t, field, s.Properties[name], at+"."+name)
+			}
+		}
+	}
+}
+
+func TestSchemasMatchTypes(t *testing.T) {
+	types := map[string]any{
+		KindCluster: Cluster{}, KindNamespace: Namespace{}, KindPostgres: Postgres{},
+		KindDatabase: Database{}, KindVault: Vault{}, KindService: Service{},
+	}
+	for kind, value := range types {
+		b, err := os.ReadFile(filepath.Join("..", "..", "schemas", kind+".json"))
+		require.NoError(t, err)
+		var s schema
+		require.NoError(t, json.Unmarshal(b, &s))
+		assertProperties(t, reflect.TypeOf(value), &s, kind)
+
+		// A field is required by the schema exactly when leaving it out is an error.
+		for field := range documents(t)[kind] {
+			doc := documents(t)[kind]
+			delete(doc, field)
+			_, err := parse(t, marshal(t, kind, doc))
+			assert.Equal(t, slices.Contains(s.Required, field), err != nil, "%s.%s: %v", kind, field, err)
+		}
+	}
+}

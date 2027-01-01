@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "vault",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "namespace",
+    "recipient",
+    "secrets"
+  ],
+  "properties": {
+    "kind": {
+      "const": "vault"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z]([-a-z0-9]{0,61}[a-z0-9])?$"
+    },
+    "recipient": {
+      "type": "string",
+      "pattern": "^age1"
+    },
+    "secrets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^\\s*-----BEGIN AGE ENCRYPTED FILE-----"
+      }
+    }
+  }
+}

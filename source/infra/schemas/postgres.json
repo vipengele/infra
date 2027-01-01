@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "postgres",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "name",
+    "namespace",
+    "version",
+    "memory",
+    "storage"
+  ],
+  "properties": {
+    "kind": {
+      "const": "postgres"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z]([-a-z0-9]{0,61}[a-z0-9])?$"
+    },
+    "namespace": {
+      "const": "global"
+    },
+    "version": {
+      "enum": [
+        17,
+        18
+      ]
+    },
+    "memory": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*(Mi|Gi)$"
+    },
+    "storage": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*(Mi|Gi)$"
+    },
+    "backup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "keep"
+      ],
+      "properties": {
+        "keep": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*d$"
+        }
+      }
+    },
+    "protect": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

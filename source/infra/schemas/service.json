@@ -1,0 +1,135 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "service",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "name",
+    "namespace",
+    "port",
+    "health_path",
+    "memory"
+  ],
+  "properties": {
+    "kind": {
+      "const": "service"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z]([-a-z0-9]{0,61}[a-z0-9])?$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z]([-a-z0-9]{0,61}[a-z0-9])?$"
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "health_path": {
+      "type": "string",
+      "pattern": "^(/[A-Za-z0-9._-]+)+$"
+    },
+    "memory": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*(Mi|Gi)$"
+    },
+    "cpu": {
+      "type": [
+        "string",
+        "number"
+      ],
+      "pattern": "^([0-9]+m|[0-9]+(\\.[0-9]+)?)$",
+      "exclusiveMinimum": 0
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "domains": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?\\.)+[a-z]([-a-z0-9]{0,61}[a-z0-9])?$"
+      }
+    },
+    "public_paths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "internal_paths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "allowed_services": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rate_limits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "requests_per_second",
+          "burst"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "requests_per_second": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "burst": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "grants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "resource",
+          "permission",
+          "outputs"
+        ],
+        "properties": {
+          "resource": {
+            "type": "string",
+            "pattern": "^[a-z][-a-z0-9]*/database/[a-z][-a-z0-9]*$"
+          },
+          "permission": {
+            "enum": [
+              "ro",
+              "rw"
+            ]
+          },
+          "outputs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "minProperties": 1
+          }
+        }
+      }
+    }
+  }
+}

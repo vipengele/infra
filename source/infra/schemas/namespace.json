@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "namespace",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "name",
+    "manifest",
+    "memory",
+    "cpu"
+  ],
+  "properties": {
+    "kind": {
+      "const": "namespace"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z]([-a-z0-9]{0,61}[a-z0-9])?$"
+    },
+    "manifest": {
+      "type": "string",
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+    },
+    "memory": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*(Mi|Gi)$"
+    },
+    "cpu": {
+      "type": [
+        "string",
+        "number"
+      ],
+      "pattern": "^([0-9]+m|[0-9]+(\\.[0-9]+)?)$",
+      "exclusiveMinimum": 0
+    },
+    "global_resources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^global/[a-z]+/[a-z][-a-z0-9]*$"
+      }
+    },
+    "domains": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?\\.)+[a-z]([-a-z0-9]{0,61}[a-z0-9])?$"
+      }
+    },
+    "max_rate_limit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requests_per_second",
+        "burst"
+      ],
+      "properties": {
+        "requests_per_second": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "burst": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}
