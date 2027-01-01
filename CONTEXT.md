@@ -38,6 +38,46 @@ _Avoid_: daemon, sidecar
 A published version of the toolkit, cut by toleo from the module at `source/infra`, with the CLI and agent binaries attached and a signed `checksums.txt`.
 _Avoid_: deployment (a **Deployment** applies resources to an environment; a release ships the tool)
 
+## Language on k3s
+
+These terms describe deployment on k3s ([ADR 0047](./docs/adr/0047-k3s-is-the-runtime-of-the-next-major-version.md), [ADR 0048](./docs/adr/0048-resources-belong-to-namespaces-owned-by-one-manifest.md)). Where one shares a word with a term above, the one here is meant for k3s.
+
+**Manifest**:
+A set of **Resource**s, listed by one entry file and deployed together. It carries a generated id that stays with it wherever its files are kept.
+_Avoid_: stack, project, repository (a repository may hold it, but is not it)
+
+**Cloud manifest**:
+The **Manifest** that declares the **Cluster**, its **Namespace**s, its **Shared service**s and their **Vault**.
+_Avoid_: configuration repository, root config
+
+**Infra manifest**:
+A **Manifest** that declares the services, databases and **Vault**s of one or more **Namespace**s.
+_Avoid_: project manifest
+
+**Cluster**:
+The k3s cluster that a **Cloud manifest** describes.
+_Avoid_: server, environment
+
+**Namespace**:
+A closed place on the **Cluster** with its own limits. The **Cloud manifest** declares it and names the one **Manifest** that may put resources in it; one **Manifest** may hold several.
+_Avoid_: project, container
+
+**Global namespace**:
+The built-in **Namespace** named `global`, owned by the **Cloud manifest**, where **Shared service**s live.
+_Avoid_: shared namespace
+
+**Shared service**:
+A resource in the **Global namespace** that other **Namespace**s may be allowed to use, such as a PostgreSQL server.
+_Avoid_: global service, core service
+
+**Vault**:
+The encrypted secrets of one **Namespace**. A service receives only the entries it names.
+_Avoid_: secret store, per-service secrets
+
+**Resource reference**:
+A resource named as `<namespace>/<kind>/<name>`.
+_Avoid_: bare name
+
 ## Example dialogue
 
 > **Dev:** I changed a service's manifest. What reads it?
