@@ -174,7 +174,7 @@ func (l *loader) include(pattern string, line int) {
 		case errors.Is(err, fs.ErrNotExist):
 			l.failDangling(name, line)
 		case err != nil:
-			l.fail(l.entry, line, "%w", err)
+			l.fail(l.entry, line, "%w", withoutName(err))
 		case info.IsDir() && hasMeta(pattern):
 		case os.SameFile(info, l.entryInfo):
 			// A glob may well cover the entry file, which is already read.
@@ -218,7 +218,7 @@ func (l *loader) expand(pattern string, line int) []string {
 				case errors.Is(err, fs.ErrNotExist):
 					l.failDangling(dir, line)
 				case err != nil:
-					l.fail(l.entry, line, "%w", err)
+					l.fail(l.entry, line, "%w", withoutName(err))
 				}
 				if err != nil || !info.IsDir() {
 					continue
@@ -230,7 +230,7 @@ func (l *loader) expand(pattern string, line int) []string {
 			}
 			entries, err := fs.ReadDir(l.root.FS(), dir)
 			if err != nil {
-				l.fail(l.entry, line, "%w", err)
+				l.fail(l.entry, line, "%w", withoutName(err))
 			}
 			for _, e := range entries {
 				if ok, _ := path.Match(segment, e.Name()); ok {
@@ -246,6 +246,16 @@ func (l *loader) expand(pattern string, line int) []string {
 		names = next
 	}
 	return names
+}
+
+// withoutName drops the name an os.Root error carries. A name taken from an
+// include is a value from a file, which may be a secret pasted there.
+func withoutName(err error) error {
+	var pathErr *fs.PathError
+	if errors.As(err, &pathErr) {
+		return pathErr.Err
+	}
+	return err
 }
 
 // failDangling reports name, which Stat does not find, when it is a symlink: the

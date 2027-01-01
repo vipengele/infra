@@ -91,6 +91,31 @@ func TestLoadQuotesOnlyPlainFieldNames(t *testing.T) {
 	assert.NotContains(t, err.Error(), "forged")
 }
 
+func TestLoadDoesNotQuoteAnIncludeItCannotStat(t *testing.T) {
+	long := strings.Repeat("s3cret", 50)
+	for title, include := range map[string]string{
+		"name too long":           long,
+		"path through a file":     "a.yaml/s3cret",
+		"name too long in glob":   "*/" + long,
+		"folder too long in glob": "*/" + long + "/r.yaml",
+	} {
+		t.Run(title, func(t *testing.T) {
+			dir := write(t, map[string]string{
+				"vpg-infra.yaml": entry + "  - '" + include + "'\n",
+				"a.yaml":         "kind: vault\n",
+				"sub/r.yaml":     "kind: vault\n",
+			})
+			file := filepath.Join(dir, "vpg-infra.yaml")
+
+			_, err := Load(file)
+
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), file+":4: ")
+			assert.NotContains(t, err.Error(), "s3cret")
+		})
+	}
+}
+
 func TestLoadStaysInsideTheFolder(t *testing.T) {
 	outside := write(t, map[string]string{"o.yaml": "kind: vault\n"})
 	for name, include := range map[string]string{
