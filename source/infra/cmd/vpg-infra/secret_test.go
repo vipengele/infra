@@ -1,0 +1,224 @@
+package main
+
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"go.vipengele.org/infra/v6/internal/manifest"
+	"go.vipengele.org/infra/v6/internal/secretstore"
+)
+
+// newManifest writes an entry file that includes the files given and every
+// vault*.yaml, and returns its path.
+func newManifest(t *testing.T, files map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	entry := filepath.Join(dir, "vpg-infra.yaml")
+	require.NoError(t, os.WriteFile(entry, []byte("kind: manifest\nid: 01ARZ3NDEKTSV4RRFFQ69G5FAV\ninclude: ['v*.yaml']\n"), 0o600))
+	for name, content := range files {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600))
+	}
+	return entry
+}
+
+func read(t *testing.T, path string) string {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	require.NoError(t, err)
+	return string(b)
+}
+
+// names lists the files of a folder.
+func names(t *testing.T, dir string) []string {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	var out []string
+	for _, e := range entries {
+		out = append(out, e.Name())
+	}
+	return out
+}
+
+func TestInitThenSecretsRoundTrip(t *testing.T) {
+	dir := t.TempDir()
+	entry := filepath.Join(dir, "vpg-infra.yaml")
+
+	code, _, stderr := run(t, "init", "-f", entry)
+	require.Zero(t, code, stderr)
+	code, _, stderr = run(t, "init", "-f", entry)
+	assert.NotZero(t, code, "a second init does not overwrite")
+	assert.Contains(t, stderr, "exists")
+
+	code, identity, stderr := run(t, "secret", "init", "shop", "-f", entry)
+	require.Zero(t, code, stderr)
+	assert.Regexp(t, `^AGE-SECRET-KEY-1[0-9A-Z]+\n$`, identity, "the key is all there is on stdout")
+	assert.NotContains(t, stderr, "AGE-SECRET-KEY")
+	file := filepath.Join(dir, "vault-shop.yaml")
+	assert.NotContains(t, read(t, file), "AGE-SECRET-KEY")
+
+	m, err := manifest.Load(entry)
+	require.NoError(t, err)
+	assert.Len(t, m.ID, 26)
+
+	want := map[string]string{"A": "one", "B": "two\nlines\n", "C": " spaced "}
+	for key, value := range want {
+		code, stdout, stderr := runWith(t, value+"\n", "secret", "set", "shop", key, "-f", entry)
+		require.Zero(t, code, stderr)
+		assert.NotContains(t, stdout+stderr, strings.TrimSpace(value))
+	}
+	want["A"] = "changed"
+	code, _, stderr = runWith(t, "changed\r\n", "secret", "set", "shop", "A", "-f", entry)
+	require.Zero(t, code, stderr)
+
+	v, err := findVault(entry, "shop")
+	require.NoError(t, err)
+	require.Len(t, v.Secrets, 3)
+	for key, value := range want {
+		got, err := secretstore.Decrypt(v.Secrets[key], identity)
+		require.NoError(t, err)
+		assert.Equal(t, value, string(got))
+	}
+
+	code, _, stderr = run(t, "validate", "-f", entry)
+	assert.Zero(t, code, stderr)
+	code, stdout, _ := run(t, "secret", "ls", "shop", "-f", entry)
+	assert.Zero(t, code)
+	assert.Equal(t, "A\nB\nC\n", stdout)
+
+	for range 2 {
+		code, _, _ = run(t, "secret", "rm", "shop", "B", "-f", entry)
+	}
+	assert.NotZero(t, code, "an absent entry cannot be removed")
+	_, stdout, _ = run(t, "secret", "ls", "shop", "-f", entry)
+	assert.Equal(t, "A\nC\n", stdout)
+	assert.Equal(t, []string{"vault-shop.yaml", "vpg-infra.yaml"}, names(t, dir), "no temporary file is left")
+}
+
+func TestSecretInitWritesNothingWhenRefused(t *testing.T) {
+	_, recipient, err := secretstore.GenerateIdentity()
+	require.NoError(t, err)
+	existing := "kind: vault\nnamespace: shop\nrecipient: " + recipient + "\nsecrets: {}\n"
+	for name, args := range map[string][]string{
+		"the namespace has a vault": {"shop", "-o", "v2.yaml"},
+		"the file exists":           {"other", "-o", "v.yaml"},
+		"the file is a symlink":     {"other", "-o", "vlink.yaml"},
+		"the file is not included":  {"other", "-o", "other.yaml"},
+		"the file is outside":       {"other", "-o", "../v9.yaml"},
+		"the namespace is no name":  {"Other"},
+		"the namespace is YAML":     {"other # x"},
+		"the namespace is a path":   {"../other"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			entry := newManifest(t, map[string]string{"v.yaml": existing})
+			dir := filepath.Dir(entry)
+			require.NoError(t, os.Symlink("v.yaml", filepath.Join(dir, "vlink.yaml")))
+
+			code, stdout, _ := run(t, append([]string{"secret", "init", "-f", entry}, args...)...)
+
+			assert.NotZero(t, code)
+			assert.Empty(t, stdout, "no key is shown for a vault that is not there")
+			assert.Equal(t, existing, read(t, filepath.Join(dir, "v.yaml")))
+			assert.Equal(t, []string{"v.yaml", "vlink.yaml", "vpg-infra.yaml"}, names(t, dir))
+			assert.NoFileExists(t, filepath.Join(filepath.Dir(dir), "v9.yaml"))
+		})
+	}
+}
+
+func TestSecretSetKeepsTheRestOfTheFile(t *testing.T) {
+	identity, recipient, err := secretstore.GenerateIdentity()
+	require.NoError(t, err)
+	before := "# vaults\r\nkind: database\r\nname: orders # é\r\n---\r\nkind: vault\r\nnamespace: shop\r\nrecipient: " + recipient +
+		"\r\nsecrets:\r\n  # first\r\n  A: TODO\r\n"
+	after := "\r\n  # last\r\n  B: \"x\" # b\r\n--- # next\r\nkind: vault\r\nnamespace: other\r\nsecrets: {A: 'y'}"
+	entry := newManifest(t, map[string]string{"v.yaml": before + after})
+	file := filepath.Join(filepath.Dir(entry), "v.yaml")
+	require.NoError(t, os.Chmod(file, 0o640))
+
+	code, _, stderr := runWith(t, "value", "secret", "set", "shop", "A", "-f", entry)
+	require.Zero(t, code, stderr)
+
+	got := read(t, file)
+	assert.True(t, strings.HasPrefix(got, strings.TrimSuffix(before, "TODO\r\n")+"|\r\n"), got)
+	assert.True(t, strings.HasSuffix(got, after), got)
+	info, err := os.Stat(file)
+	require.NoError(t, err)
+	assert.Equal(t, fs.FileMode(0o640), info.Mode())
+	v, err := findVault(entry, "shop")
+	require.NoError(t, err)
+	value, err := secretstore.Decrypt(v.Secrets["A"], identity)
+	require.NoError(t, err)
+	assert.Equal(t, "value", string(value))
+}
+
+func TestSecretSetRefusals(t *testing.T) {
+	identity, recipient, err := secretstore.GenerateIdentity()
+	require.NoError(t, err)
+	vault := func(recipient string) string {
+		return "kind: vault\nnamespace: shop\nrecipient: " + recipient + "\nsecrets:\n  A: x\n"
+	}
+	good := vault(recipient)
+	for name, tc := range map[string]struct {
+		content, stdin string
+		args           []string
+		want           string
+	}{
+		"no vault":            {good, "s3cret", []string{"other", "A"}, "no vault"},
+		"two vaults":          {good + "---\n" + good, "s3cret", []string{"shop", "A"}, "v.yaml:7: a second vault"},
+		"malformed recipient": {vault(identity), "s3cret", []string{"shop", "A"}, "v.yaml:3: recipient: want"},
+		"no recipient":        {vault(""), "s3cret", []string{"shop", "A"}, "v.yaml:3: recipient: want"},
+		"malformed key":       {good, "", []string{"shop", "A=s3cret"}, "KEY is not valid"},
+		"value as argument":   {good, "", []string{"shop", "A", "s3cret"}, "exactly 2"},
+		"empty value":         {good, "\n", []string{"shop", "A"}, "the value is empty"},
+		"anchor":              {strings.Replace(good, "x", "&a x", 1), "s3cret", []string{"shop", "A"}, "anchor"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			entry := newManifest(t, map[string]string{"v.yaml": tc.content})
+
+			code, stdout, stderr := runWith(t, tc.stdin, append([]string{"secret", "set", "-f", entry}, tc.args...)...)
+
+			assert.NotZero(t, code)
+			assert.Contains(t, stderr, tc.want)
+			assert.NotContains(t, stdout+stderr, "s3cret")
+			assert.NotContains(t, stdout+stderr, "AGE-SECRET-KEY")
+			assert.Equal(t, tc.content, read(t, filepath.Join(filepath.Dir(entry), "v.yaml")))
+			assert.Len(t, names(t, filepath.Dir(entry)), 2)
+		})
+	}
+}
+
+func TestReplaceFile(t *testing.T) {
+	dir := t.TempDir()
+	root, err := os.OpenRoot(dir)
+	require.NoError(t, err)
+	defer func() { _ = root.Close() }()
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "real"), 0o700))
+	file := filepath.Join(dir, "real", "a.yaml")
+	require.NoError(t, os.WriteFile(file, []byte("old"), 0o600))
+	require.NoError(t, os.Symlink("real/a.yaml", filepath.Join(dir, "link.yaml")))
+	require.NoError(t, os.Symlink("real", filepath.Join(dir, "folder")))
+
+	for _, name := range []string{"link.yaml", "folder/a.yaml", "../a.yaml"} {
+		assert.Error(t, replaceFile(root, name, []byte("old"), []byte("new")), name)
+	}
+	assert.ErrorContains(t, replaceFile(root, "real/a.yaml", []byte("other"), []byte("new")), "changed while")
+	assert.Equal(t, "old", read(t, file))
+
+	require.NoError(t, replaceFile(root, "real/a.yaml", []byte("old"), []byte("new")))
+	assert.Equal(t, "new", read(t, file))
+	assert.Equal(t, []string{"a.yaml"}, names(t, filepath.Join(dir, "real")))
+}
+
+func TestNewULID(t *testing.T) {
+	at := time.UnixMilli(1469922850259) // the time of 01ARZ3NDEK…
+	a, b := newULID(at), newULID(at)
+	assert.Regexp(t, `^01ARZ3NDEK[0-9A-HJKMNP-TV-Z]{16}$`, a)
+	assert.NotEqual(t, a, b)
+}

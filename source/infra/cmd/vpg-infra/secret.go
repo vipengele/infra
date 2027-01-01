@@ -1,0 +1,321 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"maps"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+
+	"go.vipengele.org/cli/spec"
+	"golang.org/x/term"
+
+	"go.vipengele.org/infra/v6/internal/manifest"
+	"go.vipengele.org/infra/v6/internal/resource"
+	"go.vipengele.org/infra/v6/internal/secretstore"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
+)
+
+// secretKeyPattern is the names every shell can read.
+var secretKeyPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// newSecret returns the "secret" command and its subcommands. They work on the
+// files of a manifest alone: only "set" sees a value, and none reads a private key.
+//
+// No error quotes an argument that is not a well-formed name, because a value may
+// be typed in its place.
+func newSecret() *spec.Command {
+	return &spec.Command{
+		Name:     "secret",
+		Summary:  "Manage the vaults of a manifest",
+		Commands: []*spec.Command{newSecretInit(), newSecretSet(), newSecretLs(), newSecretRm()},
+	}
+}
+
+func newSecretInit() *spec.Command {
+	file := fileFlag()
+	output := spec.StringFlag("output", "the new file, relative to the manifest's folder (default vault-<namespace>.yaml)", spec.Shorthand("o"))
+	return &spec.Command{
+		Name:    "init",
+		Summary: "Create the vault of a namespace and print its private key",
+		Description: "init <namespace>\n\n" +
+			"Writes a new file that the manifest must include. The private key is the only\n" +
+			"thing written to the standard output, and it is stored nowhere.",
+		Args:        spec.ExactArgs(1),
+		Flags:       []spec.Flag{file, output},
+		Annotations: map[string]string{spec.SkipUpdateCheck: ""},
+		Run: func(_ context.Context, inv *spec.Invocation) error {
+			return initVault(inv, file.Get(inv), inv.Args[0], output.Get(inv))
+		},
+	}
+}
+
+func initVault(inv *spec.Invocation, file, namespace, name string) error {
+	identity, recipient, err := secretstore.GenerateIdentity()
+	if err != nil {
+		return err
+	}
+	content := []byte("kind: vault\nnamespace: " + namespace + "\n" +
+		"# The public key the secrets are encrypted to. The private key is not in these files.\n" +
+		"recipient: " + recipient + "\nsecrets: {}\n")
+	docs, err := yamldoc.ParseAll("vault", content)
+	if err != nil || len(docs) != 1 {
+		return errors.New("the namespace is not a valid name")
+	}
+	set, err := resource.Parse([]manifest.Resource{{Kind: resource.KindVault, File: "vault", Line: docs[0].Line(), Doc: docs[0]}})
+	if err != nil || set.Vaults[0].Namespace != namespace {
+		return errors.New("the namespace is not a valid name")
+	}
+
+	if name == "" {
+		name = "vault-" + namespace + ".yaml"
+	}
+	name = filepath.Clean(name)
+	root, err := os.OpenRoot(filepath.Dir(file))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+	if err := createFile(root, name, content); err != nil {
+		return err
+	}
+
+	// The manifest is loaded with the file in place, because a new manifest has
+	// nothing else to include.
+	path := filepath.Join(filepath.Dir(file), name)
+	err = onlyVault(file, namespace, path)
+	if err == nil {
+		inv.Info("the private key of the vault follows; it is shown once, and without it the secrets cannot be read")
+		err = inv.Data("%s\n", identity)
+	}
+	if err != nil {
+		return errors.Join(err, root.Remove(name))
+	}
+	inv.Success("created %s", path)
+	return nil
+}
+
+// onlyVault is an error unless path holds the one vault of namespace.
+func onlyVault(file, namespace, path string) error {
+	vaults, err := vaultsOf(file, namespace)
+	if err != nil {
+		return err
+	}
+	for _, r := range vaults {
+		if r.File != path {
+			return fmt.Errorf("the namespace already has a vault, at %s:%d", r.File, r.Line)
+		}
+	}
+	if len(vaults) == 0 {
+		return fmt.Errorf("%s does not include %s; add it to include first", file, path)
+	}
+	return nil
+}
+
+func newSecretSet() *spec.Command {
+	file := fileFlag()
+	return &spec.Command{
+		Name:    "set",
+		Summary: "Encrypt a secret into the vault of a namespace, adding or replacing it",
+		Description: "set <namespace> <KEY>\n\n" +
+			"Reads the value from the standard input, without one newline at its end. At a\n" +
+			"terminal it asks for a single line and does not show it; pipe a value of more lines.",
+		Args:        spec.ExactArgs(2),
+		Flags:       []spec.Flag{file},
+		Annotations: map[string]string{spec.SkipUpdateCheck: ""},
+		Run: func(ctx context.Context, inv *spec.Invocation) error {
+			namespace, key := inv.Args[0], inv.Args[1]
+			if !secretKeyPattern.MatchString(key) {
+				return errors.New("the KEY is not valid: want letters, digits and _, not starting with a digit")
+			}
+			v, err := findVault(file.Get(inv), namespace)
+			if err != nil {
+				return err
+			}
+			value, err := readValue(ctx, inv, "Value of "+key+" (not shown): ")
+			if err != nil {
+				return err
+			}
+			armored, err := secretstore.Encrypt(value, v.Recipient)
+			if err != nil {
+				return err
+			}
+			content, err := v.Doc.SetEntry("secrets", key, armored)
+			if err != nil {
+				return err
+			}
+			if err := v.replace(file.Get(inv), content); err != nil {
+				return err
+			}
+			inv.Success("set %s in %s", key, v.File)
+			return nil
+		},
+	}
+}
+
+func newSecretLs() *spec.Command {
+	file := fileFlag()
+	return &spec.Command{
+		Name:        "ls",
+		Summary:     "List the names of the secrets in the vault of a namespace",
+		Description: "ls <namespace>",
+		Args:        spec.ExactArgs(1),
+		Flags:       []spec.Flag{file},
+		Annotations: map[string]string{spec.SkipUpdateCheck: ""},
+		Run: func(_ context.Context, inv *spec.Invocation) error {
+			v, err := findVault(file.Get(inv), inv.Args[0])
+			if err != nil {
+				return err
+			}
+			for _, key := range slices.Sorted(maps.Keys(v.Secrets)) {
+				if err := inv.Data("%s\n", key); err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+	}
+}
+
+func newSecretRm() *spec.Command {
+	file := fileFlag()
+	return &spec.Command{
+		Name:        "rm",
+		Summary:     "Remove a secret from the vault of a namespace",
+		Description: "rm <namespace> <KEY>",
+		Args:        spec.ExactArgs(2),
+		Flags:       []spec.Flag{file},
+		Annotations: map[string]string{spec.SkipUpdateCheck: ""},
+		Run: func(_ context.Context, inv *spec.Invocation) error {
+			v, err := findVault(file.Get(inv), inv.Args[0])
+			if err != nil {
+				return err
+			}
+			key := inv.Args[1]
+			if _, ok := v.Secrets[key]; !ok {
+				return fmt.Errorf("%s:%d: the vault has no such entry", v.File, v.Line)
+			}
+			content, err := v.Doc.RemoveEntry("secrets", key)
+			if err != nil {
+				return err
+			}
+			if err := v.replace(file.Get(inv), content); err != nil {
+				return err
+			}
+			inv.Success("removed %s from %s", key, v.File)
+			return nil
+		},
+	}
+}
+
+// vault is the vault of one namespace. Its entries are not checked, so that a
+// malformed one can be set again or removed.
+type vault struct{ resource.Vault }
+
+// vaultsOf returns the vault documents of namespace in the manifest at file.
+func vaultsOf(file, namespace string) ([]manifest.Resource, error) {
+	m, err := manifest.Load(file)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(m.Resources, func(r manifest.Resource) bool {
+		at, ok := r.Doc.At("namespace")
+		return r.Kind != resource.KindVault || !ok || at.Literal() != namespace
+	}), nil
+}
+
+func findVault(file, namespace string) (vault, error) {
+	found, err := vaultsOf(file, namespace)
+	if err != nil {
+		return vault{}, err
+	}
+	if len(found) == 0 {
+		return vault{}, fmt.Errorf("%s: the manifest has no vault for this namespace; create one with `vpg-infra secret init`", file)
+	}
+	r := found[0]
+	if len(found) > 1 {
+		return vault{}, fmt.Errorf("%s:%d: a second vault of the namespace; the first is at %s:%d", found[1].File, found[1].Line, r.File, r.Line)
+	}
+	var v vault
+	if err := r.Doc.DecodeStrict(&v.Vault); err != nil {
+		return vault{}, err
+	}
+	v.Source = resource.Source{File: r.File, Line: r.Line, Doc: r.Doc}
+	// The parse error is dropped: it may quote a private key pasted here.
+	if secretstore.ParseRecipient(v.Recipient) != nil {
+		return vault{}, fmt.Errorf("%s:%d: recipient: want an age public key (age1...)", v.File, v.LineOf("recipient"))
+	}
+	return v, nil
+}
+
+// replace writes content over the vault's file, which is in the folder of the
+// manifest at file.
+func (v vault) replace(file string, content []byte) error {
+	dir := filepath.Dir(file)
+	name, err := filepath.Rel(dir, v.File)
+	if err != nil {
+		return err
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+	return replaceFile(root, name, v.Doc.Bytes(), content)
+}
+
+// readValue reads a secret from the standard input. At a terminal it asks for one
+// line, with the echo off.
+func readValue(ctx context.Context, inv *spec.Invocation, question string) ([]byte, error) {
+	var value []byte
+	var err error
+	if inv.Env.IsTerminal(spec.Stdin) {
+		value, err = readHidden(ctx, inv, question)
+	} else {
+		value, err = io.ReadAll(inv.Env.Stdin)
+		value = []byte(strings.TrimSuffix(strings.TrimSuffix(string(value), "\n"), "\r"))
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(value) == 0 {
+		return nil, errors.New("the value is empty")
+	}
+	return value, nil
+}
+
+func readHidden(ctx context.Context, inv *spec.Invocation, question string) ([]byte, error) {
+	stdin, ok := inv.Env.Stdin.(interface{ Fd() uintptr })
+	if !ok {
+		return nil, errors.New("the terminal cannot hide what is typed; pipe the value instead")
+	}
+	fd := int(stdin.Fd())
+	state, err := term.GetState(fd)
+	if err != nil {
+		return nil, err
+	}
+	_, _ = fmt.Fprint(inv.Env.Stderr, question)
+	defer func() { _, _ = fmt.Fprintln(inv.Env.Stderr) }()
+
+	type answer struct {
+		value []byte
+		err   error
+	}
+	answered := make(chan answer, 1)
+	go func() {
+		value, err := term.ReadPassword(fd)
+		answered <- answer{value, err}
+	}()
+	select {
+	case a := <-answered:
+		return a.value, a.err
+	case <-ctx.Done():
+		// The read goes on, so the echo it turned off is restored here.
+		return nil, errors.Join(ctx.Err(), term.Restore(fd, state))
+	}
+}

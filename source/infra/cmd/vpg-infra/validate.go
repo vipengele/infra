@@ -8,10 +8,15 @@ import (
 	"go.vipengele.org/infra/v6/internal/validate"
 )
 
+// fileFlag returns the flag that names the manifest's entry file.
+func fileFlag() *spec.FlagOf[string] {
+	return spec.StringFlag("file", "the manifest's entry file", spec.Shorthand("f"), spec.Default("vpg-infra.yaml"))
+}
+
 // newValidate returns the "validate" command. It runs on unmerged pull requests
 // with no network and no key, so the background update check is off.
 func newValidate() *spec.Command {
-	file := spec.StringFlag("file", "the manifest's entry file", spec.Shorthand("f"), spec.Default("vpg-infra.yaml"))
+	file := fileFlag()
 	return &spec.Command{
 		Name:        "validate",
 		Summary:     "Check a manifest and the files it includes",
