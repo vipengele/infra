@@ -3,8 +3,8 @@
 // (ADR 0048).
 //
 // A manifest is read from unmerged pull requests, so nothing outside the entry
-// file's folder is read, only regular files are opened, and no error quotes a
-// value from a file.
+// file's folder is read, only regular files are opened, no error quotes a
+// value from a file, and no name holding a control character is printed.
 package manifest
 
 import (
@@ -19,6 +19,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
@@ -155,6 +156,10 @@ func (l *loader) include(pattern string, line int) {
 		l.fail(l.entry, line, "include leaves the manifest's folder: want a relative path inside it")
 		return
 	}
+	if hasControl(pattern) {
+		l.fail(l.entry, line, "include holds a control character")
+		return
+	}
 	// path.Match reads ** as *, which would silently leave out deeper files.
 	if strings.Contains(pattern, "**") {
 		l.fail(l.entry, line, "include uses **, which is not supported")
@@ -225,6 +230,11 @@ func (l *loader) expand(pattern string, line int) []string {
 			}
 			for _, e := range entries {
 				if ok, _ := path.Match(segment, e.Name()); ok {
+					// Printed, such a name could forge lines of a CI log.
+					if hasControl(e.Name()) {
+						l.fail(l.entry, line, "include matches a name holding a control character")
+						continue
+					}
 					next = append(next, path.Join(dir, e.Name()))
 				}
 			}
@@ -235,6 +245,8 @@ func (l *loader) expand(pattern string, line int) []string {
 }
 
 func hasMeta(pattern string) bool { return strings.ContainsAny(pattern, `*?[\`) }
+
+func hasControl(name string) bool { return strings.ContainsFunc(name, unicode.IsControl) }
 
 // read returns the documents of the file name, reported as file. A null
 // document, such as the one after a trailing `---`, is skipped.

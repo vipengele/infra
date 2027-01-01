@@ -150,10 +150,15 @@ func (c *checker) fail(field, message string) {
 	c.failAt(strings.Split(field, "."), message)
 }
 
-// failAt is fail for a path whose keys may themselves hold dots.
+// failAt is fail for a path whose keys may themselves hold dots. A key that an
+// error may not quote shows as ?.
 func (c *checker) failAt(path []string, message string) {
 	if line := c.src.LineOf(path...); !c.undecoded[line] {
-		c.report(line, strings.Join(path, ".")+": "+message)
+		shown := make([]string, len(path))
+		for i, key := range path {
+			shown[i] = yamldoc.PlainName(key)
+		}
+		c.report(line, strings.Join(shown, ".")+": "+message)
 	}
 }
 

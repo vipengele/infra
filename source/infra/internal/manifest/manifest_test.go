@@ -127,3 +127,24 @@ func TestLoadRefusesAnEntryFileOutsideItsFolder(t *testing.T) {
 
 	assert.ErrorContains(t, err, file+":1:")
 }
+
+func TestLoadDoesNotPrintNamesHoldingControlCharacters(t *testing.T) {
+	const name = "a\n::error file=x"
+	for title, test := range map[string]struct{ file, include, want string }{
+		"globbed file":      {name + ".yaml", "'*.yaml'", "include matches a name holding a control character"},
+		"globbed directory": {name + "/r.yaml", "'*/r.yaml'", "include matches a name holding a control character"},
+		"literal include":   {name + ".yaml", `"a\n::error file=x.yaml"`, "include holds a control character"},
+	} {
+		t.Run(title, func(t *testing.T) {
+			dir := write(t, map[string]string{
+				"vpg-infra.yaml": entry + "  - " + test.include + "\n",
+				test.file:        "name: x\n",
+			})
+			file := filepath.Join(dir, "vpg-infra.yaml")
+
+			_, err := Load(file)
+
+			require.EqualError(t, err, file+":4: "+test.want)
+		})
+	}
+}

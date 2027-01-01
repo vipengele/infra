@@ -204,3 +204,16 @@ func TestSchemasMatchTypes(t *testing.T) {
 		}
 	}
 }
+
+func TestParseDoesNotQuoteKeysThatCouldForgeLogLines(t *testing.T) {
+	const key = `"A\n::error file=x::forged"`
+	_, err := parse(t, "kind: service\nenvironment: {"+key+": 1}\n"+
+		"grants:\n  - outputs: {"+key+": 1}\n"+
+		"---\nkind: vault\nsecrets: {"+key+": plain}\n")
+
+	require.Error(t, err)
+	for _, want := range []string{"environment.?: want a string", "grants.0.outputs.?: want a string", "secrets.?: want an armored age ciphertext"} {
+		assert.Contains(t, err.Error(), want)
+	}
+	assert.NotContains(t, err.Error(), "forged")
+}
