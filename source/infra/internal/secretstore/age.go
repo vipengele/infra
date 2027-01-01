@@ -1,14 +1,10 @@
 // Package secretstore implements the git-native encrypted secret store of
 // ADR-0017: app secret values live age-encrypted in the consumer repo at
-// resources/<env>/secrets.enc.yaml, keyed by (container, KEY), encrypted to a
-// committed X25519 recipient recorded in the store file itself. The `vipengele-infra
-// secret` CLI is the only writer of the store; `vipengele-infra deploy` is the only
-// reader that decrypts (with the master identity from VIPENGELE_INFRA_SECRETS_KEY) and
-// the only writer of the provider — the CLI never touches the provider, so a
-// value reaches it exclusively when the store change merges and deploys.
+// resources/<env>/secrets.enc.yaml, keyed by (service, KEY), encrypted to a
+// committed X25519 recipient recorded in the store file itself. Only the holder of
+// the matching master identity can decrypt them.
 //
-// This is native X25519 age, deliberately separate from internal/agehost (the
-// SSH-host-key flavour used for the credential delivery contract): the two key
+// This is native X25519 age, not the SSH-host-key flavour of age: the two key
 // shapes must never be interchangeable.
 package secretstore
 
@@ -23,9 +19,8 @@ import (
 	"filippo.io/age/armor"
 )
 
-// IdentityEnvVar is the environment variable the deploy (and rekey) read the
-// age master identity from. Its value is the AGE-SECRET-KEY-… string printed
-// once by `vipengele-infra secret init`.
+// IdentityEnvVar is the environment variable the age master identity is read
+// from. Its value is an AGE-SECRET-KEY-… string.
 const IdentityEnvVar = "VIPENGELE_INFRA_SECRETS_KEY"
 
 // GenerateIdentity mints a fresh X25519 age key pair, returning the private

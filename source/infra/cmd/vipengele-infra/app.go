@@ -5,7 +5,6 @@ import (
 
 	vcli "go.vipengele.org/cli/core"
 	"go.vipengele.org/cli/core/buildinfo"
-	"go.vipengele.org/cli/spec"
 	"go.vipengele.org/infra/v6/internal/selfupdate"
 	"go.vipengele.org/update"
 	"go.vipengele.org/update/updatecmd"
@@ -44,8 +43,9 @@ func (b buildInfo) info() buildinfo.Info {
 }
 
 // newApp returns the App: vipengele-infra's identity, build information,
-// standard flags and directory layout around the command tree of commands, the
-// "update" command, and the background update check around every command.
+// standard flags and directory layout, the "update" command, and the background
+// update check around every command. The root, its standard flags and the
+// "version" and "completion" commands belong to the App.
 func newApp(b buildInfo, opts appOptions) *vcli.App {
 	base := selfupdate.Base(b.Version)
 	if opts.Update != nil {
@@ -66,33 +66,8 @@ func newApp(b buildInfo, opts appOptions) *vcli.App {
 		vcli.WithPreRun(checkBefore),
 		vcli.WithPostRun(checkAfter),
 	)
-	for _, cmd := range commands() {
-		app.Add(cmd)
-	}
 	for _, cmd := range updatecmd.Commands(base) {
 		app.Add(cmd)
 	}
 	return app
-}
-
-// commands returns vipengele-infra's top-level commands, each with its
-// subcommands. Every call builds a fresh tree. The root, its standard flags and
-// the "version", "update" and "completion" commands belong to the App.
-func commands() []*spec.Command {
-	g := newGlobalFlags()
-	return []*spec.Command{
-		newValidateCmd(g),
-		newMatrixCmd(g),
-		newPluginsCmd(g),
-		newPreviewCmd(g),
-		newDeployCmd(g),
-		newStackCmd(g),
-		newReleasesCmd(g),
-		newReleaseCmd(g),
-		newSecretCmd(g),
-		newPkiCmd(g),
-		newServiceCmd(g),
-		newEphemeralCmd(g),
-		newDBCmd(g),
-	}
 }

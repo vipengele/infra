@@ -155,8 +155,8 @@ func TestReadMissingFile(t *testing.T) {
 
 // The chain is ordered and open: the first resolver whose pattern matches wins,
 // and a leaf no resolver claims is a static literal. Nothing about the reader
-// knows what a pattern looks like — which is what lets environment.yaml's
-// env:/vault:/ref: sources, or an API-backed resolver, join the chain later.
+// knows what a pattern looks like — which is what lets an
+// API-backed resolver join a chain beside the env:/vault:/ref: schemes.
 func TestChainFirstMatchWinsAndUnclaimedIsLiteral(t *testing.T) {
 	chain := Chain[string]{prefixResolver{"vault:"}, prefixResolver{"ref:"}}
 

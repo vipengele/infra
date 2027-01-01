@@ -12,7 +12,7 @@ import (
 	"testing"
 )
 
-// yamlPkg is the YAML library. Importing it is fine — the stores and descriptors
+// yamlPkg is the YAML library. Importing it is fine — the stores
 // MARSHAL through it, and writing a file is not reading one. Calling one of the
 // decode entry points below outside this package is not.
 const yamlPkg = "gopkg.in/yaml.v3"
@@ -22,14 +22,10 @@ var decodeFuncs = map[string]bool{"Unmarshal": true, "NewDecoder": true}
 // TestYamldocIsTheOnlyReader fails if any file outside this package decodes YAML
 // directly. There is ONE reader, and this is what keeps it that way.
 //
-// It exists because the claim was once made and not kept: the reader shipped for two
-// config files while sixteen other read sites still called yaml.Unmarshal, and the
-// package doc said otherwise. A sentence in a doc comment is not a guarantee.
-//
 // It resolves the import's LOCAL name from the AST rather than grepping for the text
 // "yaml.Unmarshal", because an aliased import (`import y "gopkg.in/yaml.v3"`) sails
 // straight past a textual match — and a guard with a hole in it is the same worthless
-// assurance as the doc comment it replaced.
+// assurance as a doc comment.
 //
 // Adding a new YAML file to vipengele-infra means calling yamldoc.Read/Parse and choosing what
 // its leaves mean — Decode (literal), DecodeStrict (literal, unknown keys rejected), or
@@ -53,8 +49,8 @@ func TestYamldocIsTheOnlyReader(t *testing.T) {
 		if !strings.HasSuffix(path, ".go") {
 			return nil
 		}
-		// Tests may unmarshal YAML they GENERATED — asserting on a rendered otelcol
-		// config or a release manifest is verifying output, not reading a config file.
+		// Tests may unmarshal YAML they GENERATED — asserting on rendered output is
+		// verifying it, not reading a config file.
 		if strings.HasSuffix(path, "_test.go") {
 			return nil
 		}

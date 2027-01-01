@@ -1,5 +1,0 @@
-name: shared
-container: shared
-cluster: pg
-database: shared
-owner: app

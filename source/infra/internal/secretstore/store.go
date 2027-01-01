@@ -29,8 +29,8 @@ var ErrNotFound = errors.New("secret store not found")
 // unambiguous regardless of service names.
 type Store struct {
 	// Recipient is the committed X25519 public key (age1…) every value in this
-	// store is encrypted to. The matching private identity is the deploy-side
-	// VIPENGELE_INFRA_SECRETS_KEY.
+	// store is encrypted to. The matching private identity is read from
+	// IdentityEnvVar.
 	Recipient string `yaml:"recipient"`
 	// Services maps service -> KEY -> armored age ciphertext (ADR-0040). The key
 	// is the SERVICE, not its container: the blast radius of a secret is the unit
@@ -39,18 +39,15 @@ type Store struct {
 	// and lets one key rotate without touching its neighbours.
 	Services map[string]map[string]string `yaml:"services,omitempty"`
 	// Reserved holds vipengele-infra-internal, env-level secrets that are NOT service
-	// secrets — they are referenced by no service and consumed directly by the
-	// deploy (e.g. the observability OTLP credential, ADR-0031). Keeping them in
-	// their own namespace (keyed by reserved-namespace -> KEY) means a user
-	// service may freely use ANY name — a service called "observability" never
-	// collides with the OTLP credential — and the deploy read no longer has to be
-	// routed through some service's `vault:` reference.
+	// secrets: they are referenced by no service and consumed by vipengele-infra
+	// itself. Their own namespace (keyed by reserved-namespace -> KEY) means a user
+	// service may freely use ANY name without colliding with one.
 	Reserved map[string]map[string]string `yaml:"reserved,omitempty"`
 	// Containers is the pre-ADR-0040 container-keyed map, retained ONLY so Load
 	// can detect and reject a store that has not been migrated. It has no
 	// accessors and is never written back. Without the field, yaml.v3's
 	// non-strict decode would silently DROP a `containers:` block: the store
-	// would parse clean, and every service would deploy with no secrets at all.
+	// would parse clean, and every service would be left with no secrets at all.
 	Containers map[string]map[string]string `yaml:"containers,omitempty"`
 }
 
@@ -86,9 +83,9 @@ func Load(path string) (*Store, error) {
 		return nil, fmt.Errorf("secret store %s has no recipient — the file is corrupt or was not created by `vipengele-infra secret init`", path)
 	}
 	// A store still carrying the pre-ADR-0040 `containers:` block has not been
-	// migrated. Fail here rather than in one caller, so validate, the CLI and the
-	// deploy all inherit the same guard — a store that parsed clean while silently
-	// serving no secrets would take every service down at once.
+	// migrated. Fail here rather than in one caller, so every reader inherits the
+	// same guard — a store that parsed clean while silently serving no secrets
+	// would take every service down at once.
 	if len(s.Containers) > 0 {
 		names := make([]string, 0, len(s.Containers))
 		for c := range s.Containers {

@@ -18,15 +18,14 @@
 //	STRIPE_SECRET_KEY: vault:STRIPE_SECRET_KEY
 //	DATABASE_URL: ref:database/tenants.url
 //
-// environment.yaml has spoken this DSL for years; variables.yaml and regions.yaml
-// now speak it too. What a reference can reach is decided by the CHAIN the caller
+// What a reference can reach is decided by the CHAIN the caller
 // passes, not by which file it appears in — a vault: reference in a document decoded
 // with an env-only chain resolves to nothing, because no resolver claims it. The
 // caller owns the capability; the syntax merely names the mechanism.
 //
 // This is why the reader needs no exceptions, no lenient mode and no opt-out. A
 // file whose leaves nobody resolves — an encrypted store, a Grafana dashboard, a
-// descriptor vipengele-infra wrote itself — is read through the same reader and comes back
+// file vipengele-infra wrote itself — is read through the same reader and comes back
 // verbatim, because nothing asked for a resolved value. Reading and resolving are
 // separate acts.
 //
@@ -38,11 +37,8 @@
 //	doc.DecodeResolved(ctx, chain, &v)   // resolve every leaf it decodes — fail-fast, whole file
 //	doc.At("base_domain")                // one leaf, resolved on demand
 //
-// Most files take Decode: a resource manifest, an encrypted store, a Grafana dashboard
-// carrying its own ${DS_FOO} syntax, a descriptor vipengele-infra wrote — none of them resolve
-// anything, and their leaves come back verbatim. Only variables.yaml and regions.yaml
-// are decoded resolved (by the deploy program, which needs real credentials), and only
-// a service's environment.yaml values go through a chain of their own.
+// An encrypted store or a Grafana dashboard carrying its own ${DS_FOO} syntax takes
+// Decode: it resolves nothing, and its leaves come back verbatim.
 //
 // A command that touches real infrastructure decodes the whole file resolved, so
 // a missing value is reported before anything is created. A command that reads
@@ -65,11 +61,9 @@ import (
 // knowing anything about any particular syntax.
 //
 // It is generic in the value it produces, because different consumers of the SAME
-// DSL need different values. A config file resolves to a string. The deploy program
-// resolves a service's environment.yaml to a pulumi.StringOutput: a
-// ref:compute/edge.publicIp is not known until the host exists, and a vault: value
-// is marked secret so its plaintext is encrypted in Pulumi state. The grammar and
-// the dispatch are shared; the value type is the consumer's.
+// DSL need different values: one takes a plain string, another a value that is known
+// only later or is marked secret. The grammar and the dispatch are shared; the value
+// type is the consumer's.
 type Resolver[T any] interface {
 	// Name identifies the resolver in errors ("env", "vault", "ref").
 	Name() string
@@ -196,8 +190,8 @@ func (d Document) Decode(out any) error {
 
 // DecodeStrict is Decode, but REJECTS unknown fields: a key the target type does not
 // declare is an error rather than a silently dropped value. Use it where a typo must
-// fail loudly — a hand-placed host descriptor, or an older agent handed a newer schema
-// it does not understand.
+// fail loudly — a hand-placed file, or an older reader handed a newer schema it does not
+// understand.
 //
 // yaml.Node.Decode cannot enforce that, so the node is re-encoded and fed to a
 // KnownFields decoder. Re-encoding rather than keeping the source bytes means a

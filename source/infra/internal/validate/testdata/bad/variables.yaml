@@ -1,5 +1,0 @@
-# base_domain intentionally omitted -> variables.yaml should FAIL.
-
-ssh:
-  authorizedKeys: ssh-ed25519 AAAA...authorized
-  deployPublicKey: ssh-ed25519 AAAA...deploy

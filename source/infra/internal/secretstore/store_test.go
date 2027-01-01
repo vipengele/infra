@@ -86,7 +86,7 @@ func TestLoadMissingRecipientFails(t *testing.T) {
 // non-strictly, so without the detect-only Containers field the block would be
 // dropped and the store would load clean while serving no secrets at all —
 // every service would come up missing every value. Load is the single guard, so
-// validate, the CLI and the deploy all inherit it.
+// every reader inherits it.
 func TestLoadUnmigratedContainersFails(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "secrets.enc.yaml")
 	require.NoError(t, os.WriteFile(path, []byte("recipient: age1test\ncontainers:\n  edge:\n    OTEL_AUTH_TOKEN: ct\n"), 0o644))

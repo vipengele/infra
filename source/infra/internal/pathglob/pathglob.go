@@ -1,7 +1,5 @@
-// Package pathglob compiles the restricted absolute-path glob syntax authored
-// in a service's mesh.public_paths / mesh.internal_paths (and consumed by the
-// gateway's derived routing table) into anchored regexes for nginx `location ~`
-// blocks, and answers the overlap questions validation needs.
+// Package pathglob compiles a restricted absolute-path glob syntax into anchored
+// regexes for nginx `location ~` blocks, and answers whether two globs overlap.
 //
 // Syntax (ADR-0034):
 //   - a pattern is an absolute path: `/` followed by `/`-separated segments;
@@ -10,9 +8,8 @@
 //   - the final segment may be exactly `**`, matching the parent node itself
 //     and any deeper suffix (`(/.*)?`).
 //
-// The package is dependency-free (stdlib only) on purpose: internal/validate,
-// internal/nginx, and internal/meshnginx all consume it, so it must never grow
-// an import that could cycle (the meshpaths idiom).
+// The package is dependency-free (stdlib only) on purpose, so that any package can
+// consume it without an import cycle.
 package pathglob
 
 import (

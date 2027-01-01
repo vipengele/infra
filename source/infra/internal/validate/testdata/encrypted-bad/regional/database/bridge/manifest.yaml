@@ -1,5 +1,0 @@
-name: bridge
-container: bridge
-cluster: pg
-database: bridge
-owner: app

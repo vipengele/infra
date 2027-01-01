@@ -10,7 +10,7 @@ import (
 // value, never an interpolation — and anything that claims no scheme is a static
 // literal.
 //
-//	authorizedKeys:    env:SSH_AUTHORIZED_KEYS      # the deploy process environment
+//	authorizedKeys:    env:SSH_AUTHORIZED_KEYS      # the process environment
 //	STRIPE_SECRET_KEY: vault:STRIPE_SECRET_KEY      # the env's committed secret store
 //	NODE_IP:           ref:compute/edge.publicIp    # another resource's output
 //	LOG_LEVEL:         info                         # a literal

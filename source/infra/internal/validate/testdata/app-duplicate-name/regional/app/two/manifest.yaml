@@ -1,5 +1,0 @@
-name: dashboard
-container: ingress
-ingress: web
-subdomain: app-two
-spa: true

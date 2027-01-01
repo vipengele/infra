@@ -1,5 +1,0 @@
-name: regionaldb
-container: regionaldb
-cluster: pg
-database: regionaldb
-owner: app

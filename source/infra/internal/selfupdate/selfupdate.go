@@ -32,8 +32,7 @@ var publicKey string
 const PathsLayout = paths.LayoutXDG
 
 // AssetTemplate names the release asset selected on each platform: the raw
-// binary, vipengele-infra_<version>_<os>_<arch>. It is the name the
-// vipengele-infra-agent download scheme in the Pulumi program follows too.
+// binary, vipengele-infra_<version>_<os>_<arch>.
 const AssetTemplate = "{name}_{version}_{os}_{arch}"
 
 // ChecksumsAsset names the checksums file of a release. Its signature is
