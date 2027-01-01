@@ -135,6 +135,18 @@ func TestSecretInitWritesNothingWhenRefused(t *testing.T) {
 	}
 }
 
+func TestSecretLsQuotesANameThatIsNotAWellFormedKey(t *testing.T) {
+	_, recipient, err := secretstore.GenerateIdentity()
+	require.NoError(t, err)
+	entry := newManifest(t, map[string]string{"v.yaml": "kind: vault\nnamespace: shop\nrecipient: " + recipient +
+		"\nsecrets:\n  A: x\n  \"B\\e[2K\\rC\\nD\": x\n"})
+
+	code, stdout, stderr := run(t, "secret", "ls", "shop", "-f", entry)
+
+	require.Zero(t, code, stderr)
+	assert.Equal(t, "A\n"+`"B\x1b[2K\rC\nD"`+"\n", stdout)
+}
+
 // The test runs itself as a subprocess, because SIGPIPE ends a process only for a
 // write to its own standard output or error.
 func TestSecretInitLeavesNoVaultWhenTheOutputIsClosed(t *testing.T) {

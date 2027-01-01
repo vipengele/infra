@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 
@@ -182,6 +183,11 @@ func newSecretLs() *spec.Command {
 				return err
 			}
 			for _, key := range slices.Sorted(maps.Keys(v.Secrets)) {
+				// An entry name comes from the checkout, so its control characters must
+				// not hide or invent lines of the list.
+				if !secretKeyPattern.MatchString(key) {
+					key = strconv.Quote(key)
+				}
 				if err := inv.Data("%s\n", key); err != nil {
 					return err
 				}
