@@ -44,7 +44,7 @@ func (b buildInfo) info() buildinfo.Info {
 
 // newApp returns the App: vpg-infra's identity, build information,
 // standard flags (JSON output and logging among them) and directory layout, the
-// "update" command, and the background update check around every command. The
+// "update" and "validate" commands, and the background update check around every command. The
 // root, its standard flags and the "version" and "completion" commands belong to
 // the App.
 func newApp(b buildInfo, opts appOptions) *vcli.App {
@@ -72,5 +72,6 @@ func newApp(b buildInfo, opts appOptions) *vcli.App {
 	for _, cmd := range updatecmd.Commands(base) {
 		app.Add(cmd)
 	}
+	app.Add(newValidate())
 	return app
 }
