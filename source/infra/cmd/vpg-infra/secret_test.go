@@ -3,6 +3,7 @@ package main
 import (
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -10,6 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.vipengele.org/cli/spec"
+	"go.vipengele.org/update"
 
 	"go.vipengele.org/infra/v6/internal/manifest"
 	"go.vipengele.org/infra/v6/internal/secretstore"
@@ -128,6 +131,43 @@ func TestSecretInitWritesNothingWhenRefused(t *testing.T) {
 			assert.Equal(t, existing, read(t, filepath.Join(dir, "v.yaml")))
 			assert.Equal(t, []string{"v.yaml", "vlink.yaml", "vpg-infra.yaml"}, names(t, dir))
 			assert.NoFileExists(t, filepath.Join(filepath.Dir(dir), "v9.yaml"))
+		})
+	}
+}
+
+// The test runs itself as a subprocess, because SIGPIPE ends a process only for a
+// write to its own standard output or error.
+func TestSecretInitLeavesNoVaultWhenTheOutputIsClosed(t *testing.T) {
+	if entry := os.Getenv("VPG_INFRA_TEST_ENTRY"); entry != "" {
+		app := newApp(buildInfo{Version: "7.0.0"}, appOptions{
+			Update: func(c *update.Config) {
+				c.StateDir = t.TempDir()
+				c.IsTerminal = func() bool { return false }
+			},
+		})
+		os.Exit(app.ExecuteArgs(&spec.Env{Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr},
+			[]string{"secret", "init", "shop", "-f", entry}))
+	}
+	for name, closeStderr := range map[string]bool{"stdout": false, "stdout and stderr": true} {
+		t.Run(name, func(t *testing.T) {
+			entry := newManifest(t, nil)
+			r, w, err := os.Pipe()
+			require.NoError(t, err)
+			require.NoError(t, r.Close())
+			defer func() { _ = w.Close() }()
+			cmd := exec.Command(os.Args[0], "-test.run=^TestSecretInitLeavesNoVaultWhenTheOutputIsClosed$")
+			cmd.Env = append(os.Environ(), "VPG_INFRA_TEST_ENTRY="+entry)
+			cmd.Stdout = w
+			if closeStderr {
+				cmd.Stderr = w
+			}
+
+			err = cmd.Run()
+
+			var exit *exec.ExitError
+			require.ErrorAs(t, err, &exit)
+			assert.Positive(t, exit.ExitCode(), "the command fails and is not killed by a signal")
+			assert.Equal(t, []string{"vpg-infra.yaml"}, names(t, filepath.Dir(entry)))
 		})
 	}
 }

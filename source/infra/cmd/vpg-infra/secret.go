@@ -7,10 +7,12 @@ import (
 	"io"
 	"maps"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 
 	"go.vipengele.org/cli/spec"
 	"golang.org/x/term"
@@ -90,6 +92,10 @@ func initVault(inv *spec.Invocation, file, namespace, name string) error {
 	path := filepath.Join(filepath.Dir(file), name)
 	err = onlyVault(file, namespace, path)
 	if err == nil {
+		// A write to a closed pipe on the standard output or error kills the
+		// process with SIGPIPE, which leaves a vault whose key nobody has. With the
+		// signal ignored the write fails instead, and the file is removed.
+		signal.Ignore(syscall.SIGPIPE)
 		inv.Info("the private key of the vault follows; it is shown once, and without it the secrets cannot be read")
 		err = inv.Data("%s\n", identity)
 	}
