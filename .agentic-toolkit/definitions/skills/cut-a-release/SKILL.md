@@ -1,15 +1,15 @@
 ---
 name: cut-a-release
 description: >
-  Cut a new release of vipengele-infra. Trigger when the user asks to release,
+  Cut a new release of vpg-infra. Trigger when the user asks to release,
   ship a version, cut or tag a release, or bump the version. toleo releases
-  vipengele-infra: a release is the merge of a release pull request; nobody
+  vpg-infra: a release is the merge of a release pull request; nobody
   pushes a tag.
 ---
 
 # cut-a-release
 
-toleo releases vipengele-infra. `toleo release` opens a release pull request, and
+toleo releases vpg-infra. `toleo release` opens a release pull request, and
 merging it builds, tags, signs and publishes. **Never run `git tag` or push a
 tag**, and never move the floating major tag by hand: the pipeline does both.
 The pipeline is `.github/workflows/toleo.yml`; `.toleo.yaml` configures it and
@@ -45,13 +45,9 @@ The pipeline is `.github/workflows/toleo.yml`; `.toleo.yaml` configures it and
   tag (`vN`) points at the same commit. Consumers pin `uses: vipengele/infra@vN`,
   so a major tag that did not move leaves them on the previous release.
 - The Release is public and lists: `checksums.txt`, `checksums.txt.minisig`,
-  `install.sh`, the CLI archives `vipengele-infra_<v>_{linux_amd64,linux_arm64,darwin_arm64}.tar.gz`
-  and the raw binaries `vipengele-infra_<v>_{linux_amd64,linux_arm64,darwin_arm64}`
-  and `vipengele-infra-agent_<v>_{linux_amd64,linux_arm64}`.
-- The agent has no darwin build and ships raw only: `vipengele-infra deploy` pulls
-  it from the raw archive. The CLI has no darwin_amd64.
-- There are no `pulumi-resource-*` assets: `vipengele-infra plugins install` pulls
-  the standard provider plugins from their own upstream releases.
+  `install.sh`, the archives `vpg-infra_<v>_{linux_amd64,linux_arm64,darwin_arm64}.tar.gz`
+  and the raw binaries `vpg-infra_<v>_{linux_amd64,linux_arm64,darwin_arm64}`.
+  There is no darwin_amd64 build.
 
 ## How consumers pick it up
 

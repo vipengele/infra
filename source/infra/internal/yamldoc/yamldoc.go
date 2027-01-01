@@ -24,10 +24,10 @@
 // caller owns the capability; the syntax merely names the mechanism.
 //
 // This is why the reader needs no exceptions, no lenient mode and no opt-out. A
-// file whose leaves nobody resolves — an encrypted store, a Grafana dashboard, a
-// file vpg-infra wrote itself — is read through the same reader and comes back
-// verbatim, because nothing asked for a resolved value. Reading and resolving are
-// separate acts.
+// file whose leaves nobody resolves — an encrypted store, a template with its own
+// syntax, a file vpg-infra wrote itself — is read through the same reader and
+// comes back verbatim, because nothing asked for a resolved value. Reading and
+// resolving are separate acts.
 //
 // Four ways out of a Document, and picking one is where a caller says what a file's
 // references may reach:
@@ -37,8 +37,8 @@
 //	doc.DecodeResolved(ctx, chain, &v)   // resolve every leaf it decodes — fail-fast, whole file
 //	doc.At("base_domain")                // one leaf, resolved on demand
 //
-// An encrypted store or a Grafana dashboard carrying its own ${DS_FOO} syntax takes
-// Decode: it resolves nothing, and its leaves come back verbatim.
+// An encrypted store or a template carrying its own ${FOO} syntax takes Decode:
+// it resolves nothing, and its leaves come back verbatim.
 //
 // A command that touches real infrastructure decodes the whole file resolved, so
 // a missing value is reported before anything is created. A command that reads
@@ -94,7 +94,7 @@ func (c Chain[T]) Claim(raw string) (Resolver[T], bool) {
 
 // Resolve runs raw through the chain. claimed reports whether any resolver owned
 // it; when false, v is the zero value and the caller decides what a static literal
-// means for its value type (a string is itself; a pulumi value is pulumi.String).
+// means for its value type (a string is itself).
 func (c Chain[T]) Resolve(ctx context.Context, raw string) (v T, claimed bool, err error) {
 	r, ok := c.Claim(raw)
 	if !ok {
@@ -117,7 +117,7 @@ type Scalar struct {
 }
 
 // Literal returns the leaf exactly as written, references unresolved. Use it when
-// the text IS the value (an encrypted blob, a dashboard's own template syntax).
+// the text IS the value (an encrypted blob, a template's own syntax).
 func (s Scalar) Literal() string { return s.raw }
 
 // Path returns the leaf's dotted path within its document.
@@ -291,7 +291,7 @@ func deref(node *yaml.Node) *yaml.Node {
 // ALIASES work: an alias node carries no Content, only a pointer to its anchor, so
 // a naive copy would leave that pointer aimed at the ORIGINAL, unresolved node —
 // and yaml would follow it at decode time, delivering a raw `env:HCLOUD_TOKEN`
-// straight to the provider with no error. Here an alias is repointed at the
+// straight to the consumer with no error. Here an alias is repointed at the
 // RESOLVED copy of its anchor, and the memo both keeps the two views identical and
 // terminates on recursive anchors. Merge keys (`<<: *defaults`) are aliases, so
 // they are covered by the same fix.

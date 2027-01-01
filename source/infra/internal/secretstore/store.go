@@ -43,9 +43,9 @@ type Store struct {
 	// itself. Their own namespace (keyed by reserved-namespace -> KEY) means a user
 	// service may freely use ANY name without colliding with one.
 	Reserved map[string]map[string]string `yaml:"reserved,omitempty"`
-	// Containers is the pre-ADR-0040 container-keyed map, retained ONLY so Load
-	// can detect and reject a store that has not been migrated. It has no
-	// accessors and is never written back. Without the field, yaml.v3's
+	// Containers declares the `containers:` block ONLY so Load can reject a store
+	// that has one (ADR-0040 keys secrets by service). It has no accessors and is
+	// never written back. Without the field, yaml.v3's
 	// non-strict decode would silently DROP a `containers:` block: the store
 	// would parse clean, and every service would be left with no secrets at all.
 	Containers map[string]map[string]string `yaml:"containers,omitempty"`
@@ -82,8 +82,8 @@ func Load(path string) (*Store, error) {
 	if s.Recipient == "" {
 		return nil, fmt.Errorf("secret store %s has no recipient — the file is corrupt or was not created by vpg-infra", path)
 	}
-	// A store still carrying the pre-ADR-0040 `containers:` block has not been
-	// migrated. Fail here rather than in one caller, so every reader inherits the
+	// A store with a `containers:` block keys secrets where no accessor reads them
+	// (ADR-0040). Fail here rather than in one caller, so every reader inherits the
 	// same guard — a store that parsed clean while silently serving no secrets
 	// would take every service down at once.
 	if len(s.Containers) > 0 {

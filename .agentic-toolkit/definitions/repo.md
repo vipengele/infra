@@ -1,10 +1,7 @@
-# vipengele-infra — agent guide
+# vpg-infra — agent guide
 
-vipengele-infra is a Go toolchain that turns declarative infrastructure definitions into real deployments
-via Pulumi and GitHub Actions. This repository builds two statically-linked binaries: the `vipengele-infra`
-CLI and the `vipengele-infra-agent` on-host runtime agent (every service's systemd ExecStart). It builds no
-Pulumi provider plugins of its own — the standard published plugins a project needs are fetched by
-`vipengele-infra plugins install`.
+This repository builds one statically-linked binary, `vpg-infra`, a command-line tool whose commands are
+`version`, `update` and `completion`.
 
 ## Layout
 
@@ -15,11 +12,11 @@ below from there. `action.yml`, `scripts/`, `docs/` and `website/` stay at the r
 
 ```sh
 cd source/infra
-go build ./...                 # build all binaries
+go build ./...                 # build
 go test -race ./...            # run tests (race detector on, as CI does)
 golangci-lint run ./...        # lint — must be clean before a PR
-go run ./cmd/vipengele-infra           # run the CLI locally
+go run ./cmd/vpg-infra         # run the CLI locally
 
-# Release build dry-run (produces dist/ — two binaries × os/arch):
+# Release build dry-run (produces dist/):
 go run github.com/goreleaser/goreleaser/v2@latest release --snapshot --clean
 ```

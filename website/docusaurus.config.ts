@@ -5,8 +5,8 @@ import type * as Preset from '@docusaurus/preset-classic';
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
 const config: Config = {
-  title: 'vipengele-infra',
-  tagline: 'Declarative infrastructure-as-code for the Wardnet stack',
+  title: 'vpg-infra',
+  tagline: 'The command-line tool of vipengele/infra',
   favicon: 'img/favicon.ico',
 
   future: {
@@ -26,8 +26,7 @@ const config: Config = {
     locales: ['en'],
   },
 
-  // Mermaid powers the topology/architecture diagrams (e.g. the gateway shapes)
-  // — text-maintained, theme-aware rendering instead of ASCII art.
+  // Mermaid code blocks render as theme-aware diagrams.
   markdown: {
     mermaid: true,
   },
@@ -56,7 +55,7 @@ const config: Config = {
       respectPrefersColorScheme: true,
     },
     navbar: {
-      title: 'vipengele-infra',
+      title: 'vpg-infra',
       items: [
         {
           type: 'docSidebar',
@@ -78,8 +77,7 @@ const config: Config = {
           title: 'Docs',
           items: [
             { label: 'Getting Started', to: '/' },
-            { label: 'CLI Reference', to: '/cli/validate' },
-            { label: 'Resource Reference', to: '/resources/network' },
+            { label: 'Installation', to: '/getting-started/installation' },
           ],
         },
         {
