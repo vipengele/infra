@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -246,6 +247,17 @@ func TestSecretSetRefusals(t *testing.T) {
 			assert.Len(t, names(t, filepath.Dir(entry)), 2)
 		})
 	}
+}
+
+func TestReadValueRefusesPipedInputAfterAnInterrupt(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	inv := &spec.Invocation{Env: &spec.Env{Stdin: strings.NewReader("part")}}
+
+	value, err := readValue(ctx, inv, "")
+
+	assert.ErrorIs(t, err, context.Canceled)
+	assert.Nil(t, value)
 }
 
 func TestReplaceFile(t *testing.T) {

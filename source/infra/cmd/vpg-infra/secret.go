@@ -293,6 +293,9 @@ func readValue(ctx context.Context, inv *spec.Invocation, question string) ([]by
 		value, err = readHidden(ctx, inv, question)
 	} else {
 		value, err = io.ReadAll(inv.Env.Stdin)
+		// An interrupt cancels ctx without failing the read, and one that ends the
+		// program writing to the pipe leaves part of the value.
+		err = errors.Join(ctx.Err(), err)
 		value = []byte(strings.TrimSuffix(strings.TrimSuffix(string(value), "\n"), "\r"))
 	}
 	if err != nil {
