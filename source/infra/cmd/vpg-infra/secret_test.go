@@ -277,6 +277,35 @@ func TestReadValueRefusesPipedInputAfterAnInterrupt(t *testing.T) {
 	assert.Nil(t, value)
 }
 
+// lateCancel is a context whose cancellation shows only after the first call of
+// Err, as when an interrupt lands just after the input ends.
+type lateCancel struct {
+	context.Context
+	calls int
+}
+
+func (c *lateCancel) Err() error {
+	c.calls++
+	if c.calls == 1 {
+		return nil
+	}
+	return context.Canceled
+}
+
+func TestSecretSetKeepsTheVaultWhenTheInterruptFollowsTheInput(t *testing.T) {
+	_, recipient, err := secretstore.GenerateIdentity()
+	require.NoError(t, err)
+	content := "kind: vault\nnamespace: shop\nrecipient: " + recipient + "\nsecrets:\n  A: x\n"
+	entry := newManifest(t, map[string]string{"v.yaml": content})
+	inv := spec.NewInvocation(&spec.Env{Stdin: strings.NewReader("part")}, []string{"shop", "A"},
+		map[string]any{"file": entry})
+
+	err = newSecretSet().Run(&lateCancel{Context: context.Background()}, inv)
+
+	assert.ErrorIs(t, err, context.Canceled)
+	assert.Equal(t, content, read(t, filepath.Join(filepath.Dir(entry), "v.yaml")))
+}
+
 func TestCheckPromptedRefusesALineTheTerminalMayHaveCut(t *testing.T) {
 	short := []byte(strings.Repeat("s", maxPromptedValue-1))
 	value, err := checkPrompted(short)

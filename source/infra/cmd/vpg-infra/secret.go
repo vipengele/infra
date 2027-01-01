@@ -166,6 +166,11 @@ func newSecretSet() *spec.Command {
 			if err != nil {
 				return err
 			}
+			// Ctrl-C on a pipeline can deliver the end of the input before it cancels
+			// ctx, so the check in readValue alone can let part of a value through.
+			if err := ctx.Err(); err != nil {
+				return err
+			}
 			if err := v.replace(file.Get(inv), content); err != nil {
 				return err
 			}
