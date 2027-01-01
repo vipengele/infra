@@ -172,6 +172,7 @@ func (l *loader) include(pattern string, line int) {
 		info, err := l.root.Stat(name)
 		switch {
 		case errors.Is(err, fs.ErrNotExist):
+			l.failDangling(name, line)
 		case err != nil:
 			l.fail(l.entry, line, "%w", err)
 		case info.IsDir() && hasMeta(pattern):
@@ -213,7 +214,10 @@ func (l *loader) expand(pattern string, line int) []string {
 		for _, dir := range names {
 			if i > 0 {
 				info, err := l.root.Stat(dir)
-				if err != nil && !errors.Is(err, fs.ErrNotExist) {
+				switch {
+				case errors.Is(err, fs.ErrNotExist):
+					l.failDangling(dir, line)
+				case err != nil:
 					l.fail(l.entry, line, "%w", err)
 				}
 				if err != nil || !info.IsDir() {
@@ -242,6 +246,16 @@ func (l *loader) expand(pattern string, line int) []string {
 		names = next
 	}
 	return names
+}
+
+// failDangling reports name, which Stat does not find, when it is a symlink: the
+// resources it stands for would otherwise be left out without a word. A name
+// that is not there at all is not an error, since a literal segment after a glob
+// may be absent from some folders.
+func (l *loader) failDangling(name string, line int) {
+	if _, err := l.root.Lstat(name); err == nil {
+		l.fail(l.entry, line, "included file %s is a symlink to a file that does not exist", name)
+	}
 }
 
 func hasMeta(pattern string) bool { return strings.ContainsAny(pattern, `*?[\`) }

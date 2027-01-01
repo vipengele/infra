@@ -118,6 +118,30 @@ func TestLoadStaysInsideTheFolder(t *testing.T) {
 	}
 }
 
+func TestLoadReportsADanglingSymlink(t *testing.T) {
+	for title, test := range map[string]struct{ include, link string }{
+		"file":            {"*.yaml", "b.yaml"},
+		"folder":          {"*/r.yaml", "b"},
+		"literal include": {"b.yaml", "b.yaml"},
+	} {
+		t.Run(title, func(t *testing.T) {
+			dir := write(t, map[string]string{
+				"vpg-infra.yaml": entry + "  - a.yaml\n  - '" + test.include + "'\n",
+				"a.yaml":         "kind: vault\n",
+				// A folder without the literal file is skipped.
+				"sub/r.yaml":   "kind: vault\n",
+				"empty/x.yaml": "kind: vault\n",
+			})
+			require.NoError(t, os.Symlink("gone", filepath.Join(dir, test.link)))
+			file := filepath.Join(dir, "vpg-infra.yaml")
+
+			_, err := Load(file)
+
+			require.EqualError(t, err, file+":5: included file "+test.link+" is a symlink to a file that does not exist")
+		})
+	}
+}
+
 func TestLoadRefusesAnEntryFileOutsideItsFolder(t *testing.T) {
 	outside := write(t, map[string]string{"o.yaml": entry + "  - o.yaml\n"})
 	file := filepath.Join(t.TempDir(), "vpg-infra.yaml")
