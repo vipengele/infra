@@ -1,89 +1,14 @@
-name: Install vipengele-infra
-description: Download and install the vipengele-infra binary, the Pulumi CLI, and Pulumi provider plugins
+name: Install vpg-infra
+description: Download and install the vpg-infra binary
 
 inputs:
   version:
-    description: vipengele-infra version to install (omit or set to "latest" for the latest release)
+    description: vpg-infra version to install (omit or set to "latest" for the latest release)
     default: latest
-  pulumi-version:
-    description: >-
-      Pulumi CLI version to install. vipengele-infra drives the CLI through the Automation
-      API, so this pins the engine that writes stack state. Override only to test a
-      new CLI — the default is the version vipengele-infra is validated against.
-    default: "3.280.0"
 
 runs:
   using: composite
   steps:
-    # vipengele-infra is NOT a pure-Go-SDK consumer of Pulumi: `auto.NewLocalWorkspace`
-    # (source/infra/cmd/vipengele-infra/stack.go) is the Automation API, which SHELLS OUT to a `pulumi`
-    # binary on PATH. That dependency was previously implicit — nothing here
-    # installed a CLI, so every consumer silently ran on whatever version its
-    # runner image happened to ship, and a GitHub runner-image roll could change
-    # the deploy engine underneath a pinned vipengele-infra release with no diff anywhere.
-    #
-    # That is exactly how prd broke: image ubuntu24/20260810.271 moved the
-    # preinstalled CLI 3.253.0 -> 3.256.0, and 3.256.0 fails to write the R2
-    # checkpoint with `InvalidDigest: The checksum or Content-MD5 you specified is
-    # not valid` (S3 PutObject 400). The same vipengele-infra v6.1.3 binary succeeded on
-    # the older image the day before.
-    #
-    # We install from vipengele/infra-toolchain-mirror, not from Pulumi, and verify the
-    # download against the SHA256SUMS that mirror published. Pinning alone stops
-    # drift but still leaves a third-party host in the deploy path; mirroring means
-    # the bytes are ours and a pinned version cannot change or vanish. The digest
-    # check is the point of the exercise — fetching from a mirror without verifying
-    # moves the trust rather than establishing it.
-    #
-    # $GITHUB_PATH PREPENDS, so this CLI wins over any preinstalled on the image.
-    - name: Install Pulumi CLI
-      shell: bash
-      env:
-        PULUMI_VERSION: ${{ inputs.pulumi-version }}
-      run: |
-        set -euo pipefail
-
-        case "$(uname -s)/$(uname -m)" in
-          Linux/x86_64)   PLATFORM=linux-x64 ;;
-          Linux/aarch64)  PLATFORM=linux-arm64 ;;
-          Darwin/arm64)   PLATFORM=darwin-arm64 ;;
-          *) echo "::error::no mirrored Pulumi CLI for $(uname -s)/$(uname -m). The mirror carries only the platforms we run; add it in vipengele/infra-toolchain-mirror if this is a real target."; exit 1 ;;
-        esac
-
-        MIRROR="https://github.com/vipengele/infra-toolchain-mirror/releases/download/pulumi-v${PULUMI_VERSION}"
-        ARCHIVE="pulumi-v${PULUMI_VERSION}-${PLATFORM}.tar.gz"
-        DEST="${RUNNER_TEMP}/pulumi-cli"
-        mkdir -p "${DEST}"
-
-        echo "installing Pulumi CLI ${PULUMI_VERSION} (${PLATFORM}) from the mirror..."
-        curl -fsSL -o "${DEST}/${ARCHIVE}" "${MIRROR}/${ARCHIVE}"
-        curl -fsSL -o "${DEST}/SHA256SUMS" "${MIRROR}/SHA256SUMS"
-
-        # Verify ONLY the archive we fetched: SHA256SUMS covers every mirrored
-        # platform, and `sha256sum -c` fails on entries whose files are absent.
-        ( cd "${DEST}" && grep -F " ${ARCHIVE}" SHA256SUMS | sha256sum -c - )
-
-        tar -xzf "${DEST}/${ARCHIVE}" -C "${DEST}"
-        # The archive unpacks to a pulumi/ directory holding the CLI and its
-        # language hosts; they must stay together, so PATH points at that dir.
-        echo "${DEST}/pulumi" >> "$GITHUB_PATH"
-
-    - name: Verify the Pulumi CLI on PATH is the pinned one
-      shell: bash
-      env:
-        PULUMI_VERSION: ${{ inputs.pulumi-version }}
-      run: |
-        set -euo pipefail
-        # Guards the failure this whole change exists to prevent: if PATH ordering
-        # ever resolves to the runner image's CLI instead of ours, fail here with a
-        # clear message rather than silently deploying on an unpinned engine.
-        got="$(pulumi version)"
-        if [ "${got#v}" != "${PULUMI_VERSION}" ]; then
-          echo "::error::pulumi on PATH is ${got}, expected v${PULUMI_VERSION} — the mirrored CLI is not winning PATH resolution"
-          exit 1
-        fi
-        echo "pulumi ${got} (mirrored, verified)"
-
     # Every release's checksums.txt is signed with minisign, and install.sh verifies that
     # signature against the key it embeds before it trusts a checksum. Without minisign on
     # PATH install.sh cannot check it and refuses to install, so the action puts it there first.
@@ -120,13 +45,13 @@ runs:
         chmod +x "${DEST}/${MEMBER}"
         echo "${DEST}/${MEMBER%/*}" >> "$GITHUB_PATH"
 
-    - name: Install vipengele-infra
+    - name: Install vpg-infra
       shell: bash
       env:
         VERSION: ${{ inputs.version }}
       run: |
-        # install.sh is always fetched from the latest release; VIPENGELE_INFRA_VERSION
-        # pins which vipengele-infra binary it installs. install.sh is fetched to a file
+        # install.sh is always fetched from the latest release; VPG_INFRA_VERSION
+        # pins which vpg-infra binary it installs. install.sh is fetched to a file
         # and executed as a separate step, not piped straight from curl into sh,
         # so the whole script is on disk before any of it runs — a response that
         # is truncated or altered mid-flight can't execute the prefix that did
@@ -136,26 +61,22 @@ runs:
         # (go.vipengele.org/update/installscript). It downloads the binary and checksums.txt,
         # verifies checksums.txt.minisig against the release key it embeds (minisign is on
         # PATH from the step above, and the script refuses to install when the signature is
-        # missing or wrong), then verifies the binary's digest. VIPENGELE_INFRA_ALLOW_UNSIGNED
+        # missing or wrong), then verifies the binary's digest. VPG_INFRA_ALLOW_UNSIGNED
         # is deliberately never set here.
         #
         # version must name a RELEASE (vX.Y.Z, optionally with a pre-release
-        # suffix like v6.2.0-rc.1) or "latest". Reject anything else up front: the floating
-        # major alias (`v6`) is a git tag with no release assets, so passing it
-        # here used to surface only as a bare `curl: 404` at the asset URL.
+        # suffix like v7.1.0-rc.1) or "latest". Anything else is rejected up front: the
+        # floating major alias (`v7`) is a git tag with no release assets, and passing it
+        # on would surface only as a missing-asset download error.
         if [[ "${VERSION}" != "latest" && ! "${VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
-          echo "::error::version '${VERSION}' is not a release — use a full release tag (e.g. v6.1.1) or 'latest'." \
-            "A major alias like 'v6' selects the ACTION code in \`uses:\`, but has no release assets to install."
+          echo "::error::version '${VERSION}' is not a release — use a full release tag (e.g. v7.0.0) or 'latest'." \
+            "A major alias like 'v7' selects the ACTION code in \`uses:\`, but has no release assets to install."
           exit 1
         fi
         if [[ "${VERSION}" != "latest" ]]; then
-          export VIPENGELE_INFRA_VERSION="${VERSION}"
+          export VPG_INFRA_VERSION="${VERSION}"
         fi
-        export VIPENGELE_INFRA_INSTALL_DIR="${RUNNER_TEMP}/vipengele-infra-bin"
-        curl -fsSL -o "${RUNNER_TEMP}/vipengele-infra-install.sh" https://github.com/vipengele/infra/releases/latest/download/install.sh
-        sh "${RUNNER_TEMP}/vipengele-infra-install.sh"
-        echo "${VIPENGELE_INFRA_INSTALL_DIR}" >> "$GITHUB_PATH"
-
-    - name: Install provider plugins
-      shell: bash
-      run: vipengele-infra plugins install
+        export VPG_INFRA_INSTALL_DIR="${RUNNER_TEMP}/vpg-infra-bin"
+        curl -fsSL -o "${RUNNER_TEMP}/vpg-infra-install.sh" https://github.com/vipengele/infra/releases/latest/download/install.sh
+        sh "${RUNNER_TEMP}/vpg-infra-install.sh"
+        echo "${VPG_INFRA_INSTALL_DIR}" >> "$GITHUB_PATH"

@@ -156,12 +156,17 @@ jobs:
         run: |
           root="${RUNNER_TEMP}/toleo-assets"
           mkdir -p "${root}/${TAG}"
-          dist=source/infra/dist
-          # The archives and raw binaries sit directly in dist/, named
-          # vipengele-infra*_<version>_<os>_<arch>; the built binaries are in subdirectories
-          # and dist/ also holds goreleaser's own metadata, which does not ship.
-          find "$dist" -maxdepth 1 -type f \( -name 'vipengele-infra*_*' -o -name checksums.txt \) \
-            -exec cp {} "${root}/${TAG}/" \;
+          # goreleaser's artifacts.json maps each release asset name to its file: a raw binary
+          # stays in its build subdirectory under the built binary's own name, so the files in
+          # dist/ alone are not the release. Paths in it are relative to source/infra.
+          jq -r '.[]
+            | select(.type == "Archive" or .type == "Checksum" or (.type == "Binary" and .extra.Format == "binary"))
+            | [.path, .name] | @tsv' source/infra/dist/artifacts.json |
+            while IFS=$'\t' read -r path name; do
+              (cd source/infra && cp "$path" "${root}/${TAG}/${name}")
+            done
+          # Every asset checksums.txt lists is staged, or nothing is tagged.
+          (cd "${root}/${TAG}" && sha256sum -c checksums.txt)
           # install.sh is fetched from releases/latest/download/, so every release carries it.
           cp scripts/install.sh "${root}/${TAG}/install.sh"
           echo "dir=${root}" >> "$GITHUB_OUTPUT"

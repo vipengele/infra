@@ -1,34 +1,22 @@
-# goreleaser configuration for vipengele-infra, run by .github/workflows/toleo-build.yml
+# goreleaser configuration for vpg-infra, run by .github/workflows/toleo-build.yml
 # with `goreleaser release --clean --skip=publish --config .goreleaser.yml` at the release
 # commit, before its tag is pushed. goreleaser signs and uploads nothing: toleo-build.yml
 # hands the archives, raw binaries and checksums.txt to the tag stage, which attaches them to
 # the release's draft GitHub Release, and toleo-ship.yml signs checksums.txt with minisign.
-#
-#
-# Builds two binaries from a single repository:
-#   - vipengele-infra              the CLI
-#   - vipengele-infra-agent        on-host runtime agent (service ExecStart)
-#
-# ADR-0036 retired the bundled pulumi-resource-neon plugin; self-hosted Postgres
-# uses only standard Pulumi provider plugins (hcloud, cloudflare, random), which
-# `vipengele-infra plugins install` pulls from their own releases. vipengele-infra-agent is
-# downloaded onto each host by `vipengele-infra deploy` from the raw archive, pinned to
-# the deploying vipengele-infra version.
 version: 2
 
-project_name: vipengele-infra
+project_name: vpg-infra
 
 before:
   hooks:
     - go mod download
 
 builds:
-  # The CLI also ships for darwin/arm64 — developers run it on their own
-  # machines (and self-update via `vipengele-infra update`); everything else only ever
-  # runs on Linux hosts or CI.
-  - id: vipengele-infra
-    main: ./cmd/vipengele-infra
-    binary: vipengele-infra
+  # Developers run the CLI on their own machines, darwin/arm64 included, and
+  # self-update it via `vpg-infra update`.
+  - id: vpg-infra
+    main: ./cmd/vpg-infra
+    binary: vpg-infra
     env:
       - CGO_ENABLED=0
     goos:
@@ -43,34 +31,19 @@ builds:
     ldflags:
       - -s -w -X main.version={{ .Version }} -X main.commit={{ .Commit }} -X main.date={{ .Date }}
 
-  - id: vipengele-infra-agent
-    main: ./cmd/vipengele-infra-agent
-    binary: vipengele-infra-agent
-    env:
-      - CGO_ENABLED=0
-    goos:
-      - linux
-    goarch:
-      - amd64
-      - arm64
-    ldflags:
-      - -s -w -X main.version={{ .Version }} -X main.commit={{ .Commit }} -X main.date={{ .Date }}
-
-# One archive per binary so consumers download only what they need. A raw
-# archive publishes every binary in uncompressed form for curl-and-run usage.
+# The binary is published both as a compressed archive and raw.
 archives:
-  - id: vipengele-infra
+  - id: vpg-infra
     ids:
-      - vipengele-infra
+      - vpg-infra
     name_template: >-
-      vipengele-infra_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+      vpg-infra_{{ .Version }}_{{ .Os }}_{{ .Arch }}
 
   # Raw, uncompressed binaries — download a single os/arch binary and run it
-  # directly, no extraction step.
+  # directly, no extraction step. "vpg-infra update" and install.sh take this one.
   - id: raw
     ids:
-      - vipengele-infra
-      - vipengele-infra-agent
+      - vpg-infra
     formats:
       - binary
     name_template: >-

@@ -10,9 +10,9 @@ import (
 // value, never an interpolation — and anything that claims no scheme is a static
 // literal.
 //
-//	authorizedKeys:    env:SSH_AUTHORIZED_KEYS      # the deploy process environment
+//	authorizedKeys:    env:SSH_AUTHORIZED_KEYS      # the process environment
 //	STRIPE_SECRET_KEY: vault:STRIPE_SECRET_KEY      # the env's committed secret store
-//	NODE_IP:           ref:compute/edge.publicIp    # another resource's output
+//	UPSTREAM:          ref:<type>/<name>.<output>   # a named resource's output
 //	LOG_LEVEL:         info                         # a literal
 //
 // Which of these a document may actually reach is decided by the Chain its caller
@@ -23,15 +23,15 @@ const (
 	RefScheme   = "ref:"
 )
 
-// refPattern matches ref:<type>/<name>.<output>. The name may itself contain a
-// `global/` prefix (the one allowed cross-scope reference), hence the greedy middle.
+// refPattern matches ref:<type>/<name>.<output>. The name may itself contain
+// slashes, as in a `global/` prefix, hence the greedy middle.
 var refPattern = regexp.MustCompile(`^ref:([a-z]+)/(.+)\.([^.]+)$`)
 
 // Ref is a parsed ref: reference.
 type Ref struct {
-	Type   string // "compute" | "database"
+	Type   string // resource type, lower-case letters
 	Name   string // resource name; may carry a "global/" prefix
-	Output string // output token, e.g. "publicIp"
+	Output string // output token, the part after the last "."
 }
 
 // ParseRef parses a ref: reference. ok is false when raw does not carry the ref:
@@ -43,7 +43,7 @@ func ParseRef(raw string) (Ref, bool, error) {
 	}
 	m := refPattern.FindStringSubmatch(raw)
 	if m == nil {
-		return Ref{}, true, fmt.Errorf("invalid source %q: want ref:<type>/<name>.<output>, e.g. ref:compute/edge.publicIp", raw)
+		return Ref{}, true, fmt.Errorf("invalid source %q: want ref:<type>/<name>.<output>", raw)
 	}
 	return Ref{Type: m[1], Name: m[2], Output: m[3]}, true, nil
 }

@@ -1,5 +1,0 @@
-name: portal
-container: ingress
-ingress: web
-subdomain: my
-spa: true

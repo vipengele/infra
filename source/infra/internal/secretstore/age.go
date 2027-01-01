@@ -1,15 +1,11 @@
 // Package secretstore implements the git-native encrypted secret store of
 // ADR-0017: app secret values live age-encrypted in the consumer repo at
-// resources/<env>/secrets.enc.yaml, keyed by (container, KEY), encrypted to a
-// committed X25519 recipient recorded in the store file itself. The `vipengele-infra
-// secret` CLI is the only writer of the store; `vipengele-infra deploy` is the only
-// reader that decrypts (with the master identity from VIPENGELE_INFRA_SECRETS_KEY) and
-// the only writer of the provider — the CLI never touches the provider, so a
-// value reaches it exclusively when the store change merges and deploys.
+// resources/<env>/secrets.enc.yaml, keyed by (service, KEY), encrypted to a
+// committed X25519 recipient recorded in the store file itself. Only the holder of
+// the matching master identity can decrypt them.
 //
-// This is native X25519 age, deliberately separate from internal/agehost (the
-// SSH-host-key flavour used for the credential delivery contract): the two key
-// shapes must never be interchangeable.
+// Identities and recipients are native X25519 age keys; no other key type is
+// accepted.
 package secretstore
 
 import (
@@ -23,15 +19,14 @@ import (
 	"filippo.io/age/armor"
 )
 
-// IdentityEnvVar is the environment variable the deploy (and rekey) read the
-// age master identity from. Its value is the AGE-SECRET-KEY-… string printed
-// once by `vipengele-infra secret init`.
-const IdentityEnvVar = "VIPENGELE_INFRA_SECRETS_KEY"
+// IdentityEnvVar is the environment variable the age master identity is read
+// from. Its value is an AGE-SECRET-KEY-… string.
+const IdentityEnvVar = "VPG_INFRA_SECRETS_KEY"
 
 // GenerateIdentity mints a fresh X25519 age key pair, returning the private
 // identity (AGE-SECRET-KEY-…) and its public recipient (age1…).
 func GenerateIdentity() (identity, recipient string, err error) {
-	id, err := age.GenerateX25519Identity() //nolint:staticcheck // SA1019: the store's key format is X25519; moving to hybrid keys is a separate migration
+	id, err := age.GenerateX25519Identity() //nolint:staticcheck // SA1019: the store's key format is X25519, not a hybrid key
 	if err != nil {
 		return "", "", fmt.Errorf("generate age identity: %w", err)
 	}
@@ -97,7 +92,7 @@ func Decrypt(armored, identity string) ([]byte, error) {
 func IdentityFromEnv() (string, error) {
 	id := strings.TrimSpace(os.Getenv(IdentityEnvVar))
 	if id == "" {
-		return "", fmt.Errorf("%s is unset — set it to the age master identity (AGE-SECRET-KEY-…) printed by `vipengele-infra secret init`", IdentityEnvVar)
+		return "", fmt.Errorf("%s is unset — set it to the age master identity (AGE-SECRET-KEY-…)", IdentityEnvVar)
 	}
 	return id, nil
 }

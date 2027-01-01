@@ -45,26 +45,6 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 25
-    # Grouped dependencies share a single PR. A group exists when its members
-    # must move together: landing one alone breaks the default branch, and the
-    # sibling PR then fails that same broken check — so auto-merge cannot
-    # recover on its own.
-    groups:
-      # The pulumi core modules are released in lockstep and must move
-      # together: sdk/v3 and pkg/v3 share an internal API
-      # (plugin.NewContextWithRoot et al.), and pulumi-go-provider tracks
-      # pulumi/pkg/v3's codegen/schema types. Bumping any one alone produces
-      # an unbuildable tree.
-      #
-      # applies_to keeps this to routine version updates, so a security
-      # advisory on any of these is still raised as its own immediate PR
-      # rather than waiting to be batched.
-      pulumi:
-        applies-to: version-updates
-        patterns:
-          - "github.com/pulumi/pulumi"
-          - "github.com/pulumi/pulumi/*"
-          - "github.com/pulumi/pulumi-go-provider"
 
   # The Docusaurus docs site. Deliberately out of scope for bulwark
   # (.bulwark.yml sets typescript.enabled: false), but its dependencies

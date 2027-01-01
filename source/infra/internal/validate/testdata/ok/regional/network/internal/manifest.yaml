@@ -1,7 +1,0 @@
-name: internal
-container: ingress
-provider: hetzner
-cidr: 10.0.0.0/16
-subnets:
-  - name: internal
-    cidr: 10.0.1.0/26

@@ -19,7 +19,7 @@ const (
 )
 
 // goreleaserConfig is the part of .goreleaser.yml that names the release
-// assets "vipengele-infra update" looks for.
+// assets "vpg-infra update" looks for.
 type goreleaserConfig struct {
 	ProjectName string `yaml:"project_name"`
 	Builds      []struct {
@@ -53,7 +53,7 @@ func renderGoReleaser(t *testing.T, tmpl, binary, goos, goarch string) string {
 		t.Fatalf("parsing %q: %v", tmpl, err)
 	}
 	var b strings.Builder
-	data := map[string]string{"ProjectName": "vipengele-infra", "Binary": binary, "Os": goos, "Arch": goarch, "Version": "7.0.0", "Tag": "v7.0.0"}
+	data := map[string]string{"ProjectName": "vpg-infra", "Binary": binary, "Os": goos, "Arch": goarch, "Version": "7.0.0", "Tag": "v7.0.0"}
 	if err := tp.Execute(&b, data); err != nil {
 		t.Fatalf("rendering %q: %v", tmpl, err)
 	}
@@ -91,7 +91,7 @@ func TestGoReleaserAssetsAreTheOnesBaseSelects(t *testing.T) {
 		ignore map[[2]string]bool
 	}
 	for _, b := range gr.Builds {
-		if b.ID != "vipengele-infra" {
+		if b.ID != "vpg-infra" {
 			continue
 		}
 		cli.binary, cli.goos, cli.goarch = b.Binary, b.GOOS, b.GOARCH
@@ -100,8 +100,8 @@ func TestGoReleaserAssetsAreTheOnesBaseSelects(t *testing.T) {
 			cli.ignore[[2]string{ig.GOOS, ig.GOARCH}] = true
 		}
 	}
-	if cli.binary != "vipengele-infra" {
-		t.Fatalf("no build with the id and binary vipengele-infra in %s", goreleaserPath)
+	if cli.binary != "vpg-infra" {
+		t.Fatalf("no build with the id and binary vpg-infra in %s", goreleaserPath)
 	}
 
 	var rawArchive string
@@ -132,9 +132,9 @@ func TestGoReleaserAssetsAreTheOnesBaseSelects(t *testing.T) {
 	)
 
 	want := map[[2]string]string{
-		{"darwin", "arm64"}: "vipengele-infra_7.0.0_darwin_arm64",
-		{"linux", "amd64"}:  "vipengele-infra_7.0.0_linux_amd64",
-		{"linux", "arm64"}:  "vipengele-infra_7.0.0_linux_arm64",
+		{"darwin", "arm64"}: "vpg-infra_7.0.0_darwin_arm64",
+		{"linux", "amd64"}:  "vpg-infra_7.0.0_linux_amd64",
+		{"linux", "arm64"}:  "vpg-infra_7.0.0_linux_arm64",
 	}
 	if len(names) != len(want) {
 		t.Fatalf("GoReleaser builds the CLI for %d platforms, want %d: %v", len(names), len(want), names)

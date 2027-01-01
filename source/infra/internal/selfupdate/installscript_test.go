@@ -19,8 +19,8 @@ const installScriptPath = "../../../../scripts/install.sh"
 var updateInstallScript = flag.Bool("update-install-script", false, "rewrite install.sh with what installscript renders")
 
 // renderedInstallScript is the script go.vipengele.org/update/installscript
-// renders from the update.Config vipengele-infra updates itself with, so the
-// installer and "vipengele-infra update" trust the same key and name the same
+// renders from the update.Config vpg-infra updates itself with, so the
+// installer and "vpg-infra update" trust the same key and name the same
 // assets.
 func renderedInstallScript(t *testing.T) string {
 	t.Helper()
@@ -45,7 +45,7 @@ func TestInstallScriptIsWhatInstallscriptRenders(t *testing.T) {
 		t.Fatal(err)
 	}
 	if string(got) != want {
-		t.Error("scripts/install.sh differs from what installscript renders for vipengele-infra; regenerate it with " +
+		t.Error("scripts/install.sh differs from what installscript renders for vpg-infra; regenerate it with " +
 			"`go test ./internal/selfupdate -run TestInstallScript -update-install-script`")
 	}
 }
@@ -60,7 +60,7 @@ func TestInstallScriptIsExecutable(t *testing.T) {
 	}
 }
 
-func TestInstallScriptVerifiesWhatVipengeleInfraReleases(t *testing.T) {
+func TestInstallScriptVerifiesWhatVpgInfraReleases(t *testing.T) {
 	script, err := os.ReadFile(installScriptPath)
 	if err != nil {
 		t.Fatal(err)
@@ -77,9 +77,9 @@ func TestInstallScriptVerifiesWhatVipengeleInfraReleases(t *testing.T) {
 		"the key every release is signed with": keyLine,
 		"the checksums file":                   "checksums='checksums.txt'",
 		"the signature of the checksums file":  "checksums.minisig",
-		"the explicit way to skip signatures":  "VIPENGELE_INFRA_ALLOW_UNSIGNED",
-		"the version override":                 "VIPENGELE_INFRA_VERSION",
-		"the install directory override":       "VIPENGELE_INFRA_INSTALL_DIR",
+		"the explicit way to skip signatures":  "VPG_INFRA_ALLOW_UNSIGNED",
+		"the version override":                 "VPG_INFRA_VERSION",
+		"the install directory override":       "VPG_INFRA_INSTALL_DIR",
 	} {
 		if !strings.Contains(string(script), want) {
 			t.Errorf("install.sh does not carry %s (%q)", name, want)

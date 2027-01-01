@@ -1,7 +1,0 @@
-# host: bridge is a multi-instance compute; services require a single-instance host -> FAIL.
-name: api
-container: core
-host: bridge
-type: raw
-user: api
-pki: wardnet-mesh
