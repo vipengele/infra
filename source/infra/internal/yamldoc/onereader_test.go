@@ -27,7 +27,7 @@ var decodeFuncs = map[string]bool{"Unmarshal": true, "NewDecoder": true}
 // straight past a textual match — and a guard with a hole in it is the same worthless
 // assurance as a doc comment.
 //
-// Adding a new YAML file to vipengele-infra means calling yamldoc.Read/Parse and choosing what
+// Adding a new YAML file to vpg-infra means calling yamldoc.Read/Parse and choosing what
 // its leaves mean — Decode (literal), DecodeStrict (literal, unknown keys rejected), or
 // DecodeResolved (resolved through a chain). That choice is the point: it is where a
 // caller says what a file's references may reach.

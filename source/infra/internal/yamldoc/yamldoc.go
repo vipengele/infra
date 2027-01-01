@@ -1,5 +1,5 @@
-// Package yamldoc is the single YAML reader in vipengele-infra. EVERY YAML file — the ones an
-// operator authors and the ones vipengele-infra writes itself — is parsed here, into a document
+// Package yamldoc is the single YAML reader in vpg-infra. EVERY YAML file — the ones an
+// operator authors and the ones vpg-infra writes itself — is parsed here, into a document
 // of nodes whose leaves are Scalars rather than strings. Nothing else in the codebase
 // calls yaml.Unmarshal; TestYamldocIsTheOnlyReader enforces that, because a claim in a
 // doc comment is not a guarantee.
@@ -25,7 +25,7 @@
 //
 // This is why the reader needs no exceptions, no lenient mode and no opt-out. A
 // file whose leaves nobody resolves — an encrypted store, a Grafana dashboard, a
-// file vipengele-infra wrote itself — is read through the same reader and comes back
+// file vpg-infra wrote itself — is read through the same reader and comes back
 // verbatim, because nothing asked for a resolved value. Reading and resolving are
 // separate acts.
 //

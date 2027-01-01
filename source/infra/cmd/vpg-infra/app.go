@@ -22,12 +22,12 @@ type buildInfo struct {
 // App.
 type appOptions struct {
 	// Update, when set, is applied to the update Config before anything uses it,
-	// so it reaches both "vipengele-infra update" and the background check.
+	// so it reaches both "vpg-infra update" and the background check.
 	// Tests set its seams: HTTPClient, StateDir, Now, IsTerminal and Getenv.
 	Update func(*update.Config)
 }
 
-// info is the build information "vipengele-infra version" prints: the running
+// info is the build information "vpg-infra version" prints: the running
 // binary's, as buildinfo.Read reports it, with the stamped version normalised
 // by selfupdate.Version and the stamped commit and date wherever they are set.
 func (b buildInfo) info() buildinfo.Info {
@@ -42,10 +42,11 @@ func (b buildInfo) info() buildinfo.Info {
 	return info
 }
 
-// newApp returns the App: vipengele-infra's identity, build information,
-// standard flags and directory layout, the "update" command, and the background
-// update check around every command. The root, its standard flags and the
-// "version" and "completion" commands belong to the App.
+// newApp returns the App: vpg-infra's identity, build information,
+// standard flags (JSON output and logging among them) and directory layout, the
+// "update" command, and the background update check around every command. The
+// root, its standard flags and the "version" and "completion" commands belong to
+// the App.
 func newApp(b buildInfo, opts appOptions) *vcli.App {
 	base := selfupdate.Base(b.Version)
 	if opts.Update != nil {
@@ -53,7 +54,7 @@ func newApp(b buildInfo, opts appOptions) *vcli.App {
 	}
 	checkBefore, checkAfter, err := base.UpdateCheckHooks()
 	if err != nil {
-		panic(fmt.Sprintf("vipengele-infra: invalid update configuration: %v", err))
+		panic(fmt.Sprintf("vpg-infra: invalid update configuration: %v", err))
 	}
 
 	app := vcli.New(selfupdate.Identity(),
@@ -62,6 +63,8 @@ func newApp(b buildInfo, opts appOptions) *vcli.App {
 		vcli.WithQuiet(),
 		vcli.WithNoColor(),
 		vcli.WithCompletion(),
+		vcli.WithLogging(),
+		vcli.WithJSON(),
 		vcli.WithPathsLayout(selfupdate.PathsLayout),
 		vcli.WithPreRun(checkBefore),
 		vcli.WithPostRun(checkAfter),

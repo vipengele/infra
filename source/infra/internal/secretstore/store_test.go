@@ -33,7 +33,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 
 	b, err := os.ReadFile(path)
 	require.NoError(t, err)
-	assert.True(t, strings.HasPrefix(string(b), "# managed by `vipengele-infra secret`"),
+	assert.True(t, strings.HasPrefix(string(b), "# managed by vpg-infra"),
 		"saved store must carry the do-not-edit header")
 }
 

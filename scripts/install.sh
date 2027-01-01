@@ -2,17 +2,17 @@
 # Installs a command-line tool from its GitHub releases: the binary, then its shell completion.
 #
 # Environment:
-#   VIPENGELE_INFRA_VERSION        the release to install, as v1.2.3 or 1.2.3; the latest when unset
-#   VIPENGELE_INFRA_INSTALL_DIR    the directory the binary is placed in; $HOME/.local/bin when unset
-#   VIPENGELE_INFRA_BASE_URL       the server releases are downloaded from; https://github.com when unset
-#   VIPENGELE_INFRA_NO_COMPLETION  1 skips installing the shell completion
-#   VIPENGELE_INFRA_ALLOW_UNSIGNED 1 installs on the checksum alone when minisign is not installed
+#   VPG_INFRA_VERSION        the release to install, as v1.2.3 or 1.2.3; the latest when unset
+#   VPG_INFRA_INSTALL_DIR    the directory the binary is placed in; $HOME/.local/bin when unset
+#   VPG_INFRA_BASE_URL       the server releases are downloaded from; https://github.com when unset
+#   VPG_INFRA_NO_COMPLETION  1 skips installing the shell completion
+#   VPG_INFRA_ALLOW_UNSIGNED 1 installs on the checksum alone when minisign is not installed
 #
 # The asset is verified against the release's checksums file before it is extracted or installed.
 # The checksums file is verified first, against its minisign signature and the trusted keys.
 set -eu
 
-name='vipengele-infra'
+name='vpg-infra'
 owner='vipengele'
 repo='infra'
 
@@ -152,18 +152,18 @@ aarch64 | arm64) arch=arm64 ;;
 *) fail "unsupported architecture: $(uname -m)" ;;
 esac
 
-base=${VIPENGELE_INFRA_BASE_URL:-https://github.com}
+base=${VPG_INFRA_BASE_URL:-https://github.com}
 base=${base%/}
 
-install_dir=${VIPENGELE_INFRA_INSTALL_DIR:-}
+install_dir=${VPG_INFRA_INSTALL_DIR:-}
 if [ -z "$install_dir" ]; then
-	[ -n "${HOME:-}" ] || fail "HOME is not set; set VIPENGELE_INFRA_INSTALL_DIR to the directory to install into"
+	[ -n "${HOME:-}" ] || fail "HOME is not set; set VPG_INFRA_INSTALL_DIR to the directory to install into"
 	install_dir=$HOME/.local/bin
 fi
 
 tmp=$(mktemp -d 2>/dev/null || mktemp -d -t "$name")
 
-tag=${VIPENGELE_INFRA_VERSION:-}
+tag=${VPG_INFRA_VERSION:-}
 if [ -n "$tag" ]; then
 	case $tag in
 	v*) ;;
@@ -184,8 +184,8 @@ case $tag in
 esac
 version=${tag#v}
 
-asset='vipengele-infra_'"${version}"'_'"${os}"'_'"${arch}"
-asset_url=$base/$owner/$repo/releases/download/$tag/'vipengele-infra_'"${version}"'_'"${os}"'_'"${arch}"
+asset='vpg-infra_'"${version}"'_'"${os}"'_'"${arch}"
+asset_url=$base/$owner/$repo/releases/download/$tag/'vpg-infra_'"${version}"'_'"${os}"'_'"${arch}"
 checksums='checksums.txt'
 checksums_url=$base/$owner/$repo/releases/download/$tag/'checksums.txt'
 
@@ -216,7 +216,7 @@ esac
 
 # The checksums file is believed only once its signature verifies under one of the trusted keys.
 # Without minisign the signature cannot be checked, and the checksum alone is enough only when the
-# user says so, through VIPENGELE_INFRA_ALLOW_UNSIGNED=1 or a "y" or "yes" typed at the terminal; with
+# user says so, through VPG_INFRA_ALLOW_UNSIGNED=1 or a "y" or "yes" typed at the terminal; with
 # neither, the install stops. The prompt reads /dev/tty because under `curl | sh` standard input
 # is the script itself, and /dev/tty is usable only when opening it succeeds: a process with no
 # controlling terminal fails to open it even though it exists.
@@ -231,18 +231,18 @@ if command -v minisign >/dev/null 2>&1; then
 	[ -n "$verified" ] || fail "the signature $signature does not verify $checksums under any trusted key; nothing was installed"
 else
 	warn "minisign is not installed, so the signature of $checksums cannot be checked"
-	if [ "${VIPENGELE_INFRA_ALLOW_UNSIGNED:-}" = 1 ]; then
-		warn "VIPENGELE_INFRA_ALLOW_UNSIGNED=1: installing on the checksum alone"
+	if [ "${VPG_INFRA_ALLOW_UNSIGNED:-}" = 1 ]; then
+		warn "VPG_INFRA_ALLOW_UNSIGNED=1: installing on the checksum alone"
 	elif (: </dev/tty) 2>/dev/null; then
 		printf '%s: install %s verified by its checksum alone? [y/N] ' "$name" "$tag" >/dev/tty
 		answer=
 		read -r answer </dev/tty || answer=
 		case $answer in
 		[yY] | [yY][eE][sS]) ;;
-		*) fail "the install was declined; nothing was installed. Install minisign to check the signature, or set VIPENGELE_INFRA_ALLOW_UNSIGNED=1 to install on the checksum alone" ;;
+		*) fail "the install was declined; nothing was installed. Install minisign to check the signature, or set VPG_INFRA_ALLOW_UNSIGNED=1 to install on the checksum alone" ;;
 		esac
 	else
-		fail "the signature cannot be checked and there is no terminal to ask; nothing was installed. Install minisign to check the signature, or set VIPENGELE_INFRA_ALLOW_UNSIGNED=1 to install on the checksum alone"
+		fail "the signature cannot be checked and there is no terminal to ask; nothing was installed. Install minisign to check the signature, or set VPG_INFRA_ALLOW_UNSIGNED=1 to install on the checksum alone"
 	fi
 fi
 
@@ -287,7 +287,7 @@ if [ -z "$on_path" ]; then
 	warn "$install_dir is not on PATH; add it to run $name by name"
 fi
 
-# completion_target SHELL selects where the completion script of vipengele-infra
+# completion_target SHELL selects where the completion script of vpg-infra
 # is installed for SHELL: zsh, bash, fish or powershell.
 #
 # On success it sets COMPLETION_PATH to the file, COMPLETION_NOTE to what the user has to do for
@@ -336,10 +336,28 @@ _ci_clean() {
 	_ci_clean_out=${_ci_out:-.}
 }
 
+# Replace every occurrence of $2 in $1 with $3 for the example in the note.
+_ci_escape() {
+	_ci_rest=$1
+	_ci_escaped=
+	while :; do
+		case $_ci_rest in
+		*"$2"*)
+			_ci_escaped=$_ci_escaped${_ci_rest%%"$2"*}$3
+			_ci_rest=${_ci_rest#*"$2"}
+			;;
+		*)
+			_ci_escaped=$_ci_escaped$_ci_rest
+			break
+			;;
+		esac
+	done
+}
+
 completion_target() {
 	COMPLETION_PATH=
 	COMPLETION_NOTE=
-	_ci_name='vipengele-infra'
+	_ci_name='vpg-infra'
 	_ci_home=${HOME:-}
 	case ${1:-} in
 	zsh)
@@ -360,7 +378,8 @@ completion_target() {
 			_ci_dir=$_ci_clean_out
 			_ci_clean "$_ci_home/.zsh/completions/_$_ci_name"
 			COMPLETION_PATH=$_ci_clean_out
-			COMPLETION_NOTE="add $_ci_dir to fpath before compinit runs, as in fpath=($_ci_dir \$fpath) in ~/.zshrc"
+			_ci_escape "$_ci_dir" "'" "'\\''"
+			COMPLETION_NOTE="add $_ci_dir to fpath before compinit runs, as in fpath=('$_ci_escaped' \$fpath) in ~/.zshrc"
 		fi
 		;;
 	bash)
@@ -388,7 +407,11 @@ completion_target() {
 		else
 			_ci_clean "$_ci_base/powershell/Completions/$_ci_name.ps1"
 			COMPLETION_PATH=$_ci_clean_out
-			COMPLETION_NOTE="dot-source $COMPLETION_PATH from \$PROFILE, as in . '$COMPLETION_PATH'"
+			_ci_escaped=$COMPLETION_PATH
+			for _ci_quote in "'" '‘' '’' '‚' '‛'; do
+				_ci_escape "$_ci_escaped" "$_ci_quote" "$_ci_quote$_ci_quote"
+			done
+			COMPLETION_NOTE="dot-source $COMPLETION_PATH from \$PROFILE, as in . '$_ci_escaped'"
 		fi
 		;;
 	*)
@@ -445,6 +468,6 @@ install_completion() {
 	fi
 }
 
-if [ "${VIPENGELE_INFRA_NO_COMPLETION:-}" != 1 ]; then
+if [ "${VPG_INFRA_NO_COMPLETION:-}" != 1 ]; then
 	install_completion
 fi

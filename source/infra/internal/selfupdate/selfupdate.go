@@ -1,8 +1,8 @@
-// Package selfupdate builds the go.vipengele.org/update Config vipengele-infra
+// Package selfupdate builds the go.vipengele.org/update Config vpg-infra
 // updates itself with: the identity the releases are read under, the key they
 // are verified against and the names of the assets .goreleaser.yml publishes.
 // The install script is rendered from the same Config, so the installer and
-// "vipengele-infra update" trust the same key and name the same assets.
+// "vpg-infra update" trust the same key and name the same assets.
 package selfupdate
 
 import (
@@ -17,40 +17,40 @@ import (
 )
 
 // publicKey is the minisign public key every release's checksums.txt is signed
-// with. It is the only key "vipengele-infra update" and install.sh trust: a
+// with. It is the only key "vpg-infra update" and install.sh trust: a
 // release signed with any other key is refused. toleo-ship.yml verifies each
 // signature against this file before it uploads it.
 //
 //go:embed minisign.pub
 var publicKey string
 
-// PathsLayout is the directory layout of every directory vipengele-infra
+// PathsLayout is the directory layout of every directory vpg-infra
 // resolves. XDG on every operating system keeps the configuration at
-// $XDG_CONFIG_HOME/vipengele-infra, or ~/.config/vipengele-infra, and the
-// update state at $XDG_STATE_HOME/vipengele-infra, or
-// ~/.local/state/vipengele-infra, on macOS as well as on Linux.
+// $XDG_CONFIG_HOME/vpg-infra, or ~/.config/vpg-infra, and the
+// update state at $XDG_STATE_HOME/vpg-infra, or
+// ~/.local/state/vpg-infra, on macOS as well as on Linux.
 const PathsLayout = paths.LayoutXDG
 
 // AssetTemplate names the release asset selected on each platform: the raw
-// binary, vipengele-infra_<version>_<os>_<arch>.
+// binary, vpg-infra_<version>_<os>_<arch>.
 const AssetTemplate = "{name}_{version}_{os}_{arch}"
 
 // ChecksumsAsset names the checksums file of a release. Its signature is
 // checksums.txt.minisig.
 const ChecksumsAsset = "checksums.txt"
 
-// Identity is vipengele-infra's identity as the vipengele libraries know it.
-// Its EnvPrefix names the VIPENGELE_INFRA_* variables: VIPENGELE_INFRA_HOME,
-// VIPENGELE_INFRA_NO_COLOR, VIPENGELE_INFRA_VERSION and the per-key
+// Identity is vpg-infra's identity as the vipengele libraries know it.
+// Its EnvPrefix names the VPG_INFRA_* variables: VPG_INFRA_HOME,
+// VPG_INFRA_NO_COLOR, VPG_INFRA_VERSION and the per-key
 // configuration overrides. Owner and Repo name the GitHub repository releases
 // are read from.
 func Identity() spec.Identity {
 	return spec.Identity{
-		Name:      "vipengele-infra",
+		Name:      "vpg-infra",
 		Owner:     "vipengele",
 		Repo:      "infra",
-		EnvPrefix: "VIPENGELE_INFRA",
-		DirName:   "vipengele-infra",
+		EnvPrefix: "VPG_INFRA",
+		DirName:   "vpg-infra",
 	}
 }
 

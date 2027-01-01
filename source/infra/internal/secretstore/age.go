@@ -21,7 +21,7 @@ import (
 
 // IdentityEnvVar is the environment variable the age master identity is read
 // from. Its value is an AGE-SECRET-KEY-… string.
-const IdentityEnvVar = "VIPENGELE_INFRA_SECRETS_KEY"
+const IdentityEnvVar = "VPG_INFRA_SECRETS_KEY"
 
 // GenerateIdentity mints a fresh X25519 age key pair, returning the private
 // identity (AGE-SECRET-KEY-…) and its public recipient (age1…).
@@ -92,7 +92,7 @@ func Decrypt(armored, identity string) ([]byte, error) {
 func IdentityFromEnv() (string, error) {
 	id := strings.TrimSpace(os.Getenv(IdentityEnvVar))
 	if id == "" {
-		return "", fmt.Errorf("%s is unset — set it to the age master identity (AGE-SECRET-KEY-…) printed by `vipengele-infra secret init`", IdentityEnvVar)
+		return "", fmt.Errorf("%s is unset — set it to the age master identity (AGE-SECRET-KEY-…)", IdentityEnvVar)
 	}
 	return id, nil
 }

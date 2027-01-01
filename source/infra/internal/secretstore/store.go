@@ -18,7 +18,7 @@ const FileName = "secrets.enc.yaml"
 
 // header is prepended to every saved store file. The store is machine-managed:
 // hand-edits cannot produce valid ciphertext and would only corrupt entries.
-const header = "# managed by `vipengele-infra secret` — do not edit by hand\n"
+const header = "# managed by vpg-infra — do not edit by hand\n"
 
 // ErrNotFound reports that the store file does not exist for the environment.
 var ErrNotFound = errors.New("secret store not found")
@@ -38,8 +38,8 @@ type Store struct {
 	// entry. Per-value ciphertext (not a whole-file blob) keeps diffs reviewable
 	// and lets one key rotate without touching its neighbours.
 	Services map[string]map[string]string `yaml:"services,omitempty"`
-	// Reserved holds vipengele-infra-internal, env-level secrets that are NOT service
-	// secrets: they are referenced by no service and consumed by vipengele-infra
+	// Reserved holds vpg-infra-internal, env-level secrets that are NOT service
+	// secrets: they are referenced by no service and consumed by vpg-infra
 	// itself. Their own namespace (keyed by reserved-namespace -> KEY) means a user
 	// service may freely use ANY name without colliding with one.
 	Reserved map[string]map[string]string `yaml:"reserved,omitempty"`
@@ -80,7 +80,7 @@ func Load(path string) (*Store, error) {
 		return nil, fmt.Errorf("parse secret store: %w", err)
 	}
 	if s.Recipient == "" {
-		return nil, fmt.Errorf("secret store %s has no recipient — the file is corrupt or was not created by `vipengele-infra secret init`", path)
+		return nil, fmt.Errorf("secret store %s has no recipient — the file is corrupt or was not created by vpg-infra", path)
 	}
 	// A store still carrying the pre-ADR-0040 `containers:` block has not been
 	// migrated. Fail here rather than in one caller, so every reader inherits the

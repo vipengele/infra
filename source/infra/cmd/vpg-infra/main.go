@@ -1,4 +1,4 @@
-// Command vipengele-infra is the entrypoint for the vipengele-infra CLI.
+// Command vpg-infra is the entrypoint for the vpg-infra CLI.
 package main
 
 import "os"
