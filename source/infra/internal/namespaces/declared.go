@@ -54,6 +54,7 @@ const (
 
 // objectCounts is the most objects of each kind a declared namespace holds. It
 // holds no volume claim, since a claim's data is on one node and in no backup.
+// The Job count includes the finished Jobs a CronJob keeps.
 var objectCounts = map[string]string{
 	"persistentvolumeclaims":             "0",
 	"pods":                               "50",
@@ -61,7 +62,7 @@ var objectCounts = map[string]string{
 	"configmaps":                         "50",
 	"secrets":                            "50",
 	"count/deployments.apps":             "20",
-	"count/jobs.batch":                   "20",
+	"count/jobs.batch":                   "60",
 	"count/cronjobs.batch":               "10",
 	"count/ingressroutes.traefik.io":     "50",
 	"count/middlewares.traefik.io":       "50",

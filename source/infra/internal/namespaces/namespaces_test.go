@@ -78,6 +78,7 @@ func TestRender(t *testing.T) {
 	assert.Equal(t, "20Gi", hard["limits.ephemeral-storage"])
 	assert.Equal(t, "0", hard["persistentvolumeclaims"])
 	assert.Equal(t, "20", hard["count/certificates.cert-manager.io"])
+	assert.Equal(t, "60", hard["count/jobs.batch"])
 
 	affinity := objects["ResourceQuota/shop/"+affinityQuotaName]
 	require.NotNil(t, affinity)

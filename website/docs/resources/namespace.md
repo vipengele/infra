@@ -73,7 +73,8 @@ This is what a declared namespace is held to on the cluster. No command deploys 
 | Pods | 50 |
 | Services | 30 |
 | ConfigMaps, Secrets | 50 each |
-| Deployments, Jobs | 20 each |
+| Deployments | 20 |
+| Jobs, counting finished ones, such as those a CronJob keeps | 60 |
 | CronJobs | 10 |
 | IngressRoutes, Middlewares | 50 each |
 | Certificates | 20 |
