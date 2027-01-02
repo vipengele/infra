@@ -22,3 +22,14 @@ exemptions:
       - source/infra/go.sum
       - website/package-lock.json
     versions: patch-and-minor
+  - name: product-code
+    reason: Product code and its docs, covered by CI, lydite's gates and the posted panel review.
+    paths:
+      - source/infra/**
+      - website/docs/**
+      - website/sidebars.ts
+      - docs/adr/**
+      - docs/ARCHITECTURE.md
+      - .agentic-toolkit/**
+      - README.md
+      - CONTEXT.md
