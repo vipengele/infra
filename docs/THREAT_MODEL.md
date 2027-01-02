@@ -38,7 +38,8 @@ wrote it.
 |---|---|---|
 | This project's own release binaries | `scripts/install.sh`, `internal/selfupdate` | the release's minisign signature, then the checksum |
 | A pull request, a fork or an issue | CI | it runs without stored secrets, as the next section says |
-| A manifest and the files it includes | `internal/manifest`, `internal/resource`, `internal/validate`, the `secret` commands, `deploy`, `vault key set` | as the next section says |
+| A manifest and the files it includes | `internal/manifest`, `internal/resource`, `internal/validate`, the `secret` commands | as "Untrusted manifests" says |
+| The cloud manifest that names a cluster | `deploy`, `vault key set` | read as "Untrusted manifests" says, then acted on as "Reaching and changing a cluster" says |
 | The node's kubeconfig | `internal/connect` | `ssh` checks the host key, and decoding refuses any field but the expected ones |
 | The minisign download | `action.yml`, `.github/workflows/toleo-ship.yml` | a SHA-256 pinned in this repository |
 
@@ -49,7 +50,8 @@ an attacker.
 
 - Only files inside the entry file's folder are read, through `os.Root`, so neither a path nor a symlink
   leaves it. Only regular files are opened.
-- Nothing is executed, no `env:` or `vault:` value is resolved, and no network connection or key is needed.
+- Nothing is executed and no `env:` or `vault:` value is resolved. `validate` needs no network connection and
+  no key.
 - A message does not quote a value from a file, so a secret pasted where it does not belong stays out of the
   CI log. Names of files and of unknown fields do appear.
 - A file built to be large or slow to check costs the time of its own CI job.
@@ -126,6 +128,7 @@ an attacker.
 |---|---|---|
 | Anyone who can commit to a consumer repository can replace a secret or a vault's `recipient`. Whoever changes the `recipient` can read the values set from then on, but not those already stored | encrypting needs only the public key | changes to vaults are reviewed before they merge, and `secret set` runs only on a checkout whose `recipient` was reviewed or checked (the command prints it) |
 | Anyone with administrator rights on a cluster, or root on its node, can read every secret a manifest puts there (ADR 0048) | the cluster holds the secrets its services run with; encryption at rest protects a copy of the datastore only | those rights are held only by people trusted with every secret |
+| Whoever can change the cloud manifest's `name` or `base_domain` chooses the host that receives a vault key and the administrator writes of `deploy` and `vault key set` | the manifest is what names the cluster, and `ssh` refuses a host whose key is not already known | both commands run only on a reviewed checkout, and `ssh` trusts only host keys the user checked |
 | CI runs the owner's own tools, such as `gt` and `toleo`, at moving versions | their owner is this repository's owner | every third-party action or download is pinned |
 | Dependabot's minor and patch updates merge without being read | the waiting period gives a bad release time to surface | the waiting period and passing checks stay, and a person merges a major version |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
