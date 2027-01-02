@@ -6,6 +6,13 @@
       "pass": 1,
       "step": "pass",
       "time": "2027-01-02T00:14:27Z"
+    },
+    {
+      "fingerprint": "0e37cba5cffa",
+      "head": "9efe14a55a65375e3d28a440cb3764b10f7d69a3",
+      "pass": 1,
+      "step": "pass",
+      "time": "2027-01-02T00:14:29Z"
     }
   ],
   "branch": "feat/backlog-457-v7-manifests",
