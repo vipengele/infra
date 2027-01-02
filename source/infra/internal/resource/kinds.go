@@ -137,6 +137,9 @@ func (r *Postgres) check(c *checker) {
 	c.quantity("storage", r.Storage)
 	if r.Backup != nil {
 		c.match("backup.keep", r.Backup.Keep, keepPattern, "a number of days such as 30d")
+	} else if _, ok := r.Doc.LineOf("backup"); ok {
+		// A null backup decodes as none, and would pass as a server without backups.
+		c.fail("backup.keep", "is required")
 	}
 }
 

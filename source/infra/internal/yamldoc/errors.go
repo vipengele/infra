@@ -52,19 +52,19 @@ func redact(err error) error {
 	}
 	// One message at a time, so that a pattern cannot span two of them.
 	for i := range messages {
-		// Before quoted, whose patterns would otherwise cut inside a key and leave its
-		// start behind.
+		// Keys and field names come before quoted, whose patterns would otherwise cut
+		// inside a name and leave its start behind, unchecked by PlainName.
 		messages[i] = duplicateKey.ReplaceAllStringFunc(messages[i], func(m string) string {
 			// A key that does not unquote is "", which PlainName hides.
 			key, _ := strconv.Unquote(duplicateKey.FindStringSubmatch(m)[1])
 			return "mapping key " + PlainName(key) + " already defined at line "
 		})
-		for _, q := range quoted {
-			messages[i] = q.pattern.ReplaceAllString(messages[i], q.keep)
-		}
 		messages[i] = unknownField.ReplaceAllStringFunc(messages[i], func(m string) string {
 			return "field " + PlainName(unknownField.FindStringSubmatch(m)[1]) + " not found in type "
 		})
+		for _, q := range quoted {
+			messages[i] = q.pattern.ReplaceAllString(messages[i], q.keep)
+		}
 	}
 	return errors.New(strings.Join(messages, "\n  "))
 }

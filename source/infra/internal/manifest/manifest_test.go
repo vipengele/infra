@@ -78,8 +78,19 @@ func TestLoadReportsEveryError(t *testing.T) {
 }
 
 func TestLoadQuotesOnlyPlainFieldNames(t *testing.T) {
+	// Each key also holds the words of a yaml.v3 message that echoes file text.
+	keys := "extra: 1\n"
+	for _, marker := range []string{
+		"invalid map key: y",
+		"cannot unmarshal y into ",
+		"cannot decode y as a ",
+		"unknown anchor 'y' referenced",
+		"anchor 'y' value contains itself",
+	} {
+		keys += "\"x\\n::error::forged " + marker + "\": 1\n"
+	}
 	dir := write(t, map[string]string{
-		"vpg-infra.yaml": entry + "  - a.yaml\nextra: 1\n\"x\\n::error::forged\": 1\n",
+		"vpg-infra.yaml": entry + "  - a.yaml\n" + keys,
 		"a.yaml":         "kind: vault\n",
 	})
 

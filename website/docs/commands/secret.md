@@ -39,11 +39,16 @@ vpg-infra secret set shop TLS_KEY < key.pem            # reads the file
 ```
 
 `KEY` holds letters, digits and `_` and does not start with a digit. The value is read from the standard
-input, without one newline at its end. At a terminal the command asks for a single line and does not show
-it, so pipe a value of more than one line. A paste of several lines is refused, but one of two lines that
-does not end in a newline is not recognised and only its first line is stored. A terminal cuts a long line
-off, so an answer of 1000 bytes or more is refused: pipe such a value too. An empty value is refused. Never
-pass a value as an argument.
+input, without one newline at its end. An empty value is refused. Never pass a value as an argument.
+
+At a terminal the command asks for a single line and does not show it. Backspace removes a character, Ctrl-U
+clears the line, and Ctrl-C stops the command with exit code 130 and stores nothing. Pipe a value the prompt
+refuses:
+
+- one of more than one line, whether or not a paste of it ends in a newline;
+- one of 1000 bytes or more, because a terminal can drop part of a long line;
+- one with a control character other than a tab, which a key such as an arrow or Ctrl-Z sends.
+
 A Ctrl-C that cuts a piped value short stops the write, but one the command learns of more than 100 ms after
 the input ends is missed, so set the secret again after interrupting.
 

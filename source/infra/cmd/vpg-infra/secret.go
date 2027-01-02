@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"os"
 	"os/signal"
@@ -15,6 +16,7 @@ import (
 	"strconv"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"go.vipengele.org/cli/spec"
 	"golang.org/x/term"
@@ -29,16 +31,17 @@ import (
 var secretKeyPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 // maxPromptedValue is the length in bytes from which an answer at the prompt is
-// refused. A terminal cuts a line off without an error, at 4095 bytes on Linux
-// and about 1024 on macOS, so a longer value would be stored in part.
+// refused. A terminal holds a limited amount of unread input, 4095 bytes on Linux
+// and about 1024 on macOS, and can drop the rest without an error, so a longer
+// value could be stored in part.
 const maxPromptedValue = 1000
 
 // interruptWait is how long the end of a piped value waits for an interrupt to
 // cancel the context.
 const interruptWait = 100 * time.Millisecond
 
-// pasteWait is how long the prompt waits, after each line, for another line of the
-// same paste.
+// pasteWait is how long the prompt waits, once the line has ended, for more input of
+// the same paste.
 const pasteWait = 100 * time.Millisecond
 
 // newSecret returns the "secret" command and its subcommands. They work on the
@@ -255,6 +258,15 @@ type vault struct{ resource.Vault }
 
 // vaultsOf returns the vault documents of namespace in the manifest at file.
 func vaultsOf(file, namespace string) ([]manifest.Resource, error) {
+	// A value typed as -f<value> becomes the path, and the errors of manifest.Load
+	// show it.
+	if _, err := os.Stat(file); err != nil {
+		var pe *fs.PathError
+		if errors.As(err, &pe) {
+			err = pe.Err
+		}
+		return nil, fmt.Errorf("the manifest's entry file (--file) cannot be opened: %w", err)
+	}
 	m, err := manifest.Load(file)
 	if err != nil {
 		return nil, err
@@ -306,7 +318,7 @@ func (v vault) replace(file string, content []byte) error {
 }
 
 // readValue reads a secret from the standard input. At a terminal it asks for one
-// line, with the echo off.
+// line, which is not shown.
 func readValue(ctx context.Context, inv *spec.Invocation, question string) ([]byte, error) {
 	var value []byte
 	var err error
@@ -337,84 +349,149 @@ func readValue(ctx context.Context, inv *spec.Invocation, question string) ([]by
 	return value, nil
 }
 
+// errInterrupt reports a Ctrl-C that arrived as a byte. A terminal in raw mode
+// sends no signal for it.
+var errInterrupt = errors.New("interrupted")
+
+// readHidden asks question at the terminal and reads the line typed in answer,
+// without showing it.
 func readHidden(ctx context.Context, inv *spec.Invocation, question string) ([]byte, error) {
-	stdin, ok := inv.Env.Stdin.(interface{ Fd() uintptr })
+	stdin, ok := inv.Env.Stdin.(terminalInput)
 	if !ok {
 		return nil, errors.New("the terminal cannot hide what is typed; pipe the value instead")
 	}
-	fd := int(stdin.Fd())
-	state, err := term.GetState(fd)
-	if err != nil {
-		return nil, err
+	value, err := askRaw(ctx, stdin, inv.Env.Stderr, question)
+	_, _ = fmt.Fprintln(inv.Env.Stderr)
+	if errors.Is(err, errInterrupt) {
+		// The signal the terminal would have sent, so that the command ends as it does
+		// on any other interrupt.
+		self, err := os.FindProcess(os.Getpid())
+		if err != nil {
+			return nil, err
+		}
+		if err := self.Signal(os.Interrupt); err != nil {
+			return nil, err
+		}
+		<-ctx.Done()
+		return nil, ctx.Err()
 	}
-	_, _ = fmt.Fprint(inv.Env.Stderr, question)
-	defer func() { _, _ = fmt.Fprintln(inv.Env.Stderr) }()
-
-	value, err := readOnlyLine(ctx, func() <-chan answer {
-		answered := make(chan answer, 1)
-		go func() {
-			value, err := term.ReadPassword(fd)
-			answered <- answer{value, err}
-		}()
-		return answered
-	})
-	// A read can still be blocked, with the echo off, so the echo is restored here.
-	// That read ends with the process. If a line ends it first, it restores the same state.
-	if err := errors.Join(err, term.Restore(fd, state)); err != nil {
+	if err != nil {
 		return nil, err
 	}
 	return checkPrompted(value)
 }
 
-// answer is the result of reading one line at the prompt.
-type answer struct {
-	value []byte
-	err   error
+// terminalInput is a standard input that can be a terminal.
+type terminalInput interface {
+	io.Reader
+	Fd() uintptr
 }
 
-// readOnlyLine returns the first line, and refuses it when more lines follow within
-// pasteWait of each other: storing the first line of a pasted key would lose the
-// rest. It discards those lines, so that the shell does not run them. Each call of
-// next starts the read of one line, and the last one can be left unanswered.
-//
-// The terminal hands over a line only at its newline, so a last line without one is
-// neither seen nor discarded: a paste of two lines that does not end in a newline is
-// taken as its first line.
-func readOnlyLine(ctx context.Context, next func() <-chan answer) ([]byte, error) {
-	var first answer
-	select {
-	case first = <-next():
-	case <-ctx.Done():
-		return nil, ctx.Err()
+// askRaw prints question and reads the answer with the terminal in raw mode from
+// before the question until it returns, so that nothing typed or pasted is shown.
+func askRaw(ctx context.Context, stdin terminalInput, out io.Writer, question string) (value []byte, err error) {
+	fd := int(stdin.Fd())
+	state, err := term.MakeRaw(fd)
+	if err != nil {
+		return nil, err
 	}
-	if first.err != nil {
-		return nil, first.err
-	}
+	defer func() { err = errors.Join(err, term.Restore(fd, state)) }()
+	_, _ = fmt.Fprint(out, question)
 
-	var refused error
+	// The last read or send stays blocked when readLine returns first. It does not
+	// touch the state of the terminal, and it ends with the process.
+	input := make(chan chunk)
+	go func() {
+		for {
+			buf := make([]byte, 256)
+			n, err := stdin.Read(buf)
+			input <- chunk{buf[:n], err}
+			if err != nil {
+				return
+			}
+		}
+	}()
+	return readLine(ctx, input)
+}
+
+// chunk is the result of one read of the terminal.
+type chunk struct {
+	data []byte
+	err  error
+}
+
+// The bytes a terminal in raw mode sends for the keys that edit or end a line.
+const (
+	keyCtrlC     = 0x03
+	keyCtrlD     = 0x04
+	keyBackspace = '\b'
+	keyCtrlU     = 0x15
+	keyDelete    = 0x7f
+)
+
+// readLine returns the line that input, the bytes of a terminal in raw mode, holds
+// up to its first line break: "\r", "\n" or "\r\n". It refuses the line when anything
+// follows the break, because storing the first line of a pasted key would lose the
+// rest. It then discards the input until none arrives for pasteWait, so that the
+// shell does not run it.
+func readLine(ctx context.Context, input <-chan chunk) ([]byte, error) {
+	var value []byte
+	var ended, more bool
+	var last byte
+	var quiet <-chan time.Time // nil, which never fires, until the line ends
 	for {
+		var c chunk
 		select {
-		case a := <-next():
-			if errors.Is(a.err, io.EOF) {
-				return first.value, refused
+		case c = <-input:
+		case <-quiet:
+			if more {
+				return nil, errors.New("a value of more than one line cannot be typed or pasted here; pipe it instead")
 			}
-			if a.err != nil {
-				return nil, errors.Join(refused, a.err)
-			}
-			first.value = nil
-			refused = errors.New("a value of more than one line cannot be typed or pasted here; pipe it instead")
-		case <-time.After(pasteWait):
-			return first.value, refused
+			return value, nil
 		case <-ctx.Done():
 			return nil, ctx.Err()
+		}
+		for _, b := range c.data {
+			switch {
+			case b == keyCtrlC:
+				return nil, errInterrupt
+			case ended:
+				// Only the "\n" of a "\r\n" belongs to the break that ended the line.
+				more = more || last != '\r' || b != '\n'
+			case b == '\r' || b == '\n':
+				ended = true
+			case b == keyBackspace || b == keyDelete:
+				_, size := utf8.DecodeLastRune(value)
+				value = value[:len(value)-size]
+			case b == keyCtrlU:
+				value = nil
+			case b == keyCtrlD:
+				if len(value) == 0 {
+					return nil, io.EOF
+				}
+			default:
+				value = append(value, b)
+			}
+			last = b
+		}
+		if c.err != nil {
+			return nil, c.err
+		}
+		if ended {
+			quiet = time.After(pasteWait)
 		}
 	}
 }
 
-// checkPrompted refuses an answer long enough that the terminal may have cut it.
+// checkPrompted refuses an answer that the terminal may have cut, and one with a
+// control character other than a tab: in raw mode a key such as Ctrl-Z or an arrow
+// puts one in the value, and nothing on the screen shows it.
 func checkPrompted(value []byte) ([]byte, error) {
 	if len(value) >= maxPromptedValue {
 		return nil, fmt.Errorf("a value of %d bytes or more cannot be typed or pasted here; pipe it instead", maxPromptedValue)
+	}
+	if slices.ContainsFunc(value, func(b byte) bool { return b < ' ' && b != '\t' }) {
+		return nil, errors.New("a value with a control character, such as an arrow key sends, cannot be typed or pasted here; pipe it instead")
 	}
 	return value, nil
 }

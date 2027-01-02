@@ -84,6 +84,19 @@ func TestParse(t *testing.T) {
 	assert.Positive(t, s.Services[0].LineOf("grants", "0", "permission"))
 }
 
+func TestParseTellsANullBackupFromNone(t *testing.T) {
+	doc := documents(t)[KindPostgres]
+	doc["backup"] = nil
+	_, err := parse(t, marshal(t, KindPostgres, doc))
+	require.ErrorContains(t, err, "backup.keep")
+	assert.Contains(t, err.Error(), "is required")
+
+	delete(doc, "backup")
+	s, err := parse(t, marshal(t, KindPostgres, doc))
+	require.NoError(t, err)
+	assert.Nil(t, s.Postgres[0].Backup)
+}
+
 func TestParseDefaults(t *testing.T) {
 	s, err := parse(t, "kind: cluster\n---\nkind: postgres\nprotect:\n---\nkind: database\n")
 

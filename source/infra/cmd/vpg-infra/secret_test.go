@@ -254,6 +254,8 @@ func TestSecretSetRefusals(t *testing.T) {
 		"value as long flag":       {good, "", []string{"shop", "A", "--s3cret"}, secretFlagRefusal},
 		"value as bad syntax":      {good, "", []string{"shop", "A", "-----BEGIN s3cret"}, secretFlagRefusal},
 		"value as flag value":      {good, "", []string{"shop", "A", "--json=s3cret"}, secretFlagRefusal},
+		"value as file flag":       {good, "", []string{"shop", "A", "-fs3cret"}, "entry file (--file) cannot be opened"},
+		"value as file path":       {good, "", []string{"shop", "A", "-fs3cret/x"}, "entry file (--file) cannot be opened"},
 		"empty value":              {good, "\n", []string{"shop", "A"}, "the value is empty"},
 		"anchor":                   {strings.Replace(good, "x", "&a x", 1), "s3cret", []string{"shop", "A"}, "anchor"},
 	} {
@@ -405,34 +407,90 @@ func TestNewULID(t *testing.T) {
 	assert.NotEqual(t, a, b)
 }
 
-// pasted answers one line per call, then leaves the read blocked as a terminal does.
-func pasted(lines ...string) (next func() <-chan answer, left func() int) {
-	return func() <-chan answer {
-		answered := make(chan answer, 1)
-		if len(lines) > 0 {
-			answered <- answer{value: []byte(lines[0])}
-			lines = lines[1:]
+// feed returns an input that holds the chunks given and then stays silent, as a
+// terminal does.
+func feed(chunks ...string) chan chunk {
+	input := make(chan chunk, len(chunks))
+	for _, c := range chunks {
+		input <- chunk{data: []byte(c)}
+	}
+	return input
+}
+
+func TestReadLine(t *testing.T) {
+	for name, tc := range map[string]struct{ typed, want, err string }{
+		"one line":                   {"s3cret\r", "s3cret", ""},
+		"line feed":                  {"s3cret\n", "s3cret", ""},
+		"CRLF is one break":          {"s3cret\r\n", "s3cret", ""},
+		"empty line":                 {"\r", "", ""},
+		"three lines":                {"-----BEGIN\rs3cret\r-----END\r", "", "pipe it"},
+		"no break after second line": {"-----BEGIN\rs3cret", "", "pipe it"},
+		"two CRLF lines":             {"-----BEGIN\r\ns3cret\r\n", "", "pipe it"},
+		"second break":               {"s3cret\r\r", "", "pipe it"},
+		"break after CRLF":           {"s3cret\r\n\n", "", "pipe it"},
+		"backspace":                  {"s3x\bcret\r", "s3cret", ""},
+		"delete removes a rune":      {"s3é\x7fcret\r", "s3cret", ""},
+		"delete on an empty line":    {"\x7fs3cret\r", "s3cret", ""},
+		"Ctrl-U":                     {"wrong\x15s3cret\r", "s3cret", ""},
+		"Ctrl-C":                     {"s3cret\x03", "", errInterrupt.Error()},
+		"Ctrl-C after the line":      {"s3cret\r\x03", "", errInterrupt.Error()},
+		"Ctrl-D on an empty line":    {"\x04", "", io.EOF.Error()},
+		"Ctrl-D within a line":       {"s3c\x04ret\r", "s3cret", ""},
+	} {
+		for split, chunks := range map[string][]string{
+			"in one read":  {tc.typed},
+			"byte by byte": bytewise(tc.typed),
+		} {
+			t.Run(name+" "+split, func(t *testing.T) {
+				input := feed(chunks...)
+
+				value, err := readLine(context.Background(), input)
+
+				assert.Empty(t, input, "input left for the shell")
+				if tc.err != "" {
+					require.ErrorContains(t, err, tc.err)
+					assert.NotContains(t, err.Error(), "s3cret")
+					assert.Nil(t, value)
+					return
+				}
+				require.NoError(t, err)
+				assert.Equal(t, tc.want, string(value))
+			})
 		}
-		return answered
-	}, func() int { return len(lines) }
+	}
 }
 
-func TestReadOnlyLineAcceptsOneLine(t *testing.T) {
-	next, _ := pasted("s3cret")
-
-	value, err := readOnlyLine(context.Background(), next)
-
-	require.NoError(t, err)
-	assert.Equal(t, "s3cret", string(value))
+// bytewise splits s into strings of one byte.
+func bytewise(s string) []string {
+	var out []string
+	for i := range len(s) {
+		out = append(out, s[i:i+1])
+	}
+	return out
 }
 
-func TestReadOnlyLineRefusesAndDiscardsAPasteOfMoreLines(t *testing.T) {
-	next, left := pasted("-----BEGIN", "s3cret", "-----END")
-
-	value, err := readOnlyLine(context.Background(), next)
-
-	assert.ErrorContains(t, err, "pipe it")
-	assert.NotContains(t, err.Error(), "s3cret")
+func TestReadLineEndsWithoutAValue(t *testing.T) {
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	value, err := readLine(canceled, feed())
+	assert.ErrorIs(t, err, context.Canceled)
 	assert.Nil(t, value)
-	assert.Zero(t, left())
+
+	input := make(chan chunk, 1)
+	input <- chunk{data: []byte("part"), err: io.ErrUnexpectedEOF}
+	value, err = readLine(context.Background(), input)
+	assert.ErrorIs(t, err, io.ErrUnexpectedEOF)
+	assert.Nil(t, value)
+}
+
+func TestCheckPromptedRefusesAControlCharacter(t *testing.T) {
+	for _, typed := range []string{"s3cret\x1a", "s3\x1b[Dcret", "\x00"} {
+		value, err := checkPrompted([]byte(typed))
+		assert.ErrorContains(t, err, "control character")
+		assert.Nil(t, value)
+	}
+
+	value, err := checkPrompted([]byte("a\tb é"))
+	require.NoError(t, err)
+	assert.Equal(t, "a\tb é", string(value))
 }
