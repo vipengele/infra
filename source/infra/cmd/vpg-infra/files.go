@@ -73,37 +73,62 @@ func writeNew(root *os.Root, name string, content []byte, mode fs.FileMode) erro
 }
 
 // openFolder opens the folder of the manifest at file for writing. It refuses a
-// symlink anywhere in a relative path, which a checkout can contain. An absolute
-// path below the working directory is checked from there down. Any other is
-// checked in its last folder only, because a system can have symlinks above it,
-// such as /tmp on macOS.
+// folder that checkFolder refuses.
 func openFolder(file string) (*os.Root, error) {
 	dir := filepath.Dir(file)
-	check := noSymlink
-	if filepath.IsAbs(dir) {
-		check = checkAbsolute
-	}
-	if err := check(os.Lstat, dir); err != nil {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
 		return nil, err
 	}
-	return os.OpenRoot(dir)
+	if err := checkFolder(root, dir); err != nil {
+		return nil, errors.Join(err, root.Close())
+	}
+	return root, nil
 }
 
-// checkAbsolute is the check openFolder makes of the absolute folder dir.
-func checkAbsolute(lstat lstatFunc, dir string) error {
-	// The last folder comes first, so that its error names the absolute path.
-	if err := notSymlink(lstat, dir); err != nil {
-		return err
-	}
-	cwd, err := os.Getwd()
+// checkFolder is an error when dir, which root has open, is reached through a
+// symlink that a checkout can contain: one below the outermost folder on its
+// absolute path that holds .git. The outermost counts because a symlink in the
+// checkout can lead to a folder with a .git of its own. Symlinks from that folder up
+// belong to the system, such as /tmp on macOS. Without a .git only dir itself is
+// checked, because nothing shows where the files of someone else start.
+func checkFolder(root *os.Root, dir string) error {
+	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return err
 	}
-	// Rel fails when no relative path leads to dir, which is then not below cwd.
-	if rel, err := filepath.Rel(cwd, dir); err == nil && filepath.IsLocal(rel) {
-		return noSymlink(lstat, rel)
+	// The system applies a leading ".." to the real working directory, and Abs to the
+	// path it was entered by. Where the two differ, the folder that is open is not the
+	// one on the path checked below.
+	opened, err := root.Stat(".")
+	if err != nil {
+		return err
 	}
-	return nil
+	if named, err := os.Stat(abs); err != nil || !os.SameFile(opened, named) {
+		return errors.New("the path of --file leaves the current folder through a symlink, which is not written through; give an absolute path")
+	}
+
+	isLink := func(at, shown string) error {
+		if name := filepath.Base(shown); name == "." || name == ".." {
+			shown = filepath.Base(at)
+		}
+		return notSymlink(func(string) (fs.FileInfo, error) { return os.Lstat(at) }, shown)
+	}
+	refused := isLink(abs, dir)
+	var below error // the outermost symlink below at
+	// shown is at as the user wrote it, so that an error adds no path to theirs.
+	for at, shown := abs, dir; ; at, shown = filepath.Dir(at), filepath.Join(shown, "..") {
+		// .git is a file in a worktree.
+		if _, err := os.Lstat(filepath.Join(at, ".git")); err == nil {
+			refused = below
+		}
+		if err := isLink(at, shown); err != nil {
+			below = err
+		}
+		if at == filepath.Dir(at) {
+			return refused
+		}
+	}
 }
 
 // lstatFunc is os.Lstat or the Lstat of an os.Root.
