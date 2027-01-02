@@ -116,6 +116,18 @@ func TestPriorityClassBindingNamesPolicy(t *testing.T) {
 	assert.Equal(t, policy.GetName(), name)
 }
 
+// A pod that names a priority class stays updatable, so its finalizers can be
+// removed.
+func TestPriorityClassPolicyChecksOnlyCreate(t *testing.T) {
+	policy := render(t, cloud())["ValidatingAdmissionPolicy//"+priorityClassPolicy]
+	require.NotNil(t, policy)
+
+	rules, _, err := unstructured.NestedSlice(policy.Object, "spec", "matchConstraints", "resourceRules")
+	require.NoError(t, err)
+	require.Len(t, rules, 1)
+	assert.Equal(t, []any{"CREATE"}, rules[0].(map[string]any)["operations"])
+}
+
 func TestRenderInfraManifest(t *testing.T) {
 	infra := resource.Set{Services: []resource.Service{{Name: "api"}}}
 
