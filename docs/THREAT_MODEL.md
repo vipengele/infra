@@ -14,17 +14,25 @@ checks manifests (ADR 0048), manages their vaults, reports its version, prints s
 replaces itself with a release of this repository. It listens on no network and connects to no cluster.
 `scripts/install.sh` and `action.yml` install it.
 
+`internal/namespaces` renders the objects that keep the namespaces of a k3s cluster apart. No command
+applies them. [The cluster](#the-cluster) says what a cluster holding them refuses.
+
 ## What we protect
 
 1. The release signing key, which decides what the installer and `vpg-infra update` accept.
 2. The machine or CI job that installs and runs the binary.
 3. The private key of each vault, an age key that decrypts every value of one namespace.
 4. The secret values themselves.
+5. Each declared namespace of a cluster, and the cluster's nodes, from what runs in or is written to another
+   namespace.
 
 ## Who is trusted
 
 - **The maintainers of this repository**, to merge and to release.
 - **The user** who runs the tool, with their environment, credentials and machine.
+- **The owner of an infra manifest**, within the namespaces the cloud manifest declares for it and no
+  further (ADR 0048).
+- **The administrators of a cluster**, and root on its nodes, with everything on it.
 
 Trust in a party does not extend to the content of a change under review. That is untrusted whoever
 wrote it.
@@ -37,6 +45,7 @@ wrote it.
 | A pull request, a fork or an issue | CI | it runs without stored secrets, as the next section says |
 | A manifest and the files it includes | `internal/manifest`, `internal/resource`, `internal/validate`, the `secret` commands | as the next section says |
 | The minisign download | `action.yml`, `.github/workflows/toleo-ship.yml` | a SHA-256 pinned in this repository |
+| The pods and objects of a declared namespace | the Kubernetes API server and the cluster's network | as [The cluster](#the-cluster) says |
 
 ## Untrusted manifests
 
@@ -66,6 +75,51 @@ an attacker.
   absolute path that holds `.git`, so a symlink committed to a checkout cannot redirect a write. Outside a git
   checkout, such as in an unpacked archive, only the manifest's own folder is checked: a symlink above it is
   followed.
+
+## The cluster
+
+For a cloud manifest, `internal/namespaces` renders `global`, `vpg-infra` and each declared namespace. A
+cluster that holds these objects, and has what the [architecture](ARCHITECTURE.md#what-the-cluster-must-have)
+lists, refuses the following. The admission policies check every caller, administrators included, with these
+exceptions: they check the service accounts of `kube-system` for the priority class only, and do not check
+cert-manager's for TLS secrets or other kinds.
+
+In a declared namespace:
+
+- **Pods**: one that does not meet the Pod Security `restricted` level, or names a priority class.
+- **Quota**: more than the namespace's `memory` and `cpu` in limits, 20Gi of ephemeral storage in limits, more
+  objects of a kind than the quota counts, or any volume claim. A container without limits gets default ones.
+- **Services**: any type but `ClusterIP`, `externalIPs` and `externalName`.
+- **Routes**: an `IngressRoute` on an entry point other than `websecure`, without a TLS secret, for a host
+  that is neither a listed domain nor one label under `<namespace>.<base domain>`, to a Service of another
+  namespace, or without a `ratelimit-*` Middleware. A Middleware is a rate limit within the namespace's
+  maximum and nothing else.
+- **Certificates**: one for a host that is not the namespace's or from an issuer other than the ClusterIssuer
+  `letsencrypt`, and a `tls.crt` in a Secret written by anyone but cert-manager.
+- **Endpoints and other kinds**: `Endpoints` and `EndpointSlices` written by hand, and the other Traefik,
+  Ingress, Gateway API and cert-manager kinds that could claim a host or change the proxy.
+- **Network, in**: everything but its own pods, Traefik and Linkerd.
+- **Network, out**: everything but DNS, its own pods, Linkerd, the database servers it lists on port 5432, and
+  public addresses other than those of the nodes.
+
+In `global`, a pod must meet the `restricted` level, and is reached only by CloudNativePG and, for a database
+server on port 5432, by the namespaces that list it.
+
+What this does not cover:
+
+- k3s always admits pod traffic to the processes of a node on ports 30000 to 32767.
+- Only the addresses that nodes report are closed. A node added to the cluster is open to the pods until the
+  cloud manifest is deployed with it.
+- The admission policies and the Pod Security level check writes. An object already there stays after its
+  domain is removed or a maximum is lowered.
+- Two namespaces that list the same domain can both route it.
+- No pod of `global` reaches another one there, so a database replica could not reach its primary. What the
+  pods of `global` reach is not limited.
+- `vpg-infra` has no network policy.
+- The admission policies do not check NetworkPolicies, quotas, LimitRanges, the `status` of an object or k3s
+  `HelmChart` objects. The role that deploys into a namespace must not be able to write any of them: one more
+  NetworkPolicy opens the network, the status of a Service can claim an address, and k3s installs a
+  `HelmChart` with rights of its own.
 
 ## Secrets in CI
 

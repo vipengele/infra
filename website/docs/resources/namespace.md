@@ -35,7 +35,7 @@ max_rate_limit:
 | `cpu` | yes | The CPU limit of the namespace |
 | `global_resources` | no | The shared services the namespace may use, as `global/<kind>/<name>`. Each is declared in the cloud manifest |
 | `domains` | no | The domain names of the namespace |
-| `max_rate_limit` | no | The highest rate limit of the namespace: `requests_per_second` and `burst`. When the key is present, the block needs both fields |
+| `max_rate_limit` | no | The highest rate limit of the namespace: `requests_per_second` and `burst`. Default: the cluster's `default_rate_limit`. When the key is present, the block needs both fields |
 
 ## Repositories
 
@@ -58,3 +58,73 @@ does not compare any rate limit with `max_rate_limit`.
 
 Two namespaces may list the same domain. `validate` does not compare the public paths of services in
 different manifests, so their owners keep them apart.
+
+## On the cluster
+
+This is what a declared namespace is held to on the cluster. No command deploys a manifest.
+
+### Limits
+
+| Limit | Value |
+|-------|-------|
+| Memory and CPU, as the sum of the containers' limits | `memory` and `cpu` |
+| Ephemeral storage, as the sum of the containers' limits | 20Gi |
+| Volume claims | 0 |
+| Pods | 50 |
+| Services | 30 |
+| ConfigMaps, Secrets | 50 each |
+| Deployments, Jobs | 20 each |
+| CronJobs | 10 |
+| IngressRoutes, Middlewares | 50 each |
+| Certificates | 20 |
+
+A container that sets no limit gets 128Mi of memory, 500m of CPU and 256Mi of ephemeral storage. Each pod is
+in the Linkerd mesh, and its proxy's 64Mi and 100m count against `memory` and `cpu`.
+
+### What is refused
+
+- A pod that does not meet the Pod Security
+  [`restricted`](https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted) level, or
+  names a priority class.
+- A Service of a type other than `ClusterIP`, or with `externalIPs` or `externalName`.
+- An `IngressRoute`, unless all of this holds:
+  - Its only entry point is `websecure`, and `tls` sets `secretName` only.
+  - A route sets only `match`, `kind`, `services` and `middlewares`.
+  - `match` is ``Host(`<host>`)``, optionally followed by ``&& PathRegexp(`<regexp>`)`` and then
+    ``&& Method(`<METHOD>`)``.
+  - The host is one of `domains`, or one label under `<name>.<base_domain>`.
+  - It sends to Services of the namespace, and names at least one `ratelimit-*` Middleware of the namespace.
+- A `Middleware` that is not called `ratelimit-*`, or sets anything but `rateLimit.average` and
+  `rateLimit.burst`, within `max_rate_limit`.
+- A `Certificate` for a host of another namespace, from an issuer other than the ClusterIssuer `letsencrypt`,
+  or that sets more than `secretName`, `dnsNames`, `issuerRef` and `privateKey`.
+- A certificate (`tls.crt`) written into a Secret by anyone but cert-manager.
+- `Endpoints` and `EndpointSlices` that Kubernetes does not write.
+- Other Traefik, Ingress, Gateway API and cert-manager kinds. An `HTTPRoute` of a Linkerd `Server` of the
+  namespace is allowed.
+
+These checks apply when an object is written. One that is already there stays when you remove a domain or
+lower `max_rate_limit`.
+
+### Network
+
+A pod is reached by the pods of its namespace, by Traefik and by Linkerd. It reaches DNS, the pods of its
+namespace, Linkerd, the PostgreSQL servers in `global_resources` on port 5432, and public addresses. It does
+not reach other namespaces, private addresses, the cloud's metadata service or the addresses of the nodes,
+so a domain that points at a node is not reachable from a pod.
+
+Two gaps remain. k3s always lets pods reach the processes of a node on ports 30000 to 32767. A node added to
+the cluster is reachable from the pods until the cloud manifest is deployed with it.
+
+### What the cluster needs
+
+- Traefik in the namespace `traefik`, with `providers.kubernetesCRD.safeNaming: true`. Without it, the
+  `<namespace>-<name>` names of two namespaces can collide.
+- Linkerd, with its CNI plugin, in `linkerd`; CloudNativePG in `cnpg-system`; cert-manager in `cert-manager`.
+- A ClusterIssuer named `letsencrypt`. An HTTP-01 solver needs `serviceType: ClusterIP`, since a `NodePort`
+  Service is refused; a DNS-01 solver needs no Service.
+- PostgreSQL pods in `global` outside the mesh.
+- Each node reporting its public IP address.
+- Permission to list nodes for whoever deploys the cloud manifest.
+- A deploy role that cannot write NetworkPolicies, ResourceQuotas, LimitRanges, `*/status` or k3s `HelmChart`
+  objects.
