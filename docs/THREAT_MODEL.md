@@ -105,7 +105,8 @@ In a declared namespace:
 In `global`, a pod must meet the `restricted` level, and is reached only by CloudNativePG and, for a database
 server on port 5432, by the namespaces that list it.
 
-What this does not cover:
+What this does not cover. These are known gaps, not accepted risks: a finding about one is judged on its own
+unless [Accepted risks](#accepted-risks) lists it.
 
 - k3s always admits pod traffic to the processes of a node on ports 30000 to 32767.
 - Only the addresses and pod ranges that nodes report are closed. A node added to the cluster is open to the
@@ -161,6 +162,7 @@ What this does not cover:
 | CI runs the owner's own tools, such as `gt` and `toleo`, at moving versions | their owner is this repository's owner | every third-party action or download is pinned |
 | Dependabot's minor and patch updates merge without being read | the waiting period gives a bad release time to surface | the waiting period and passing checks stay, and a person merges a major version |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
+| Anyone who may deploy into one declared namespace can use up the limit Let's Encrypt sets on new certificates for the whole base domain, and other namespaces then get none for a new host until it refills | namespaces order their own certificates; closing it needs certificates issued by the cloud manifest | every repository that may deploy into a namespace belongs to the cluster's owner |
 
 ## Judging a finding
 
