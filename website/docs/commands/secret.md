@@ -57,10 +57,10 @@ A pasted line that ends in a newline is submitted as if you had pressed Enter; w
 yourself. The command asks the terminal to mark where a paste starts and ends (bracketed paste), and waits
 for the end of a marked paste however slowly it arrives. If the end never arrives, press Ctrl-C.
 
-Without the marks, because the terminal does not support them or the standard error is redirected, a paste
-counts as finished once nothing arrives for 100 ms after its first line. If a slow connection pauses a paste
-of more lines for longer than that, the first line is stored and the rest goes to your shell. Pipe the value
-there.
+Redirecting the standard error does not change this. Without the marks, because the terminal does not support
+them, a paste counts as finished once nothing arrives for 100 ms after its first line. If a slow connection
+pauses a paste of more lines for longer than that, the first line is stored and the rest goes to your shell.
+Pipe the value there.
 
 A Ctrl-C that cuts a piped value short stops the write, but one the command learns of more than 100 ms after
 the input ends is missed, so set the secret again after interrupting.

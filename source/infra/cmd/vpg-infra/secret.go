@@ -436,13 +436,14 @@ func readHidden(ctx context.Context, inv *spec.Invocation, question string) ([]b
 
 // terminalInput is a standard input that can be a terminal.
 type terminalInput interface {
-	io.Reader
+	io.ReadWriter
 	Fd() uintptr
 }
 
 // askRaw prints question and reads the answer with the terminal in raw mode from
 // before the question until it returns, so that nothing typed or pasted is shown. It
 // has the terminal mark pastes for that time; one that cannot ignores the request.
+// The request goes to the terminal itself, because out can be redirected.
 func askRaw(ctx context.Context, stdin terminalInput, out io.Writer, question string) (value []byte, err error) {
 	fd := int(stdin.Fd())
 	state, err := term.MakeRaw(fd)
@@ -450,14 +451,31 @@ func askRaw(ctx context.Context, stdin terminalInput, out io.Writer, question st
 		return nil, err
 	}
 	defer func() {
-		_, _ = fmt.Fprint(out, pasteMarksOff)
+		writeTerminal(stdin, pasteMarksOff)
 		err = errors.Join(err, term.Restore(fd, state))
 	}()
-	_, _ = fmt.Fprint(out, pasteMarksOn+question)
+	writeTerminal(stdin, pasteMarksOn)
+	_, _ = fmt.Fprint(out, question)
 
 	// A read still blocked when readLine returns does not touch the state of the
 	// terminal.
 	return readLine(ctx, readChunks(stdin))
+}
+
+// writeTerminal writes sequence to the terminal that stdin reads. Stdin can be open
+// for reading only, as "< /dev/tty" leaves it, so a failed write goes to the
+// controlling terminal instead. When that fails too, pastes are not marked. A
+// read-only stdin on a terminal other than the controlling one is not reached.
+func writeTerminal(stdin terminalInput, sequence string) {
+	if _, err := io.WriteString(stdin, sequence); err == nil {
+		return
+	}
+	tty, err := os.OpenFile("/dev/tty", os.O_WRONLY, 0)
+	if err != nil {
+		return
+	}
+	defer func() { _ = tty.Close() }()
+	_, _ = io.WriteString(tty, sequence)
 }
 
 // The bytes a terminal in raw mode sends for the keys that edit or end a line.

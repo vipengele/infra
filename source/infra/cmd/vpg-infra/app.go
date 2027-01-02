@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	vcli "go.vipengele.org/cli/core"
@@ -55,8 +56,15 @@ const secretUsageRefusal = "secret: the arguments are not valid; see vpg-infra s
 // numbers. An unknown subcommand, or a value parsed as a flag or a flag's value,
 // is quoted by its message. It returns "" for every other error.
 func renderSecretUsageError(err error) string {
-	// The message of a usage error starts with the path of its command.
-	if msg := err.Error(); !strings.HasPrefix(msg, "secret ") && !strings.HasPrefix(msg, "secret: ") {
+	// The message of a usage error starts with the path of its command and a colon.
+	// Without the colon, the error of another command that starts with a file path, as
+	// in "secret store/vpg-infra.yaml:3: ...", would match.
+	secret := newSecret()
+	msg := err.Error()
+	if !strings.HasPrefix(msg, secret.Name+": ") &&
+		!slices.ContainsFunc(secret.Commands, func(c *spec.Command) bool {
+			return strings.HasPrefix(msg, secret.Name+" "+c.Name+": ")
+		}) {
 		return ""
 	}
 	var count *spec.ArgCountError

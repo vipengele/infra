@@ -28,3 +28,16 @@ func TestValidateExitCodeAndErrors(t *testing.T) {
 	assert.Contains(t, stderr, "r.yaml:3: global/database/orders: namespace: global belongs to the cloud manifest")
 	assert.Contains(t, stderr, "r.yaml:4: global/database/orders: server:")
 }
+
+func TestValidateShowsTheErrorsOfAFolderNamedLikeTheSecretCommand(t *testing.T) {
+	t.Chdir(t.TempDir())
+	entry := filepath.Join("secret store", "vpg-infra.yaml")
+	require.NoError(t, os.Mkdir("secret store", 0o700))
+	require.NoError(t, os.WriteFile(entry, []byte("kind: manifest\nid: nope\ninclude: []\n"), 0o600))
+
+	code, _, stderr := run(t, "validate", "-f", entry)
+
+	assert.NotZero(t, code)
+	assert.Contains(t, stderr, entry+":2:")
+	assert.NotContains(t, stderr, secretUsageRefusal)
+}
