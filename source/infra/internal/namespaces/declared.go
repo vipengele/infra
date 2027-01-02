@@ -1,0 +1,104 @@
+package namespaces
+
+import (
+	"strconv"
+	"strings"
+
+	"go.vipengele.org/infra/v6/internal/kube"
+	"go.vipengele.org/infra/v6/internal/resource"
+)
+
+// labelDeclared is on each namespace the cloud manifest declares, and is what
+// the admission policies select by.
+const labelDeclared = "vpg-infra.vipengele.org/declared"
+
+// The annotations of a declared namespace, which admission policies read through
+// namespaceObject. Each is always present, and a list is comma-separated.
+const (
+	// annotationDeployManifest is the id of the manifest that may deploy into the
+	// namespace, not of the one that created it, which is kube.LabelManifest.
+	annotationDeployManifest  = "vpg-infra.vipengele.org/deploy-manifest"
+	annotationRepository      = "vpg-infra.vipengele.org/repository"
+	annotationDomains         = "vpg-infra.vipengele.org/domains"
+	annotationGlobalResources = "vpg-infra.vipengele.org/global-resources"
+	annotationMaxRequests     = "vpg-infra.vipengele.org/max-requests-per-second"
+	annotationMaxBurst        = "vpg-infra.vipengele.org/max-burst"
+)
+
+// limitsName is the name of the ResourceQuota and of the LimitRange of a
+// declared namespace.
+const limitsName = "vpg-infra"
+
+// The limits of a declared namespace that no manifest sets, and those of a
+// container that declares none. The CPU limit of such a container is
+// kube.DefaultServiceCPU.
+const (
+	namespaceEphemeralStorage = "20Gi"
+	defaultMemory             = "128Mi"
+	defaultEphemeralStorage   = "256Mi"
+)
+
+// objectCounts is the most objects of each kind a declared namespace holds. It
+// holds no volume claim, since a claim's data is on one node and in no backup.
+var objectCounts = map[string]string{
+	"persistentvolumeclaims":             "0",
+	"pods":                               "50",
+	"services":                           "30",
+	"configmaps":                         "50",
+	"secrets":                            "50",
+	"count/deployments.apps":             "20",
+	"count/jobs.batch":                   "20",
+	"count/cronjobs.batch":               "10",
+	"count/ingressroutes.traefik.io":     "50",
+	"count/middlewares.traefik.io":       "50",
+	"count/certificates.cert-manager.io": "20",
+}
+
+// declared is the namespace n, whose callers may ask for at most limit, with its
+// quota and the defaults of its containers.
+func declared(n resource.Namespace, limit resource.RateLimit, manifestID string) []kube.Object {
+	namespace := object(namespaceKind, n.Name, manifestID)
+	namespace.SetLabels(map[string]string{
+		kube.LabelManifest: manifestID,
+		labelDeclared:      "true",
+		podSecurityLabel:   "restricted",
+	})
+	namespace.SetAnnotations(map[string]string{
+		annotationDeployManifest:  n.Manifest,
+		annotationRepository:      n.Repository,
+		annotationDomains:         strings.Join(n.Domains, ","),
+		annotationGlobalResources: strings.Join(n.GlobalResources, ","),
+		annotationMaxRequests:     strconv.Itoa(limit.RequestsPerSecond),
+		annotationMaxBurst:        strconv.Itoa(limit.Burst),
+		// Linkerd gives these to every pod of the namespace.
+		"linkerd.io/inject":                    "enabled",
+		"config.linkerd.io/proxy-memory-limit": kube.SidecarMemory,
+		"config.linkerd.io/proxy-cpu-limit":    kube.SidecarCPU,
+	})
+
+	hard := map[string]any{
+		"limits.memory":            n.Memory,
+		"limits.cpu":               n.CPU,
+		"limits.ephemeral-storage": namespaceEphemeralStorage,
+	}
+	for name, count := range objectCounts {
+		hard[name] = count
+	}
+	quota := object(resourceQuotaKind, limitsName, manifestID)
+	quota.SetNamespace(n.Name)
+	quota.Object["spec"] = map[string]any{"hard": hard}
+
+	// A quota on a limit refuses a container that does not set it.
+	defaults := object(limitRangeKind, limitsName, manifestID)
+	defaults.SetNamespace(n.Name)
+	defaults.Object["spec"] = map[string]any{"limits": []any{map[string]any{
+		"type": "Container",
+		"default": map[string]any{
+			"memory":            defaultMemory,
+			"cpu":               kube.DefaultServiceCPU,
+			"ephemeral-storage": defaultEphemeralStorage,
+		},
+	}}}
+
+	return []kube.Object{namespace, quota, defaults}
+}
