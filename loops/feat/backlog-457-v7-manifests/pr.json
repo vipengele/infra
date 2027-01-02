@@ -5013,7 +5013,13 @@
     }
   ],
   "max": 10,
-  "open": null,
+  "open": {
+    "head": "f63e4008f4e8f05c01bf4c3092cecea7dd79ec2b",
+    "pass": 10,
+    "review_base": "510441796daa1a38f248903f743ca1d55d5987cd",
+    "started": "2027-01-02T03:13:02Z",
+    "step": "pass"
+  },
   "origin_base": "2083bcbc182c85bb91eb84c8283c35fecd19d68e",
   "phase": "pr",
   "questions": [
