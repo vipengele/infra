@@ -178,7 +178,9 @@ unless [Accepted risks](#accepted-risks) lists it.
 ## Judging a finding
 
 1. Does the attacker it needs already hold a trusted position above, without going through a change
-   under review? Then it is a correctness bug at most, not a vulnerability.
+   under review? Then it is a correctness bug at most, not a vulnerability. A trusted position counts only
+   within its stated scope: the owner of an infra manifest is untrusted for anything outside the namespaces
+   declared for it.
 2. Does untrusted input reach something it can harm, without the handling stated above? Then it is a
    vulnerability.
 3. Is its whole harm an accepted risk, under the stated condition? Then it is settled.
