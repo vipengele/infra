@@ -4,6 +4,11 @@ name: shop
 # The id of the one manifest that may deploy into this namespace: the `id` in
 # ../infra/vpg-infra.yaml.
 manifest: 01MB8WKTK6MN9KY4GM0VTYDYA7
+# The GitHub repository of that manifest.
+repository: example/shop
+# Other repositories that release into the namespace.
+release_repositories:
+  - example/shop-web
 memory: 2G
 cpu: 2
 global_resources:

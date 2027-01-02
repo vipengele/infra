@@ -36,6 +36,13 @@ flowchart LR
   manifest --> yamldoc
   secretstore --> yamldoc
   examples --> validate
+  validate --> kube[internal/kube]
+  namespaces[internal/namespaces] --> validate
+  namespaces --> kube
+  namespaces --> resource
+  postgresql[internal/postgresql] --> kube
+  kube --> resource
+  kube --> apimachinery[k8s.io/apimachinery]
 ```
 
 | Where | Purpose | Depends on |
@@ -43,7 +50,11 @@ flowchart LR
 | `cmd/vpg-infra` | the entry point and its commands | `selfupdate`, `manifest`, `resource`, `validate`, `secretstore`, `yamldoc`, the `go.vipengele.org` CLI and update libraries |
 | `internal/manifest` | load the entry file and the files it includes, from inside its folder only | `yamldoc` |
 | `internal/resource` | one type per kind of resource, and the checks of each on its own | `manifest`, `yamldoc`, `pathglob`, `secretstore` |
-| `internal/validate` | the checks that span resources, and the difference between a cloud and an infra manifest | `manifest`, `resource`, `yamldoc`, `pathglob`, `granttemplate` |
+| `internal/validate` | the checks that span resources, and the difference between a cloud and an infra manifest | `manifest`, `resource`, `yamldoc`, `pathglob`, `granttemplate`, `kube` |
+| `internal/kube` | the contract between the deploy engine and the components: objects, labels, apply order, the caller record | `resource`, `k8s.io/apimachinery` |
+| `internal/namespaces` | the component of namespaces: `global` and `vpg-infra` for the cloud manifest | `kube`, `resource`, `validate`, `k8s.io/apimachinery` |
+| `internal/postgresql` | the component of PostgreSQL, which renders nothing | `kube` |
+| `internal/k3stest` | the throwaway cluster of the tests with the build tag `k3s`: `cluster.sh` installs it, the package connects to it | `k8s.io/client-go`, `k8s.io/apimachinery` |
 | `schemas` | JSON schemas that describe the resource documents to editors; `validate` does not read them | nothing |
 | `examples` | example manifests, valid and broken, and the test that checks them | `validate` |
 | `internal/selfupdate` | which releases the binary updates from, the key they are verified against and the asset names | the `go.vipengele.org` CLI and update libraries |

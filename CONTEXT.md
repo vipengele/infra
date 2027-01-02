@@ -48,7 +48,7 @@ The k3s cluster that a **Cloud manifest** describes.
 _Avoid_: server, environment
 
 **Namespace**:
-A closed place on the **Cluster** with its own limits. The **Cloud manifest** declares it and names the one **Manifest** that may put resources in it; one **Manifest** may hold several.
+A closed place on the **Cluster** with its own limits. The **Cloud manifest** declares it and names the one **Manifest** that may put resources in it and that manifest's repository; one **Manifest** may hold several.
 _Avoid_: project, container
 
 **Global namespace**:

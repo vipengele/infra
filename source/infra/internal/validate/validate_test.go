@@ -50,8 +50,13 @@ const (
 	database = "kind: database\nname: orders\nnamespace: shop\nserver: global/postgres/elsewhere\n"
 )
 
+// namespace returns a namespace whose repository is that of manifest.
 func namespace(name, manifest, extra string) string {
-	return "kind: namespace\nname: " + name + "\nmanifest: " + manifest + "\nmemory: 1Gi\ncpu: 1\n" + extra
+	return namespaceOf(name, manifest, "example/r"+manifest, extra)
+}
+
+func namespaceOf(name, manifest, repository, extra string) string {
+	return "kind: namespace\nname: " + name + "\nmanifest: " + manifest + "\nrepository: " + repository + "\nmemory: 1Gi\ncpu: 1\n" + extra
 }
 
 func service(name, ns, extra string) string {
@@ -71,6 +76,15 @@ func TestValidManifests(t *testing.T) {
 		service("admin", "shop", "domains: [admin.example.com]\npublic_paths: [/v1/**]\n"))
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
+}
+
+func TestNamespacesOfOneManifestShareARepository(t *testing.T) {
+	_, err := validate(t, cluster, vault(t, "global", "ID", "SECRET"),
+		namespaceOf("a", infraID, "example/shop", "release_repositories: [example/web]\n"),
+		namespaceOf("b", infraID, "Example/Shop", ""),
+		// A release repository may release into the namespaces of several manifests.
+		namespaceOf("c", "01MB8WKTK6MN9KY4GM0VTYDYA7", "example/other", "release_repositories: [example/web]\n"))
+	require.NoError(t, err)
 }
 
 func TestNoResourceDeclared(t *testing.T) {
@@ -102,6 +116,10 @@ func TestRules(t *testing.T) {
 		{"service in global", []string{service("api", "global", "")}, "global belongs to the cloud manifest"},
 		{"reserved namespace", []string{cluster, global, namespace("kube-public", infraID, "")}, "name: the name is reserved"},
 		{"reserved namespace without a global vault", []string{cluster, namespace("kube-public", infraID, "")}, "name: the name is reserved"},
+		{"namespace of vpg-infra's own objects", []string{cluster, global, namespace("vpg-infra", infraID, "")}, "namespace/vpg-infra: name: the name is reserved"},
+		{"service in the namespace of vpg-infra", []string{service("api", "vpg-infra", "")}, "vpg-infra/service/api: namespace: the namespace is reserved"},
+		{"one manifest id with two repositories", []string{cluster, global, namespaceOf("a", infraID, "o/hunter2", ""), namespaceOf("b", infraID, "o/other", "")}, "r.yaml:37: namespace/b: repository: the manifest id names another repository at "},
+		{"one repository for two manifest ids", []string{cluster, global, namespaceOf("a", infraID, "o/hunter2", ""), namespaceOf("b", "01MB8WKTK6MN9KY4GM0VTYDYA7", "O/Hunter2", "")}, "namespace/b: repository: the repository serves another manifest id at "},
 		{"namespace named like the cluster", []string{cluster, global, namespace("main", infraID, "")}, "the name is reserved"},
 		{"service in a reserved namespace", []string{service("api", "default", "")}, "the namespace is reserved"},
 		{"namespace owned by the cloud manifest", []string{cluster, namespace("shop", cloudID, ""), global}, "r.yaml:8: namespace/shop: manifest: is the cloud manifest's own id"},
@@ -235,4 +253,26 @@ func TestAProblemIsReportedOnce(t *testing.T) {
 			assert.NotContains(t, err.Error(), "\n")
 		})
 	}
+}
+
+func TestLoad(t *testing.T) {
+	entry := func(documents ...string) string {
+		dir := t.TempDir()
+		file := filepath.Join(dir, "vpg-infra.yaml")
+		require.NoError(t, os.WriteFile(file, []byte("kind: manifest\nid: "+cloudID+"\ninclude: [r.yaml]\n"), 0o600))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "r.yaml"), []byte(strings.Join(documents, "---\n")), 0o600))
+		return file
+	}
+
+	m, warnings, err := Load(entry(cluster, vault(t, "global", "ID", "SECRET", "UNUSED")))
+	require.NoError(t, err)
+	assert.Len(t, warnings, 1)
+	assert.Equal(t, cloudID, m.ID)
+	assert.True(t, m.Cloud)
+	assert.Len(t, m.Set.Clusters, 1)
+
+	m, _, err = Load(entry(service("api", "default", "")))
+	require.ErrorContains(t, err, "the namespace is reserved")
+	assert.False(t, m.Cloud)
+	assert.Len(t, m.Set.Services, 1)
 }

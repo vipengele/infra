@@ -7,6 +7,7 @@
     "kind",
     "name",
     "manifest",
+    "repository",
     "memory",
     "cpu"
   ],
@@ -21,6 +22,18 @@
     "manifest": {
       "type": "string",
       "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][-A-Za-z0-9]*/[-A-Za-z0-9._]+$"
+    },
+    "release_repositories": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][-A-Za-z0-9]*/[-A-Za-z0-9._]+$"
+      }
     },
     "memory": {
       "type": "string",

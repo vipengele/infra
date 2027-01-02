@@ -23,3 +23,12 @@ go run ./cmd/vpg-infra         # run the CLI locally
 # Release build dry-run (produces dist/):
 go run github.com/goreleaser/goreleaser/v2@latest release --snapshot --clean
 ```
+
+Tests with the build tag `k3s` need a cluster, and the commands above leave them out. They are skipped
+unless `VPG_INFRA_TEST_KUBECONFIG` is set. `internal/k3stest/cluster.sh` installs the cluster, as root,
+on a throwaway Linux amd64 machine only:
+
+```sh
+sudo internal/k3stest/cluster.sh
+VPG_INFRA_TEST_KUBECONFIG=/etc/rancher/k3s/k3s.yaml go test -tags k3s ./...
+```

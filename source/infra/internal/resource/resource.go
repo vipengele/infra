@@ -231,6 +231,9 @@ func (c *checker) strings(values map[string]any, check func(path []string, value
 	}
 }
 
+// RepositoryPattern matches a GitHub repository, written owner/name.
+var RepositoryPattern = regexp.MustCompile(`^[A-Za-z0-9][-A-Za-z0-9]*/[-A-Za-z0-9._]+$`)
+
 var (
 	// namePattern is a DNS label, so that a name can name a cluster object and
 	// never holds the `/` of a reference.
@@ -254,6 +257,8 @@ const (
 	wantName     = "a name of lower-case letters, digits and `-`, starting with a letter, at most 63 long"
 	wantQuantity = "a whole number of Mi or Gi"
 	wantDomain   = "a lower-case domain name"
+
+	wantRepository = "a GitHub repository as owner/name"
 )
 
 func (c *checker) name(field, value string) { c.match(field, value, namePattern, wantName) }

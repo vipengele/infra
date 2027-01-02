@@ -2,6 +2,7 @@ package resource
 
 import (
 	"strconv"
+	"strings"
 
 	"go.vipengele.org/infra/v6/internal/pathglob"
 	"go.vipengele.org/infra/v6/internal/secretstore"
@@ -82,14 +83,17 @@ func (r *Cluster) check(c *checker) {
 
 // Namespace is the `kind: namespace` resource.
 type Namespace struct {
-	Source          `yaml:"-"`
-	Kind            string   `yaml:"kind"`
-	Name            string   `yaml:"name"`
-	Manifest        string   `yaml:"manifest"` // the id of the manifest that may deploy into it
-	Memory          string   `yaml:"memory"`
-	CPU             string   `yaml:"cpu"`
-	GlobalResources []string `yaml:"global_resources"`
-	Domains         []string `yaml:"domains"`
+	Source   `yaml:"-"`
+	Kind     string `yaml:"kind"`
+	Name     string `yaml:"name"`
+	Manifest string `yaml:"manifest"` // the id of the manifest that may deploy into it
+	// Repository is the GitHub repository, owner/name, of that manifest.
+	Repository          string   `yaml:"repository"`
+	ReleaseRepositories []string `yaml:"release_repositories"`
+	Memory              string   `yaml:"memory"`
+	CPU                 string   `yaml:"cpu"`
+	GlobalResources     []string `yaml:"global_resources"`
+	Domains             []string `yaml:"domains"`
 	// MaxRateLimit is nil when the cluster's default limit is the maximum.
 	MaxRateLimit *RateLimit `yaml:"max_rate_limit"`
 }
@@ -99,6 +103,8 @@ func (r *Namespace) id() string { return id("", KindNamespace, r.Name) }
 func (r *Namespace) check(c *checker) {
 	c.name("name", r.Name)
 	c.match("manifest", r.Manifest, ulidPattern, "a ULID in upper case")
+	c.match("repository", r.Repository, RepositoryPattern, wantRepository)
+	c.repositories("release_repositories", r.ReleaseRepositories)
 	c.quantity("memory", r.Memory)
 	if c.required("cpu", r.CPU) {
 		c.cpu(r.CPU)
@@ -113,6 +119,25 @@ func (r *Namespace) check(c *checker) {
 		c.rateLimit("max_rate_limit", *r.MaxRateLimit)
 	} else {
 		c.nullBlock("max_rate_limit", "requests_per_second", "burst")
+	}
+}
+
+// repositories checks a list of repositories, none listed twice. GitHub compares
+// their names ignoring case.
+func (c *checker) repositories(field string, repositories []string) {
+	if c.nullItems(field) {
+		return
+	}
+	listed := map[string]bool{}
+	for i, r := range repositories {
+		at := field + "." + strconv.Itoa(i)
+		c.match(at, r, RepositoryPattern, wantRepository)
+		if key := strings.ToLower(r); RepositoryPattern.MatchString(r) {
+			if listed[key] {
+				c.fail(at, "is listed twice")
+			}
+			listed[key] = true
+		}
 	}
 }
 
