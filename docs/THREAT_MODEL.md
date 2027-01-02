@@ -60,12 +60,8 @@ an attacker.
   before it reads the value, unless `--quiet` is given. On an unreviewed checkout the key can be the
   author's, so check it.
 - `validate` does not decrypt, so it does not show that an entry is encrypted to the `recipient`.
-- The commands write only inside the manifest's folder and not through a symlink inside it. `init`, which
-  creates the entry file where the user says, overwrites nothing.
-- The commands that write refuse a manifest folder reached through a symlink below the outermost folder on its
-  absolute path that holds `.git`, so a symlink committed to a checkout cannot redirect a write. Outside a git
-  checkout, such as in an unpacked archive, only the manifest's own folder is checked: a symlink above it is
-  followed.
+- The commands write only inside the manifest's folder and not through a symlink. `init`, which creates the
+  entry file where the user says, overwrites nothing.
 
 ## Secrets in CI
 

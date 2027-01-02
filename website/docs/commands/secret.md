@@ -16,12 +16,9 @@ private key or a network.
 
 Each takes `-f`, `--file`, the manifest's entry file (default `vpg-infra.yaml`).
 
-`init`, `set` and `rm` do not write through a symlink. They refuse a vault file that is one, and a symlinked
-folder on the absolute path of `--file`, which includes the path the current directory was entered by:
-
-- In a git checkout, every folder below the outermost one that holds `.git` is checked. That folder and those
-  above it may be symlinks.
-- Outside a git checkout only the last folder, the manifest's own, is checked: a symlink above it is followed.
+`init`, `set` and `rm` do not write through a symlink: they refuse a vault file or a manifest folder that is
+one. In a relative `--file` path this covers every folder of the path. An absolute path below the current
+directory is checked from there down, any other only in its last folder.
 
 ## init
 
