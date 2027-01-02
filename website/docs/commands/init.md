@@ -15,7 +15,8 @@ vpg-infra init -f infra/vpg-infra.yaml
 |------|---------|---------|
 | `-f`, `--file` | `vpg-infra.yaml` | The entry file to create |
 
-The folder must exist. An existing file is never overwritten.
+`--file` names the file, not its folder: a value that ends in `/` is refused. The folder must exist. An existing
+file is never overwritten.
 
 A symlinked folder on the absolute path of `--file` is refused. That path includes the one the current directory
 was entered by.

@@ -4,8 +4,10 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"go.vipengele.org/cli/spec"
@@ -35,6 +37,11 @@ func newInit() *spec.Command {
 		Annotations: map[string]string{spec.SkipUpdateCheck: ""},
 		Run: func(_ context.Context, inv *spec.Invocation) error {
 			path := file.Get(inv)
+			// filepath.Dir and filepath.Base both name the folder in "infra/", so the
+			// file would go inside it under the folder's own name.
+			if strings.HasSuffix(path, string(filepath.Separator)) {
+				return errors.New("--file must name a file, not a folder: it ends in a path separator")
+			}
 			root, err := openFolder(path)
 			if err != nil {
 				return err
