@@ -54,4 +54,8 @@ func TestSort(t *testing.T) {
 		"clusterrolebinding", "rolebinding", "clusterrole", "role", "custom", "configmap", "deployment",
 		"quota", "limitrange", "networkpolicy", "policybinding", "policy", "namespace",
 	}, names(objects))
+
+	unsorted := []Object{object("apps/v1", "Deployment", "deployment"), object("v1", "Namespace", "namespace")}
+	SortForRemoval(unsorted)
+	assert.Equal(t, []string{"deployment", "namespace"}, names(unsorted))
 }

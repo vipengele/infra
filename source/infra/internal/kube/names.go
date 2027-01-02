@@ -16,8 +16,8 @@ const (
 const (
 	// Namespace is the namespace of vpg-infra's own objects.
 	Namespace = "vpg-infra"
-	// VaultKeySecret is the Secret that holds a vault's private key.
-	VaultKeySecret = "vpg-infra-vault-key"
+	// VaultKeyName is the Secret that holds a vault's private key.
+	VaultKeyName = "vpg-infra-vault-key"
 )
 
 // The resources of the Linkerd sidecar, which every pod in the mesh carries, and
