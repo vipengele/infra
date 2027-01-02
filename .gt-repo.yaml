@@ -37,17 +37,7 @@ lydite:
     - name: product-code
       reason: Product code and its docs, covered by CI, lydite's gates and the posted panel review.
       paths:
-        - source/infra/cmd/**
-        - source/infra/examples/**
-        - source/infra/schemas/**
-        - source/infra/internal/CONTEXT.md
-        - source/infra/internal/granttemplate/**
-        - source/infra/internal/manifest/**
-        - source/infra/internal/pathglob/**
-        - source/infra/internal/resource/**
-        - source/infra/internal/secretstore/**
-        - source/infra/internal/validate/**
-        - source/infra/internal/yamldoc/**
+        - source/infra/**
         - website/docs/**
         - website/sidebars.ts
         - docs/adr/**
