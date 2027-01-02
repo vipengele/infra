@@ -243,6 +243,7 @@ var (
 	quantityPattern = regexp.MustCompile(`^[1-9][0-9]*(Mi|Gi)$`)
 	cpuPattern      = regexp.MustCompile(`^([0-9]+m|[0-9]+(\.[0-9]+)?)$`)
 	keepPattern     = regexp.MustCompile(`^[1-9][0-9]*d$`)
+	versionPattern  = regexp.MustCompile(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
 	globalPattern   = reference(GlobalNamespace, `[a-z]+`)
 	serverPattern   = reference(GlobalNamespace, KindPostgres)
 	databasePattern = reference(`[a-z][-a-z0-9]*`, KindDatabase)

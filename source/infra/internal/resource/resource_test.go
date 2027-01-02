@@ -30,7 +30,7 @@ func documents(t *testing.T) map[string]map[string]any {
 	limit := map[string]any{"requests_per_second": 1, "burst": 2}
 	return map[string]map[string]any{
 		KindCluster: {
-			"name": "main", "base_domain": "example.com", "default_rate_limit": limit,
+			"name": "main", "base_domain": "example.com", "min_version": "v7.0.0", "default_rate_limit": limit,
 			"backups": map[string]any{"endpoint": "https://s3.example.com", "bucket": "b", "access_key_id": "vault:ID", "secret_access_key": "vault:SECRET"},
 		},
 		KindNamespace: {
@@ -402,6 +402,10 @@ func TestParseRejectsAMalformedField(t *testing.T) {
 		"backup key that is no reference": {KindCluster, "backups", backups("s3cret"), "backups.access_key_id: want vault:KEY"},
 		"backup key of another scheme":    {KindCluster, "backups", backups("env:s3cret"), "backups.access_key_id: want vault:KEY"},
 		"backup key without a name":       {KindCluster, "backups", backups("vault:"), "backups.access_key_id: want vault:KEY"},
+		"minimum version without a v":     {KindCluster, "min_version", "7.0.0", "min_version: want a version as vX.Y.Z"},
+		"minimum version of two numbers":  {KindCluster, "min_version", "v7.0", "min_version: want a version as vX.Y.Z"},
+		"minimum version, a prerelease":   {KindCluster, "min_version", "v7.0.0-s3cret", "min_version: want a version as vX.Y.Z"},
+		"minimum version with no value":   {KindCluster, "min_version", nil, "min_version: is required"},
 		"database server outside global":  {KindPostgres, "namespace", "s3cret", "namespace: a database server belongs to the global namespace"},
 		"repository without an owner":     {KindNamespace, "repository", "s3cret", "repository: want a GitHub repository as owner/name"},
 		"repository with a path":          {KindNamespace, "repository", "s3cret/a/b", "repository: want a GitHub repository as owner/name"},

@@ -10,6 +10,7 @@ The k3s cluster that a cloud manifest describes. A cloud manifest holds exactly 
 kind: cluster
 name: main
 base_domain: example.com
+min_version: v7.0.0
 backups:
   endpoint: https://s3.example.com
   bucket: example-backups
@@ -24,6 +25,7 @@ default_rate_limit:
 |-------|----------|---------|
 | `name` | yes | The cluster's name. No namespace may take it |
 | `base_domain` | yes | A lower-case domain name with at least one dot |
+| `min_version` | no | The oldest `vpg-infra` version meant to deploy this cluster, as `vX.Y.Z`. `validate` checks the format only |
 | `backups.endpoint` | yes | The object store that holds database backups |
 | `backups.bucket` | yes | The bucket in it |
 | `backups.access_key_id` | yes | `vault:KEY`, an entry of the `global` [vault](vault.md) |
