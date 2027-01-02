@@ -67,8 +67,13 @@ func commitTime(ctx context.Context, entry string, files []string) (time.Time, e
 }
 
 // git runs git in dir and returns its output. It writes nothing to the checkout.
+// Tracked files can form a bare repository whose config names programs to run, so
+// git must not discover one, nor run a file system monitor.
 func git(ctx context.Context, dir string, args ...string) (string, error) {
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir, "--no-optional-locks", "--literal-pathspecs"}, args...)...)
+	cmd := exec.CommandContext(ctx, "git", append([]string{
+		"-C", dir, "--no-optional-locks", "--literal-pathspecs",
+		"-c", "safe.bareRepository=explicit", "-c", "core.fsmonitor=false",
+	}, args...)...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

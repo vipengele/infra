@@ -127,6 +127,26 @@ func TestDeployRefusesBeforeItConnects(t *testing.T) {
 		gitCommit(t, filepath.Dir(entry))
 		refused(t, entry, "a file of the manifest is not committed")
 	})
+	t.Run("tracked files that form a bare repository", func(t *testing.T) {
+		entry, _ := newCloud(t, nil)
+		checkout := t.TempDir()
+		folder := filepath.Join(checkout, "cloud")
+		require.NoError(t, os.Rename(filepath.Dir(entry), folder))
+		entry = filepath.Join(folder, filepath.Base(entry))
+		marker := filepath.Join(t.TempDir(), "ran")
+		for name, content := range map[string]string{
+			"HEAD":         "ref: refs/heads/main\n",
+			"objects/keep": "",
+			"refs/keep":    "",
+			"config":       "[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n\tfsmonitor = \"touch '" + marker + "'; false\"\n",
+		} {
+			require.NoError(t, os.MkdirAll(filepath.Dir(filepath.Join(folder, name)), 0o700))
+			change(t, entry, name, content)
+		}
+		gitCommit(t, checkout)
+		refused(t, entry, "not in a git checkout")
+		assert.NoFileExists(t, marker)
+	})
 }
 
 func TestVaultKeySetRefusesWithoutShowingTheKey(t *testing.T) {
