@@ -131,7 +131,7 @@ the pods until the cloud manifest is deployed with it.
 
 - Traefik in the namespace `traefik`, with `providers.kubernetesCRD.safeNaming: true`. Without it, the
   `<namespace>-<name>` names of two namespaces can collide.
-- Linkerd, with its CNI plugin, in `linkerd`; CloudNativePG in `cnpg-system`; cert-manager in `cert-manager`.
+- Linkerd, with its CNI plugin, in `linkerd`; CloudNativePG in `cnpg-system`; cert-manager in `cert-manager`, running as the service account `cert-manager`.
 - A ClusterIssuer named `letsencrypt`. An HTTP-01 solver needs `serviceType: ClusterIP`, since a `NodePort`
   Service is refused; a DNS-01 solver needs no Service.
 - PostgreSQL pods in `global` outside the mesh.
