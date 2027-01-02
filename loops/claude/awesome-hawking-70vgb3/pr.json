@@ -428,16 +428,285 @@
       "severity": "AMBER",
       "test": "TestCheckNamesEveryMissingPrerequisiteAndVaultKey",
       "tracked": null
+    },
+    {
+      "acceptance": {
+        "head": "e5a14c8d4e2c3b0d11b1eb99b788f7e5377503b1",
+        "time": "2027-01-02T13:53:14Z"
+      },
+      "accepted_by": "Accept the risk",
+      "category": "security:threat-model",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "body": "**AMBER \u2014 security:threat-model**\n\nThe change adds a newly accepted risk to the threat model, which review-notes/threat-model.md says the owner must confirm. It accepts that whoever can change the cloud manifest's `name` or `base_domain` chooses the host that receives a vault's private key and the administrator writes. The base document lists vault private keys as a protected asset and states that the tool connects to no cluster. The access the writer already holds is commit access to the cloud manifest. The remaining controls are procedural (a reviewed checkout) plus ssh's known-hosts check. `--quiet` hides the host line that would let the user notice. The owner should decide whether that gap is worth closing where it starts.\n\n**Fails when:** The author of a cloud-manifest pull request changes `base_domain` so that the cluster's host is another machine the operator has already accepted in known_hosts, and that the author controls. The operator runs `vpg-infra vault key set global --quiet < key` on that unreviewed checkout. The host is read from the checkout (vault.go, `m.Set.Clusters[0]`), ssh accepts its known key, and the vault's private key is stored on a machine the author can read.\n\nHave the owner explicitly confirm this accepted risk, including that `--quiet` suppresses the only display of the destination host.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 910fe491e936 -->\n",
+        "category": "security:threat-model",
+        "failure_scenario": "The author of a cloud-manifest pull request changes `base_domain` so that the cluster's host is another machine the operator has already accepted in known_hosts, and that the author controls. The operator runs `vpg-infra vault key set global --quiet < key` on that unreviewed checkout. The host is read from the checkout (vault.go, `m.Set.Clusters[0]`), ssh accepts its known key, and the vault's private key is stored on a machine the author can read.",
+        "fingerprint": "910fe491e936",
+        "issue": "The change adds a newly accepted risk to the threat model, which review-notes/threat-model.md says the owner must confirm. It accepts that whoever can change the cloud manifest's `name` or `base_domain` chooses the host that receives a vault's private key and the administrator writes. The base document lists vault private keys as a protected asset and states that the tool connects to no cluster. The access the writer already holds is commit access to the cloud manifest. The remaining controls are procedural (a reviewed checkout) plus ssh's known-hosts check. `--quiet` hides the host line that would let the user notice. The owner should decide whether that gap is worth closing where it starts.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "6a431fd27945e8fdabeeede963ef525628f167a8",
+        "roots": [
+          5122655921
+        ],
+        "severity": "AMBER",
+        "start_line": 131
+      },
+      "fingerprint": "910fe491e936",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "6a431fd27945e8fdabeeede963ef525628f167a8",
+        "fingerprints": [
+          "4e198324f82b"
+        ]
+      },
+      "line": 131,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner keeps vault key set as it is.",
+      "risk": "A manifest change on an unreviewed checkout can send a vault key to another host whose key ssh already trusts; the host line is hidden by --quiet and does not pause.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": {
+        "head": "e5a14c8d4e2c3b0d11b1eb99b788f7e5377503b1",
+        "time": "2027-01-02T13:53:16Z"
+      },
+      "accepted_by": "Accept the risk",
+      "category": "security:accepted-risk",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "body": "**AMBER \u2014 security:accepted-risk**\n\nThe change adds a newly accepted risk to the threat model, which the review note review-notes/threat-model.md requires to be raised for the owner to confirm. It loosens the rule that a manifest under review is untrusted: its `name` and `base_domain` now choose where a vault's private key and administrator writes go. The stated condition, a reviewed checkout, is not enforced. `deploy` checks only that the files are committed, and `vault key set` does not check git at all. The remaining technical barrier is that the host is already in the user's known_hosts. The harm is disclosure of a vault private key, or an administrator deploy to the wrong cluster.\n\n**Fails when:** The user has accepted the host keys of two machines, the production node and another host on which a contributor has root. The contributor proposes a cloud manifest whose `name` and `base_domain` form the second host's name. The user checks out the branch and runs `vpg-infra vault key set global < global.key`. source/infra/cmd/vpg-infra/vault.go:48 loads the manifest from disk with no commit check, line 62 prints the host, and line 63 reads the piped key at once, so there is no moment to stop. ssh accepts the known host and the key is stored on a machine the contributor controls.\n\nThe owner should confirm that this risk is accepted as written, including that nothing in the tool enforces the reviewed checkout and that a piped key leaves no chance to react to the printed host.\n\n<sub>reported by security</sub>\n\n<!-- agtk:finding v1 a1636c243f8f -->\n",
+        "category": "security:accepted-risk",
+        "failure_scenario": "The user has accepted the host keys of two machines, the production node and another host on which a contributor has root. The contributor proposes a cloud manifest whose `name` and `base_domain` form the second host's name. The user checks out the branch and runs `vpg-infra vault key set global < global.key`. source/infra/cmd/vpg-infra/vault.go:48 loads the manifest from disk with no commit check, line 62 prints the host, and line 63 reads the piped key at once, so there is no moment to stop. ssh accepts the known host and the key is stored on a machine the contributor controls.",
+        "fingerprint": "a1636c243f8f",
+        "issue": "The change adds a newly accepted risk to the threat model, which the review note review-notes/threat-model.md requires to be raised for the owner to confirm. It loosens the rule that a manifest under review is untrusted: its `name` and `base_domain` now choose where a vault's private key and administrator writes go. The stated condition, a reviewed checkout, is not enforced. `deploy` checks only that the files are committed, and `vault key set` does not check git at all. The remaining technical barrier is that the host is already in the user's known_hosts. The harm is disclosure of a vault private key, or an administrator deploy to the wrong cluster.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "6a431fd27945e8fdabeeede963ef525628f167a8",
+        "roots": [
+          5122655923
+        ],
+        "severity": "AMBER",
+        "start_line": 131
+      },
+      "fingerprint": "a1636c243f8f",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "6a431fd27945e8fdabeeede963ef525628f167a8",
+        "fingerprints": [
+          "4e198324f82b"
+        ]
+      },
+      "line": 131,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner keeps vault key set as it is.",
+      "risk": "A manifest change on an unreviewed checkout can send a vault key to another host whose key ssh already trusts; the host line is hidden by --quiet and does not pause.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "095e19e37f5d1c51f16298a3dbbca2e96f828205",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "body": "**AMBER \u2014 correctness**\n\nCancelling the context ends ssh with exec.CommandContext's default, SIGKILL. The code deliberately keeps ssh in the terminal's foreground group so that it can ask for a passphrase. ssh turns terminal echo off while it asks, and SIGKILL gives it no chance to turn echo back on. The user's shell is then left with invisible typing until they run `stty echo` or `reset`.\n\n**Fails when:** A user with a passphrase-protected key and no agent runs `vpg-infra deploy`. connectSSH (cmd/vpg-infra/deploy.go) calls connect.Open, and ssh prints its passphrase prompt with echo off. The user presses Ctrl-C, or vpg-infra alone receives SIGTERM. The command context is cancelled, context.AfterFunc cancels `tunnel`, and exec sends SIGKILL to ssh. With SIGTERM to vpg-infra alone, ssh never restores the terminal. With Ctrl-C, ssh's own prompt handler races the SIGKILL to restore it. When ssh loses that race, the shell returns with echo disabled.\n\nSet `cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }`. ssh handles SIGTERM at its prompt and restores the terminal. The existing WaitDelay still escalates to a kill after one second.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 298fa3c1d1d9 -->\n",
+        "category": "correctness",
+        "failure_scenario": "A user with a passphrase-protected key and no agent runs `vpg-infra deploy`. connectSSH (cmd/vpg-infra/deploy.go) calls connect.Open, and ssh prints its passphrase prompt with echo off. The user presses Ctrl-C, or vpg-infra alone receives SIGTERM. The command context is cancelled, context.AfterFunc cancels `tunnel`, and exec sends SIGKILL to ssh. With SIGTERM to vpg-infra alone, ssh never restores the terminal. With Ctrl-C, ssh's own prompt handler races the SIGKILL to restore it. When ssh loses that race, the shell returns with echo disabled.",
+        "fingerprint": "298fa3c1d1d9",
+        "issue": "Cancelling the context ends ssh with exec.CommandContext's default, SIGKILL. The code deliberately keeps ssh in the terminal's foreground group so that it can ask for a passphrase. ssh turns terminal echo off while it asks, and SIGKILL gives it no chance to turn echo back on. The user's shell is then left with invisible typing until they run `stty echo` or `reset`.",
+        "origin": "introduced",
+        "path": "source/infra/internal/connect/connect.go",
+        "reviewed_head": "6a431fd27945e8fdabeeede963ef525628f167a8",
+        "roots": [
+          5122655927
+        ],
+        "severity": "AMBER",
+        "start_line": 84
+      },
+      "fingerprint": "298fa3c1d1d9",
+      "fix_files": [
+        "source/infra/internal/connect/connect.go"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 84,
+      "loses": "A user who interrupts at a passphrase prompt is left with echo off.",
+      "needs": [
+        {
+          "condition": "SIGKILL reaches ssh before it restores the terminal",
+          "line": "source/infra/internal/connect/connect.go:81"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "source/infra/internal/connect/connect.go",
+      "reachable_by": "source/infra/cmd/vpg-infra/deploy.go:119",
+      "reason": "ssh is ended with SIGTERM.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "TestOpenTerminatesSSHWhenTheContextEnds",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:host-authentication",
+      "commit": "e5a14c8d4e2c3b0d11b1eb99b788f7e5377503b1",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "body": "**AMBER \u2014 security:host-authentication**\n\nThe ssh arguments force StrictHostKeyChecking=yes but leave VerifyHostKeyDNS to the user's configuration. With `VerifyHostKeyDNS yes`, OpenSSH accepts a host key that matches a DNSSEC-validated SSHFP record without consulting known_hosts, even under strict checking. That breaks the rule in docs/THREAT_MODEL.md that 'the host key must already be known', which is also the condition under which the change accepts the risk of a manifest choosing the host. Whoever controls the DNS zone named by `base_domain` can vouch for their own host, which then receives the vault private key. The step not confirmed by running it is OpenSSH's behaviour, which I know from its documentation and source, not from a test here.\n\n**Fails when:** The user's ~/.ssh/config has `VerifyHostKeyDNS yes` and their resolver validates DNSSEC. A change to the cloud manifest sets `base_domain` (read at source/infra/internal/resource/kinds.go:60 through Host()) to a signed zone its author controls, with an SSHFP record for the author's server. The user runs `vpg-infra vault key set global < global.key` on that checkout. ssh trusts the never-seen key from DNS, the server returns a well-formed kubeconfig with its own CA, and SetVaultKey sends the age private key to an API the author runs. The host is printed, but with a piped key nothing pauses. The author had write access to a proposed change, and gains the key that decrypts every value of the vault.\n\nAdd `\"-o\", \"VerifyHostKeyDNS=no\"` beside StrictHostKeyChecking=yes in sshArgs, and assert it in TestOpenReachesTheAPIThroughTheTunnel, so that only known_hosts can vouch for the host.\n\n<sub>reported by security</sub>\n\n<!-- agtk:finding v1 b5a96d5da4e5 -->\n",
+        "category": "security:host-authentication",
+        "failure_scenario": "The user's ~/.ssh/config has `VerifyHostKeyDNS yes` and their resolver validates DNSSEC. A change to the cloud manifest sets `base_domain` (read at source/infra/internal/resource/kinds.go:60 through Host()) to a signed zone its author controls, with an SSHFP record for the author's server. The user runs `vpg-infra vault key set global < global.key` on that checkout. ssh trusts the never-seen key from DNS, the server returns a well-formed kubeconfig with its own CA, and SetVaultKey sends the age private key to an API the author runs. The host is printed, but with a piped key nothing pauses. The author had write access to a proposed change, and gains the key that decrypts every value of the vault.",
+        "fingerprint": "b5a96d5da4e5",
+        "issue": "The ssh arguments force StrictHostKeyChecking=yes but leave VerifyHostKeyDNS to the user's configuration. With `VerifyHostKeyDNS yes`, OpenSSH accepts a host key that matches a DNSSEC-validated SSHFP record without consulting known_hosts, even under strict checking. That breaks the rule in docs/THREAT_MODEL.md that 'the host key must already be known', which is also the condition under which the change accepts the risk of a manifest choosing the host. Whoever controls the DNS zone named by `base_domain` can vouch for their own host, which then receives the vault private key. The step not confirmed by running it is OpenSSH's behaviour, which I know from its documentation and source, not from a test here.",
+        "origin": "introduced",
+        "path": "source/infra/internal/connect/connect.go",
+        "reviewed_head": "6a431fd27945e8fdabeeede963ef525628f167a8",
+        "roots": [
+          5122655928
+        ],
+        "severity": "AMBER",
+        "start_line": 129
+      },
+      "fingerprint": "b5a96d5da4e5",
+      "fix_files": [
+        "source/infra/internal/connect/connect.go"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 129,
+      "loses": "The operator's vault key goes to whoever controls the named DNS zone.",
+      "needs": [
+        {
+          "condition": "VerifyHostKeyDNS is yes with a DNSSEC resolver",
+          "line": "source/infra/internal/connect/connect.go:129"
+        },
+        {
+          "condition": "the checkout's base_domain was changed and not reviewed",
+          "line": "source/infra/cmd/vpg-infra/vault.go:48"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "source/infra/internal/connect/connect.go",
+      "reachable_by": "source/infra/cmd/vpg-infra/vault.go:75",
+      "reason": "A DNS record could vouch for an unknown host.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "TestOpenReachesTheAPIThroughTheTunnel",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/deploy.go:127-128",
+        "source/infra/internal/namespaces/namespaces.go:20",
+        "source/infra/internal/postgresql/postgresql.go:10-13"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness**\n\nAn unwanted CustomResourceDefinition is kept only when one of its objects is itself annotated as protected. Objects of that kind that plan keeps because their namespace holds some other protected object are not considered. Removing the definition deletes those objects anyway. This breaks the rule in plan that \"A namespace is removed whole or not at all\" and the documented promise that a kept namespace keeps everything of the manifest in it. The Report also lists the object as kept although it is gone.\n\n**Fails when:** A manifest applied namespace `shop`, a protected ConfigMap `shop/orders`, a CRD `widgets.example.com` and an unprotected `Widget shop/one`, and then all of them leave the manifest. plan keeps Namespace shop and Widget shop/one because of `orders`. For the CRD, protected() lists the widgets, finds none annotated and returns nil, so the CRD goes into `remove`. Deleting the CRD makes the API server delete Widget shop/one. If that object confines or configures the kept workload, the workload runs without it. I found no trigger in the tree today: namespaces.Render manages only Namespace and postgresql.Render manages no kind. The engine handles definitions explicitly and its tests exercise them.\n\nAfter the kept set is known, also keep a definition when any object of the kind it defines is in `kept` or lives in a namespace being kept. Add a test with an unprotected Widget in a namespace that holds a protected object of another kind.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 75865ab8045b -->\n",
+        "category": "correctness",
+        "failure_scenario": "A manifest applied namespace `shop`, a protected ConfigMap `shop/orders`, a CRD `widgets.example.com` and an unprotected `Widget shop/one`, and then all of them leave the manifest. plan keeps Namespace shop and Widget shop/one because of `orders`. For the CRD, protected() lists the widgets, finds none annotated and returns nil, so the CRD goes into `remove`. Deleting the CRD makes the API server delete Widget shop/one. If that object confines or configures the kept workload, the workload runs without it. I found no trigger in the tree today: namespaces.Render manages only Namespace and postgresql.Render manages no kind. The engine handles definitions explicitly and its tests exercise them.",
+        "fingerprint": "75865ab8045b",
+        "issue": "An unwanted CustomResourceDefinition is kept only when one of its objects is itself annotated as protected. Objects of that kind that plan keeps because their namespace holds some other protected object are not considered. Removing the definition deletes those objects anyway. This breaks the rule in plan that \"A namespace is removed whole or not at all\" and the documented promise that a kept namespace keeps everything of the manifest in it. The Report also lists the object as kept although it is gone.",
+        "origin": "introduced",
+        "path": "source/infra/internal/deploy/deploy.go",
+        "reviewed_head": "6a431fd27945e8fdabeeede963ef525628f167a8",
+        "roots": [
+          5122655933
+        ],
+        "severity": "AMBER",
+        "start_line": 275
+      },
+      "fingerprint": "75865ab8045b",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "data",
+      "issue": null,
+      "line": 275,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "The only components deploy passes declare Namespace and no kind. Judge again once definitions are rendered.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "source/infra/internal/deploy/deploy.go",
+      "reachable_by": null,
+      "reason": "Nothing that ships puts a definition or custom object into the removal plan.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
     }
   ],
   "max": 5,
-  "open": {
-    "head": "6a431fd27945e8fdabeeede963ef525628f167a8",
-    "pass": 2,
-    "review_base": "8962ca99e7012acd025af916b47d4496ecc426a8",
-    "started": "2027-01-02T13:46:23Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "827fe1faa3c719466e1dbb6c74d1e19106db9c0f",
   "phase": "pr",
   "steps": [
@@ -461,6 +730,26 @@
       "head_before": "8962ca99e7012acd025af916b47d4496ecc426a8",
       "pass": 1,
       "recorded": "2027-01-02T13:45:03Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "095e19e37f5d1c51f16298a3dbbca2e96f828205",
+        "e5a14c8d4e2c3b0d11b1eb99b788f7e5377503b1"
+      ],
+      "fingerprints": [
+        "298fa3c1d1d9",
+        "75865ab8045b",
+        "910fe491e936",
+        "a1636c243f8f",
+        "b5a96d5da4e5"
+      ],
+      "head_after": "e5a14c8d4e2c3b0d11b1eb99b788f7e5377503b1",
+      "head_before": "6a431fd27945e8fdabeeede963ef525628f167a8",
+      "pass": 2,
+      "recorded": "2027-01-02T13:53:31Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
