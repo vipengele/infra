@@ -78,7 +78,12 @@ kubectl wait --for=condition=Ready node --all --timeout=2m
 for pin in "${images[@]}"; do
   tagged=${pin%@*}
   digested=${tagged%:*}@${pin#*@}
-  k3s ctr images pull "$digested" >/dev/null
+  # A transient registry error is retried; the last failure stops the script.
+  for wait in 2 5 10 0; do
+    k3s ctr images pull "$digested" >/dev/null && break
+    [ "$wait" -gt 0 ] || exit 1
+    sleep "$wait"
+  done
   k3s ctr images tag "$digested" "$tagged" >/dev/null
   # The kubelet's image garbage collection spares a pinned image.
   k3s ctr images label "$tagged" io.cri-containerd.pinned=pinned >/dev/null
