@@ -12,6 +12,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/dynamic"
 
@@ -26,8 +27,29 @@ var resources = map[schema.GroupVersionKind]schema.GroupVersionResource{
 	namespaceKind:     {Version: "v1", Resource: "namespaces"},
 	resourceQuotaKind: {Version: "v1", Resource: "resourcequotas"},
 	limitRangeKind:    {Version: "v1", Resource: "limitranges"},
+	networkPolicyKind: {Group: "networking.k8s.io", Version: "v1", Resource: "networkpolicies"},
 	policyKind:        policies,
 	bindingKind:       bindings,
+	nodeKind:          {Version: "v1", Resource: "nodes"},
+}
+
+// reader reads the test cluster, in the kinds resources holds.
+type reader struct{ client dynamic.Interface }
+
+func (r reader) Get(ctx context.Context, kind schema.GroupVersionKind, namespace, name string) (kube.Object, error) {
+	return r.client.Resource(resources[kind]).Namespace(namespace).Get(ctx, name, metav1.GetOptions{})
+}
+
+func (r reader) List(ctx context.Context, kind schema.GroupVersionKind, namespace string, selector labels.Selector) ([]kube.Object, error) {
+	list, err := r.client.Resource(resources[kind]).Namespace(namespace).List(ctx, metav1.ListOptions{LabelSelector: selector.String()})
+	if err != nil {
+		return nil, err
+	}
+	var objects []kube.Object
+	for i := range list.Items {
+		objects = append(objects, &list.Items[i])
+	}
+	return objects, nil
 }
 
 // applyExample creates what the example cloud manifest renders, and removes it
@@ -35,7 +57,7 @@ var resources = map[schema.GroupVersionKind]schema.GroupVersionResource{
 func applyExample(t *testing.T, client dynamic.Interface) {
 	m, _, err := validate.Load("../../examples/cloud/vpg-infra.yaml")
 	require.NoError(t, err)
-	result, err := Render(t.Context(), kube.Input{Set: m.Set, ManifestID: m.ID})
+	result, err := Render(t.Context(), kube.Input{Set: m.Set, ManifestID: m.ID, Cluster: reader{client}})
 	require.NoError(t, err)
 	kube.SortForApply(result.Objects)
 
@@ -53,6 +75,11 @@ func applyExample(t *testing.T, client dynamic.Interface) {
 			if !apierrors.IsNotFound(err) {
 				require.NoError(t, err)
 			}
+			// The next test cannot create a namespace that is still being removed.
+			require.EventuallyWithT(t, func(c *assert.CollectT) {
+				_, err := objects.Get(context.Background(), o.GetName(), metav1.GetOptions{})
+				assert.True(c, apierrors.IsNotFound(err), "%s %s is still there: %v", o.GetKind(), o.GetName(), err)
+			}, 2*time.Minute, 200*time.Millisecond)
 		})
 	}
 }

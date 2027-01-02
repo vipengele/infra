@@ -16,7 +16,7 @@ var component kube.Component = Render
 
 // render is the objects of set, by kind, namespace and name.
 func render(t *testing.T, set resource.Set) map[string]kube.Object {
-	result, err := component(context.Background(), kube.Input{Set: set, ManifestID: "01CLOUD"})
+	result, err := component(context.Background(), kube.Input{Set: set, ManifestID: "01CLOUD", Cluster: nodes{node("203.0.113.7")}})
 	require.NoError(t, err)
 	objects := map[string]kube.Object{}
 	for _, o := range result.Objects {
@@ -49,7 +49,7 @@ func TestRender(t *testing.T) {
 		Domains:         []string{"shop.example.com", "example.org"},
 		MaxRateLimit:    &resource.RateLimit{RequestsPerSecond: 100, Burst: 200},
 	}))
-	assert.Len(t, objects, 7)
+	assert.Len(t, objects, 11)
 
 	assert.Equal(t, "restricted", objects["Namespace//global"].GetLabels()[podSecurityLabel])
 	assert.Contains(t, objects, "Namespace//vpg-infra")
@@ -123,5 +123,5 @@ func TestRenderInfraManifest(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Empty(t, result.Objects)
-	assert.Len(t, result.Kinds, 5)
+	assert.Len(t, result.Kinds, 6)
 }
