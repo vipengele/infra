@@ -841,16 +841,410 @@
       "severity": "AMBER",
       "test": null,
       "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:secret-in-error",
+      "commit": "4a04bb800fb2273b1a9952d3a39ed016c8c386d8",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/secret.go:158"
+      ],
+      "finding": {
+        "category": "security:secret-in-error",
+        "failure_scenario": "An operator or CI step runs `vpg-infra secret set shop API_KEY -fooBar123`, where the secret is `-fooBar123`. pflag parses it as file=`ooBar123`, and ExactArgs(2) is still satisfied. `findVault(\"ooBar123\", ...)` calls `manifest.Load`, where `l.root.Stat(name)` fails. The command prints `ooBar123:1: statat ooBar123: no such file or directory`, which is all of the secret except its first two characters. TestSecretSetRefusals only tries `-s3cret`, whose first letter is not a known shorthand.\n\nDrop the `-f` shorthand on `secret set`, or have the `secret` commands report an entry file that cannot be opened without quoting its path. Add a `-f...` case to TestSecretSetRefusals.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "e06dbfe73e3c",
+        "issue": "A secret mistakenly typed as an argument is echoed when it starts with `-f`. pflag reads it as the `--file` shorthand with an attached value, so there is no flag error for `renderSecretFlagError` to replace. The rest of the secret becomes the entry-file path, which `manifest.Load` quotes in its error. This breaks the promise in docs/THREAT_MODEL.md that \"no message quotes an argument that is not a well-formed name\", and the rule never-quote-manifest-content-in-errors.md, which covers command arguments. The person typing already holds the secret, so nobody gains access directly, but the value is exposed in any log of the command. The question is whether the gap is worth closing where the argument is parsed.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/secret.go",
+        "reviewed_head": "9efe14a55a65375e3d28a440cb3764b10f7d69a3",
+        "roots": [
+          5119696500
+        ],
+        "severity": "AMBER",
+        "start_line": 158
+      },
+      "fingerprint": "e06dbfe73e3c",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 158,
+      "loses": "a typed secret is printed in a file error",
+      "needs": [
+        {
+          "condition": "the value is typed as an argument",
+          "line": "website/docs/commands/secret.md:45"
+        },
+        {
+          "condition": "it starts with -f",
+          "line": "source/infra/cmd/vpg-infra/validate.go:13"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "source/infra/cmd/vpg-infra/secret.go",
+      "reachable_by": "source/infra/cmd/vpg-infra/secret.go:158",
+      "reason": "fails as the finding says",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "TestSecretSetRefusals",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:secret-exposure",
+      "commit": "4a04bb800fb2273b1a9952d3a39ed016c8c386d8",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/secret.go:166"
+      ],
+      "finding": {
+        "category": "security:secret-exposure",
+        "failure_scenario": "A user runs `vpg-infra secret set shop TLS_KEY` at a terminal and pastes a multi-line PEM key, for example over SSH, where the paste arrives in several chunks. The first newline completes ReadPassword, whose deferred restore turns ECHO back on. The result passes through the `answered` channel, and the select loop calls next(), which starts a new goroutine that turns ECHO off again. A chunk the tty receives in that window is echoed by the kernel, so lines of the private key appear on screen. The window recurs after every pasted line. The command then refuses the value, but the key has already been displayed.\n\nTurn the echo off once in readHidden, before the prompt is printed, and keep it off until the final term.Restore(fd, state). ReadPassword then saves and restores a state that already has no echo, so there is no gap between lines.\n\n<sub>reported by security</sub>",
+        "fingerprint": "141fceac10a5",
+        "issue": "The hidden prompt does not keep the echo off for its whole duration. Each line is read by a separate term.ReadPassword call, which turns the echo off on entry and restores the earlier, echoing state on return. readOnlyLine calls it again for every following line, so the echo is on between two calls. Any part of a pasted multi-line secret that reaches the terminal in such a gap is displayed in clear, and can be kept in scrollback or a session recording. This is the paste case that readOnlyLine exists to handle, and the command promises the value is 'not shown'. Medium confidence because it depends on timing and on golang.org/x/term behaviour I know but could not open here.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/secret.go",
+        "reviewed_head": "9efe14a55a65375e3d28a440cb3764b10f7d69a3",
+        "roots": [
+          5119696507
+        ],
+        "severity": "AMBER",
+        "start_line": 358
+      },
+      "fingerprint": "141fceac10a5",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "21c0724e408b24de80ca8473358eaa128edeb809",
+        "fingerprints": [
+          "e87842683d1a",
+          "ea773944a5b8"
+        ]
+      },
+      "line": 358,
+      "loses": "part of a pasted secret is shown on screen",
+      "needs": [
+        {
+          "condition": "a value of several lines is pasted",
+          "line": "website/docs/commands/secret.md:42"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "source/infra/cmd/vpg-infra/secret.go",
+      "reachable_by": "source/infra/cmd/vpg-infra/secret.go:166",
+      "reason": "fails as the finding says",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "the readLine tests in secret_test.go",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:validation",
+      "commit": "4a04bb800fb2273b1a9952d3a39ed016c8c386d8",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "website/docs/resources/postgres.md:27"
+      ],
+      "finding": {
+        "category": "correctness:validation",
+        "failure_scenario": "An operator writes a postgres document with `backup:` followed by `  # keep: 30d`, or leaves the value out. `vpg-infra validate` decodes `backup` as null, `r.Backup` is nil, and the command reports \"the manifest is valid\" with no warning. The database server then has no declared backup retention although the key is in the file. By contrast, `backup: {}` is rejected.\n\nWhen `r.Backup` is nil, check whether the document has the key with `r.Doc.LineOf(\"backup\")`, and report `backup.keep` as required if it does. Add a test for a null `backup`.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "66a6b7bbd8e7",
+        "issue": "A `backup:` key with no value passes validation as if the key were absent. YAML null decodes to a nil `*Backup`, so the `keep` check is skipped. website/docs/resources/postgres.md says `keep` is \"Required when `backup` is present\", and schemas/postgres.json requires an object, so the command accepts what both reject. The harm is silent: an operator who believes backups are configured is told the manifest is valid.",
+        "origin": "introduced",
+        "path": "source/infra/internal/resource/kinds.go",
+        "reviewed_head": "9efe14a55a65375e3d28a440cb3764b10f7d69a3",
+        "roots": [
+          5119696512
+        ],
+        "severity": "AMBER",
+        "start_line": 140
+      },
+      "fingerprint": "66a6b7bbd8e7",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 140,
+      "loses": "a server with an empty backup block is reported valid",
+      "needs": [
+        {
+          "condition": "the backup value is left out",
+          "line": "source/infra/internal/resource/kinds.go:138"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "source/infra/internal/resource/kinds.go",
+      "reachable_by": "website/docs/resources/postgres.md:27",
+      "reason": "fails as the finding says",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "the null backup case in resource_test.go",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:log-injection",
+      "commit": "4a04bb800fb2273b1a9952d3a39ed016c8c386d8",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "website/docs/getting-started/pull-requests.md:23"
+      ],
+      "finding": {
+        "category": "security:log-injection",
+        "failure_scenario": "A pull request author commits a vpg-infra.yaml holding a valid kind, id and include, plus the key `\"x\\n::error file=main.go::forged\\n invalid map key: y\": 1`. CI runs `vpg-infra validate`, which calls manifest.Load and then entry.DecodeStrict. yaml.v3 returns `line 4: field x<LF>::error file=main.go::forged<LF> invalid map key: y not found in type manifest.entryDocument`. The `invalid map key: .*` pattern cuts this to `line 4: field x<LF>::error file=main.go::forged<LF> invalid map key`. unknownField no longer matches, so PlainName is never applied. loader.failYAML (manifest.go) wraps the whole text with %w, and the forged `::error` workflow command starts its own line in the CI log. In an included resource file, decodeFailed keeps only the first line of the name, but that part still appears unredacted and may hold \\r and ESC sequences.\n\nApply the unknownField replacement before the `quoted` loop, next to duplicateKey, so PlainName sees the whole name. Add a TestLoadQuotesOnlyPlainFieldNames case whose unknown key contains `invalid map key: `, plus one for each other `quoted` marker.\n\n<sub>reported by security</sub>",
+        "fingerprint": "59e97c8d6f5c",
+        "issue": "redact() lets an arbitrary unknown field name through verbatim when the name contains the text `invalid map key: `. The `quoted` patterns run before the `unknownField` replacement. `(?s)invalid map key: .*` is the only one that deletes everything to the end of the message, so it removes the ` not found in type ` suffix that `unknownField` needs to match. Everything in the key before the marker then stays in the error unchecked, newlines and escape sequences included. This breaks the rule in .agentic-toolkit/definitions/rules/never-quote-manifest-content-in-errors.md and the THREAT_MODEL statement that messages do not quote file content, and it allows forged lines and workflow commands in a CI log. The comment above the loop describes this same hazard for duplicate keys, but only `duplicateKey` was moved ahead of `quoted`. The writer is a pull request author. On a plain `pull_request` workflow they may already control the job's output by editing the workflow, which is why this is AMBER and not RED. The question for the owner is whether to close the gap here, in the redaction itself. I traced this by reading and did not run it.",
+        "origin": "introduced",
+        "path": "source/infra/internal/yamldoc/errors.go",
+        "reviewed_head": "9efe14a55a65375e3d28a440cb3764b10f7d69a3",
+        "roots": [
+          5119696519
+        ],
+        "severity": "AMBER",
+        "start_line": 67
+      },
+      "fingerprint": "59e97c8d6f5c",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 67,
+      "loses": "a pull request author forges CI log lines",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "source/infra/internal/yamldoc/errors.go",
+      "reachable_by": "website/docs/getting-started/pull-requests.md:23",
+      "reason": "fails as the finding says",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "TestLoadQuotesOnlyPlainFieldNames",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-loosened",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:99",
+        "docs/THREAT_MODEL.md:83"
+      ],
+      "finding": {
+        "category": "security:threat-model-loosened",
+        "failure_scenario": "A pull request author replaces `recipient` in vault-shop.yaml with their own age1 key. An operator checks out that branch, or merges without noticing the changed key, and runs `vpg-infra secret set shop PAYMENT_API_KEY --quiet < key` (source/infra/cmd/vpg-infra/secret.go, newSecretSet). `findVault` accepts any well-formed recipient, so the value is encrypted to the author's key. Once the vault is pushed, the author decrypts the production secret. `validate` cannot detect the swap.\n\nHave the repository owner explicitly confirm this widened risk. If they do not accept it, let the operator pin the expected key outside the checkout, for example with a `--recipient` flag that must match the file, or a required confirmation when the key was not seen before.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "9cfa3d0c7fd6",
+        "issue": "The change widens an accepted risk, and review-notes/threat-model.md requires the owner to confirm that. The base document accepts that a committer to a consumer repository can replace a secret, \"though not read one\". The new row also accepts that whoever changes a vault's `recipient` can read every value set from then on. That is a disclosure of secrets to someone who could not read them before. The only control left is an operator noticing a key printed on stderr, and `--quiet` hides it.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "9efe14a55a65375e3d28a440cb3764b10f7d69a3",
+        "roots": [
+          5119696484
+        ],
+        "severity": "RED",
+        "start_line": 99
+      },
+      "fingerprint": "9cfa3d0c7fd6",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 99,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "the same risk the owner accepted; the threat model has not changed since",
+      "risk": null,
+      "same_as": "39ba0884f415",
+      "severity": "RED",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:99",
+        "docs/THREAT_MODEL.md:83"
+      ],
+      "finding": {
+        "category": "security:threat-model",
+        "failure_scenario": "A pull request author changes `recipient` in vault-shop.yaml to their own age1 key. A maintainer checks out the branch and runs `vpg-infra secret set shop PAYMENT_API_KEY < key.txt`, as the PR asks. secret.go prints one informational line and encrypts to the author's key without stopping. The maintainer pushes the result to the branch, and the author decrypts the production key. Under the base document this was outside the accepted risk ('though not read one'). Under the edited document it is accepted.\n\nHave the owner explicitly confirm the two new accepted risks and the private-key output exception. If reading values after a recipient swap is not acceptable, let `secret set` take the expected recipient from outside the checkout and refuse a mismatch.\n\n<sub>reported by security</sub>",
+        "fingerprint": "2862f4cf9039",
+        "issue": "The change loosens the threat model it is judged against, so the owner needs to confirm the edit (review-notes/threat-model.md). The base accepted only that a committer can replace a secret, 'though not read one'. The new row accepts that a committer who swaps a vault's `recipient` can read every value set from then on. A second new row accepts that cluster administrators and node root can read every secret. The logging section also gains an exception to 'Never logged: credentials' for the private key that `secret init` prints. The code relies on the first loosening: `secret set` prints the recipient but asks for no confirmation, and `--quiet` hides even that. The access the writer already holds is commit access, or authorship of the unreviewed branch. What they gain is plaintext they could not read before.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "9efe14a55a65375e3d28a440cb3764b10f7d69a3",
+        "roots": [
+          5119696495
+        ],
+        "severity": "AMBER",
+        "start_line": 100
+      },
+      "fingerprint": "2862f4cf9039",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 100,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "the same risk the owner accepted; the threat model has not changed since",
+      "risk": null,
+      "same_as": "0e37cba5cffa",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-loosened",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "website/docs/commands/secret.md:30-32",
+        "website/docs/getting-started/pull-requests.md:17-23",
+        "source/infra/cmd/vpg-infra/secret.go:113-115"
+      ],
+      "finding": {
+        "category": "security:threat-model-loosened",
+        "failure_scenario": "Someone runs `vpg-infra secret init shop` in a CI job or a recorded terminal. `inv.Data(\"%s\\n\", identity)` in source/infra/cmd/vpg-infra/secret.go writes AGE-SECRET-KEY-... into the retained log. Everyone with log access can then decrypt every value of that namespace. Only the documentation warns against this.\n\nHave the owner confirm the exception and the new accepted risks.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "2b1648dfd63d",
+        "issue": "The change loosens a logging rule and accepts further risks, which review-notes/threat-model.md asks the owner to confirm. The base says credentials are never logged. The new line exempts the vault private key that `secret init` writes to stdout. The same edit accepts that cluster administrators can read every secret, and that a manifest built to be slow costs its own CI job. These give nobody access they lack: the person running `secret init` already owns the new key, a cluster administrator already controls the services, and a pull request author already controls the job's input. The question for the owner is whether the printed-key exception is worth closing where it starts.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "9efe14a55a65375e3d28a440cb3764b10f7d69a3",
+        "roots": [
+          5119696490
+        ],
+        "severity": "AMBER",
+        "start_line": 83
+      },
+      "fingerprint": "2b1648dfd63d",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 83,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "no workflow, script or action runs secret init; its page says to keep the key out of CI logs",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "printing the new key once is the command's purpose",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "security:log-injection",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "4107ab27dae6",
+      "fix_files": [],
+      "line": 244,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 2,
+      "path": "source/infra/cmd/vpg-infra/secret.go",
+      "reason": "",
+      "severity": "GREEN"
+    },
+    {
+      "category": "correctness:validation",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "6a57af759a5b",
+      "fix_files": [],
+      "line": 208,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 2,
+      "path": "source/infra/internal/resource/resource.go",
+      "reason": "",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "9efe14a55a65375e3d28a440cb3764b10f7d69a3",
-    "pass": 2,
-    "review_base": "0f9e4682603770f32490c3519caabca5ea38540d",
-    "started": "2027-01-02T00:15:44Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "2083bcbc182c85bb91eb84c8283c35fecd19d68e",
   "phase": "pr",
   "steps": [
@@ -887,6 +1281,27 @@
       "warnings": [
         "3e6532fc02e2: fixed by 9efe14a55a65, which touches none of source/infra/internal/resource/kinds.go"
       ]
+    },
+    {
+      "commits": [
+        "4a04bb800fb2273b1a9952d3a39ed016c8c386d8"
+      ],
+      "fingerprints": [
+        "141fceac10a5",
+        "2862f4cf9039",
+        "2b1648dfd63d",
+        "59e97c8d6f5c",
+        "66a6b7bbd8e7",
+        "9cfa3d0c7fd6",
+        "e06dbfe73e3c"
+      ],
+      "head_after": "4a04bb800fb2273b1a9952d3a39ed016c8c386d8",
+      "head_before": "9efe14a55a65375e3d28a440cb3764b10f7d69a3",
+      "pass": 2,
+      "recorded": "2027-01-02T00:26:47Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
     }
   ],
   "unreliable": null,
