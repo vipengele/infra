@@ -5010,16 +5010,330 @@
       "path": "source/infra/internal/resource/resource.go",
       "reason": "",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-loosened",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:103"
+      ],
+      "finding": {
+        "category": "security:threat-model-loosened",
+        "failure_scenario": "A pull request author replaces `recipient:` in vault-shop.yaml with their own valid age1... key. This enters through the vault file read at source/infra/cmd/vpg-infra/secret.go findVault, where ParseRecipient checks only the key's form. CI runs `vpg-infra validate`, which passes. A maintainer checks out that branch, or the merged result if the one-line key change was missed, and runs `vpg-infra --quiet secret set shop PAYMENT_API_KEY < key`, or runs it without --quiet and overlooks the Info line. The value is encrypted to the author's key and the command reports success. Once the file is pushed, the author decrypts the production secret.\n\nHave the owner explicitly confirm the widened risk. If they do not accept it, make the existing recipient display a real control: show it even under `--quiet`, or let the caller state the expected recipient and refuse a mismatch.\n\n<sub>reported by security</sub>",
+        "fingerprint": "9cfa3d0c7fd6",
+        "issue": "The change widens an accepted risk in the threat model, which the owner has to confirm (review-notes/threat-model.md). The base row accepts that a committer can replace a secret, \"though not read one\". The new row accepts that whoever changes a vault's `recipient` can read every value set from then on. That is plaintext disclosure to someone who holds only commit or pull request access, so they gain something they did not have. The only control in code is an informational line printed by `secret set`. `--quiet` hides it, and with piped input it does not stop the command. `validate` does not flag a changed recipient either.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "f63e4008f4e8f05c01bf4c3092cecea7dd79ec2b",
+        "roots": [
+          5120376212
+        ],
+        "severity": "RED",
+        "start_line": 103
+      },
+      "fingerprint": "9cfa3d0c7fd6",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": "vipengele/infra#463",
+      "line": 103,
+      "loses": "nothing new: the owner deferred it",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "epfyhhcsu4ki",
+        "url": "https://github.com/vipengele/infra/pull/461#discussion_r5119945933"
+      },
+      "pass": 10,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": "docs/THREAT_MODEL.md:103",
+      "reason": "the owner answered agtk: defer on this risk",
+      "risk": null,
+      "severity": "RED",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:103"
+      ],
+      "finding": {
+        "category": "security:threat-model",
+        "failure_scenario": "Someone with commit access changes `recipient:` in vault-shop.yaml to their own age key, and the change is merged or checked out without anyone noticing. A maintainer runs `vpg-infra secret set shop PAYMENT_API_KEY --quiet < key`. findVault only checks that the recipient is a well-formed age key, and --quiet hides the line that shows it. The new value is encrypted to the committer's key, and they decrypt it from git. Under the base threat model this was outside the accepted risk.\n\nHave the repository owner explicitly confirm the widened accepted risks and the logging exception. If the recipient risk is not acceptable, close it at its source, for example with an expected recipient supplied from outside the checkout.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "2862f4cf9039",
+        "issue": "The change loosens the threat model it is judged by, so the owner needs to confirm the edit (review-notes/threat-model.md). The base document accepts that a committer \"can replace a secret, though not read one\". The new row accepts that a committer who swaps a vault's `recipient` can read every value set afterwards. The same edit makes three more loosenings: it accepts that cluster administrators and node root can read every secret; it adds an exception to \"Never logged: credentials\" for the key `secret init` prints; and it accepts manifests built to be slow to check. The access the writer already holds is commit access to the consumer repository. The question for the owner is whether the recipient gap is worth closing where it starts, by pinning or confirming the recipient outside the checkout.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "f63e4008f4e8f05c01bf4c3092cecea7dd79ec2b",
+        "roots": [
+          5120376220
+        ],
+        "severity": "AMBER",
+        "start_line": 103
+      },
+      "fingerprint": "2862f4cf9039",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": "vipengele/infra#464",
+      "line": 103,
+      "loses": "nothing new: the owner deferred it",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "vc6fowviaasu",
+        "url": "https://github.com/vipengele/infra/pull/461#discussion_r5119946217"
+      },
+      "pass": 10,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": "docs/THREAT_MODEL.md:103",
+      "reason": "the owner answered agtk: defer on this risk",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-loosened",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/internal/yamldoc/errors.go:38-43",
+        "source/infra/internal/resource/kinds.go:187-190"
+      ],
+      "finding": {
+        "category": "security:threat-model-loosened",
+        "failure_scenario": "A contributor pastes a vault's private key as a mapping key in an included file, for example `AGE-SECRET-KEY-1QQ...: x` at the top level of a vault document or as an entry name under `secrets:`. `vpg-infra validate` runs on the pull request. DecodeStrict reports the unknown field, redact keeps the name because PlainName accepts it, and the log prints `unknown field AGE-SECRET-KEY-1QQ...`. Under `secrets:` the message is `secrets.AGE-SECRET-KEY-1QQ...: want an armored age ciphertext`. The key stays in the CI log after the branch is force-pushed or deleted.\n\nHave the owner confirm the exception. If it is kept, say that a secret pasted as a key or field name does appear in the log. If it is not, tighten the existing `yamldoc.PlainName`, for example by rejecting the AGE-SECRET-KEY- prefix and names longer than a field name would be, rather than adding a second redactor.\n\n<sub>reported by security</sub>",
+        "fingerprint": "46c933b813b6",
+        "issue": "The change adds a logging rule that lets names taken from an untrusted file reach the CI log. The base rule is that credentials are never logged. `yamldoc.PlainName` accepts any text matching `^[-._A-Za-z0-9]+$` (source/infra/internal/yamldoc/errors.go:33), which covers an AGE-SECRET-KEY-1... private key and most API tokens. A secret that lands in key position is therefore printed verbatim, and the sentence saying a misplaced secret \"stays out of the CI log\" does not hold there. The writer already has the secret, having committed it to the branch, so the gap only copies it into the log. The owner should confirm the loosened rule and decide whether the gap is worth closing where it starts.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "f63e4008f4e8f05c01bf4c3092cecea7dd79ec2b",
+        "roots": [
+          5120376217
+        ],
+        "severity": "AMBER",
+        "start_line": 50
+      },
+      "fingerprint": "46c933b813b6",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 50,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "every documented key position holds a name; whoever writes such a key has already committed it",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 10,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "a credential written as a YAML key is not something a user writes",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "661c6965d5328286dbf2cbc41cf813aaad4a1a84",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/init.go:37"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "The folder `infra` exists. The user runs `vpg-infra init -f infra/` (shell tab completion adds the slash); the value enters through the --file flag defined at cmd/vpg-infra/validate.go:13. openFolder(\"infra/\") opens `infra`, and createFile(root, \"infra\", ...) writes `infra/infra`. The command prints `created infra/` and exits 0. A later `vpg-infra validate -f infra/vpg-infra.yaml` fails because that file does not exist, and an extensionless stray file is left in the folder.\n\nRefuse a --file that ends in a path separator, or that names an existing directory, with an error asking for a file name. Add a test for `init -f <dir>/`.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "233d299f3a95",
+        "issue": "`init` takes the folder with filepath.Dir(path) and the file name with filepath.Base(path). For a path with a trailing slash the two disagree: Dir(\"infra/\") is \"infra\" and Base(\"infra/\") is also \"infra\". Naming an existing folder therefore creates a stray file `infra/infra` and reports success, instead of refusing. The user is told a manifest was created, but no vpg-infra.yaml exists.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/init.go",
+        "reviewed_head": "f63e4008f4e8f05c01bf4c3092cecea7dd79ec2b",
+        "roots": [
+          5120376222
+        ],
+        "severity": "AMBER",
+        "start_line": 43
+      },
+      "fingerprint": "233d299f3a95",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 43,
+      "loses": "init reports success and writes a misnamed file",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 10,
+      "path": "source/infra/cmd/vpg-infra/init.go",
+      "reachable_by": "source/infra/cmd/vpg-infra/init.go:37",
+      "reason": "fails as the finding says",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "init_test.go",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:secret-exposure",
+      "commit": null,
+      "decision": "escalate",
+      "dismissal_check": null,
+      "escalation": "no-repro",
+      "evidence": [
+        "source/infra/cmd/vpg-infra/secret.go:576-577"
+      ],
+      "finding": {
+        "category": "security:secret-exposure",
+        "failure_scenario": "At a terminal over a slow connection, the user runs `vpg-infra secret set shop TLS_KEY` and pastes a multi-line private key. The paste stalls, and the user presses Ctrl-C as the docs advise. promptedLine.add returns errInterrupt, readLine returns immediately, and askRaw turns paste marks off and restores echo. The process exits on the signal. The remaining key lines then arrive at the shell prompt, where they are shown, run line by line, and saved in the shell history. I did not confirm whether the terminal restore flushes input already queued; input that arrives later is exposed either way.\n\nOn errInterrupt, keep discarding input in raw mode until none arrives for pasteWait (or until the paste end marker, with an upper bound) before restoring the terminal, and correct the advice in secret.md.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "93243d5eb8f0",
+        "issue": "readLine discards the rest of the input, so that the shell does not run it, only when a line ends normally. A Ctrl-C (or any 0x03 byte) returns errInterrupt at once without draining. askRaw then restores the terminal, and whatever part of the paste has not been read yet goes to the shell, which echoes it and can run it or record it in its history. website/docs/commands/secret.md tells the user to press Ctrl-C when the end of a paste does not arrive, which is the case where more of the secret may still be in transit.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/secret.go",
+        "reviewed_head": "f63e4008f4e8f05c01bf4c3092cecea7dd79ec2b",
+        "roots": [
+          5120376225
+        ],
+        "severity": "AMBER",
+        "start_line": 577
+      },
+      "fingerprint": "93243d5eb8f0",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 577,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 10,
+      "path": "source/infra/cmd/vpg-infra/secret.go",
+      "reachable_by": null,
+      "reason": "no repro: ran the binary under bash on a pty with marked, unmarked and multi-line pastes of 500 to 20000 bytes and then Ctrl-C; no secret byte was shown, because the key arrives behind the paste in one ordered stream",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:trust-boundary",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:103"
+      ],
+      "finding": {
+        "category": "security:trust-boundary",
+        "failure_scenario": "A contributor opens a pull request that changes `recipient:` in vault-shop.yaml to their own age key. The edit enters through the manifest file, which the threat model calls attacker-written. A maintainer checks out the branch to add the secret the new service needs and runs `vpg-infra secret set shop PAYMENT_API_KEY < key.txt`. Stdin is piped, so the \"encrypting to ...\" line is printed and the value is encrypted straight away, with no chance to stop. The maintainer pushes the result. The contributor decrypts the value with their own private key. The same happens if the recipient change merged unnoticed. Nothing in `validate` or `secret set` reports that the recipient differs from the one the other entries were encrypted to.\n\nHave the owner explicitly confirm the widened risk. Otherwise close it where the value is encrypted: let `secret set` take the expected public key from the operator (for example a flag or an operator-side pin) and refuse a mismatch, or compare with the recipient on the default branch before reading the value.\n\n<sub>reported by security</sub>",
+        "fingerprint": "addfba44205d",
+        "issue": "The change widens an accepted risk in the same diff that creates the exposure, so the owner has to confirm it. At the base, the accepted risk was that a committer can replace a secret \"though not read one\". The rewritten row accepts that whoever changes a vault's `recipient` can read every value set afterwards. That is a secret leak to someone who did not have it. The code behind it is `secret set` (source/infra/cmd/vpg-infra/secret.go:170-171). It encrypts to whatever recipient the checkout holds and only prints an informational line. It asks for no confirmation, does not detect a changed recipient, and `--quiet` hides the line.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "199eba5c66a7045fc762a19fcafecb27328019b5",
+        "roots": [
+          5120191609
+        ],
+        "severity": "RED",
+        "start_line": 103
+      },
+      "fingerprint": "addfba44205d",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": "vipengele/infra#463",
+      "line": 103,
+      "loses": "nothing new: the owner deferred it",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "7gtmzxvix76c",
+        "url": "https://github.com/vipengele/infra/pull/461#discussion_r5120362123"
+      },
+      "pass": 10,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": "docs/THREAT_MODEL.md:103",
+      "reason": "the owner answered agtk: defer",
+      "risk": null,
+      "severity": "RED",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "correctness:dead-code",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "e58c70c93ad5",
+      "fix_files": [],
+      "line": 192,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 10,
+      "path": "source/infra/internal/yamldoc/yamldoc.go",
+      "reason": "",
+      "severity": "GREEN"
     }
   ],
   "max": 10,
-  "open": {
-    "head": "f63e4008f4e8f05c01bf4c3092cecea7dd79ec2b",
-    "pass": 10,
-    "review_base": "510441796daa1a38f248903f743ca1d55d5987cd",
-    "started": "2027-01-02T03:13:02Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "2083bcbc182c85bb91eb84c8283c35fecd19d68e",
   "phase": "pr",
   "questions": [
@@ -5558,6 +5872,33 @@
       "unfixed": [
         "addfba44205d"
       ],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "5819615c9607b0c0e8f3baf0f9a12ff5c671bbea",
+        "661c6965d5328286dbf2cbc41cf813aaad4a1a84"
+      ],
+      "fingerprints": [
+        "233d299f3a95",
+        "2862f4cf9039",
+        "46c933b813b6",
+        "93243d5eb8f0",
+        "9cfa3d0c7fd6",
+        "addfba44205d"
+      ],
+      "head_after": "661c6965d5328286dbf2cbc41cf813aaad4a1a84",
+      "head_before": "f63e4008f4e8f05c01bf4c3092cecea7dd79ec2b",
+      "other_commits": [
+        {
+          "commit": "5819615c9607b0c0e8f3baf0f9a12ff5c671bbea",
+          "reason": "kills the mutants lydite reported surviving"
+        }
+      ],
+      "pass": 10,
+      "recorded": "2027-01-02T03:37:17Z",
+      "step": "pass",
+      "unfixed": [],
       "warnings": []
     }
   ],
