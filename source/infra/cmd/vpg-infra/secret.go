@@ -246,7 +246,11 @@ func newSecretRm() *spec.Command {
 			if err := v.replace(file.Get(inv), content); err != nil {
 				return err
 			}
-			inv.Success("removed %s from %s", key, v.File)
+			shown := key
+			if !secretKeyPattern.MatchString(key) {
+				shown = strconv.Quote(key)
+			}
+			inv.Success("removed %s from %s", shown, v.File)
 			return nil
 		},
 	}
