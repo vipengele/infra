@@ -514,40 +514,17 @@
       "path": "website/docs/resources/namespace.md",
       "reason": "",
       "severity": "GREEN"
-    }
-  ],
-  "max": 5,
-  "open": {
-    "findings": {
-      "31a6f6e735de": {
-        "category": "security:threat-model-accepted-risk",
-        "failure_scenario": "Anyone who may deploy into `shop` repeatedly creates and deletes Certificates for new hosts such as a1.shop.example.com and a2.shop.example.com. Each passes the certificate policy. The quota of 20 counts only Certificates that exist at one time, so it does not limit the rate. Let's Encrypt's limit for the base domain runs out, and a new service in another namespace gets no certificate until the limit refills. With this row merged, later reviews will treat that as settled.",
-        "fingerprint": "31a6f6e735de",
-        "issue": "**AMBER \u2014 security:threat-model-accepted-risk**\n\nThe change adds a new accepted risk to the threat model. review-notes/threat-model.md says a newly accepted risk is a finding that names what it loosens, so the owner can confirm it. This one accepts that the deployer of one namespace can stop every other namespace from getting certificates for new hosts. That loosens the protection the same change adds as item 5 of 'What we protect': each declared namespace is protected from what is written to another.\n\n**Fails when:** Anyone who may deploy into `shop` repeatedly creates and deletes Certificates for new hosts such as a1.shop.example.com and a2.shop.example.com. Each passes the certificate policy. The quota of 20 counts only Certificates that exist at one time, so it does not limit the rate. Let's Encrypt's limit for the base domain runs out, and a new service in another namespace gets no certificate until the limit refills. With this row merged, later reviews will treat that as settled.\n\nThe repository owner should explicitly confirm this accepted risk and its condition before merge.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 31a6f6e735de -->\n",
-        "origin": "introduced",
-        "path": "docs/THREAT_MODEL.md",
-        "reviewed_head": "d5abd456533698e9c8cd6f8bea652d3cb31477c5",
-        "roots": [
-          5122699200
-        ],
-        "severity": "AMBER",
-        "start_line": 176
-      },
-      "5f7d749be01e": {
-        "category": "security:threat-model-trust",
-        "failure_scenario": "After merge, a reviewer finds that the owner of an infra manifest can expose or misuse something inside a declared namespace, or that a cluster administrator can bypass a policy. They dismiss it under step 1 because the attacker holds a trusted position. The base document listed only the maintainers and the user as trusted, so the same finding would have been judged on its own there.",
-        "fingerprint": "5f7d749be01e",
-        "issue": "**AMBER \u2014 security:threat-model-trust**\n\nThe change adds two parties to 'Who is trusted': the owner of an infra manifest, within their namespaces, and the administrators of a cluster, with everything on it. review-notes/threat-model.md says a newly trusted party is a finding that names what it loosens, so the owner can confirm it. Under step 1 of 'Judging a finding', whatever these parties can cause within that scope now counts as a correctness bug at most. Both already hold the access described, so the edit grants them nothing new.\n\n**Fails when:** After merge, a reviewer finds that the owner of an infra manifest can expose or misuse something inside a declared namespace, or that a cluster administrator can bypass a policy. They dismiss it under step 1 because the attacker holds a trusted position. The base document listed only the maintainers and the user as trusted, so the same finding would have been judged on its own there.\n\nThe repository owner should confirm both trusted positions and their scopes before merge.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 5f7d749be01e -->\n",
-        "origin": "introduced",
-        "path": "docs/THREAT_MODEL.md",
-        "reviewed_head": "d5abd456533698e9c8cd6f8bea652d3cb31477c5",
-        "roots": [
-          5122699198
-        ],
-        "severity": "AMBER",
-        "start_line": 33
-      },
-      "7251d4b5dac5": {
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:missing-policy",
+      "commit": "a2f81d521397d6f1497271a468015805ca53d910",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
         "category": "security:missing-policy",
         "failure_scenario": "The owner of `shop` creates a valid IngressRoute for api.shop.example.com to their Service `api`, plus a ServiceProfile `api.shop.svc.cluster.local` in `shop` with dstOverrides to `admin.other.svc.cluster.local:80` (or a policy.linkerd.io HTTPRoute with parentRef Service `api` and a backendRef in namespace `other`). No rendered policy matches either kind. If Traefik sends to the Service's cluster IP, for example with its provider option nativeLBByDefault, its Linkerd proxy applies the override and the request reaches the pods of `other` from Traefik's address, which their NetworkPolicy admits. Gap in the mechanism: with Traefik's default of sending to pod IPs, the proxy should not apply these objects, and 'What the cluster must have' does not rule the other mode out.",
         "fingerprint": "7251d4b5dac5",
@@ -561,21 +538,95 @@
         "severity": "AMBER",
         "start_line": 262
       },
-      "7d00200123d3": {
-        "category": "security:threat-model-change",
-        "failure_scenario": "A deployer of `shop` repeatedly creates and deletes Certificates for new single-label hosts such as `a1.shop.example.com`. The `vpg-infra-certificates` policy admits each one because the host belongs to the namespace. The quota of 20 Certificates limits only how many exist at once, not how many are ordered. The Let's Encrypt limit for the base domain is used up, and another namespace that deploys a new host gets no certificate until it refills. With this row merged, later reviews treat that cross-namespace outage as settled.",
-        "fingerprint": "7d00200123d3",
-        "issue": "**AMBER \u2014 security:threat-model-change**\n\nThe change adds an accepted risk to the threat model, which needs the owner's confirmation (review note threat-model.md). It accepts that one namespace's deployer can deny new certificates to every other namespace, which is harm outside the namespace that deployer is trusted for. The same edit adds two trusted parties: the owner of an infra manifest within its namespaces, and the administrators of a cluster with everything on it. The access already held is permission to deploy into one declared namespace.\n\n**Fails when:** A deployer of `shop` repeatedly creates and deletes Certificates for new single-label hosts such as `a1.shop.example.com`. The `vpg-infra-certificates` policy admits each one because the host belongs to the namespace. The quota of 20 Certificates limits only how many exist at once, not how many are ordered. The Let's Encrypt limit for the base domain is used up, and another namespace that deploys a new host gets no certificate until it refills. With this row merged, later reviews treat that cross-namespace outage as settled.\n\nHave the owner confirm the accepted risk, its condition and the two new trusted parties explicitly. If they do not accept it, issue one certificate per namespace from the cloud manifest and refuse Certificates in declared namespaces.\n\n<sub>reported by security</sub>\n\n<!-- agtk:finding v1 7d00200123d3 -->\n",
+      "fingerprint": "7251d4b5dac5",
+      "fix_files": [
+        "docs/THREAT_MODEL.md",
+        "source/infra/internal/namespaces/admission.go",
+        "source/infra/internal/namespaces/admission_k3s_test.go",
+        "website/docs/resources/namespace.md"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 262,
+      "loses": "Another namespace owner: requests they do not control reach their Services",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "source/infra/internal/namespaces/admission.go",
+      "reachable_by": "docs/adr/0047-k3s-is-the-runtime-of-the-next-major-version.md:22",
+      "reason": "",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "TestAdmissionPolicies cases (build tag k3s)",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:admission-allowlist",
+      "commit": "464ba838284f2a4e3a5d519f49e40d1b490a0623",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:admission-allowlist",
+        "failure_scenario": "The owner of namespace `shop` is trusted only inside it and writes an HTTPRoute from their own repository. Its spec is parentRefs: [{group: policy.linkerd.io, kind: Server, name: api}], hostnames: [other.example.com] and useDefaultGateways: All, the Gateway API field that attaches a route to default Gateways without a parentRef. The expression sees a valid Server parent, never looks at `hostnames` or `useDefaultGateways`, and returns true. On a cluster whose Gateway API CRDs serve that field and whose proxy has a default Gateway, the route receives traffic for other.example.com. Not confirmed: whether the v1.6.3 standard CRDs installed by cluster.sh serve the field. The tree's cluster.sh does not configure a Gateway, so the hole opens when the API version or the proxy setup gains one, which is the case the rule exists for.",
+        "fingerprint": "ac8ccc6410bf",
+        "issue": "**AMBER \u2014 security:admission-allowlist**\n\nThe exception that admits an HTTPRoute checks only three keys of each parentRef and nothing else in the spec, so every other HTTPRoute field is let through. This breaks the rule the change itself adds in .agentic-toolkit/definitions/rules/allow-named-fields-in-admission-checks.md: 'Name the allowed fields in an admission check, never the forbidden ones', which covers routes that can claim a host. The parentRef check `k != 'namespace' || ...` is also written in the forbidden-field form. The harm is that a field which attaches a route by some means other than parentRefs lets one namespace's owner claim another namespace's host.\n\n**Fails when:** The owner of namespace `shop` is trusted only inside it and writes an HTTPRoute from their own repository. Its spec is parentRefs: [{group: policy.linkerd.io, kind: Server, name: api}], hostnames: [other.example.com] and useDefaultGateways: All, the Gateway API field that attaches a route to default Gateways without a parentRef. The expression sees a valid Server parent, never looks at `hostnames` or `useDefaultGateways`, and returns true. On a cluster whose Gateway API CRDs serve that field and whose proxy has a default Gateway, the route receives traffic for other.example.com. Not confirmed: whether the v1.6.3 standard CRDs installed by cluster.sh serve the field. The tree's cluster.sh does not configure a Gateway, so the hole opens when the API version or the proxy setup gains one, which is the case the rule exists for.\n\nUse onlyFields on object.spec (parentRefs and rules, plus hostnames only if it is needed) and on each parentRef (group, kind, name, namespace, and sectionName or port if needed). Add k3s cases for an extra spec field and an extra parentRef field.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 ac8ccc6410bf -->\n",
         "origin": "introduced",
-        "path": "docs/THREAT_MODEL.md",
+        "path": "source/infra/internal/namespaces/admission.go",
         "reviewed_head": "d5abd456533698e9c8cd6f8bea652d3cb31477c5",
         "roots": [
-          5122699203
+          5122699212
         ],
         "severity": "AMBER",
-        "start_line": 176
+        "start_line": 281
       },
-      "936136588007": {
+      "fingerprint": "ac8ccc6410bf",
+      "fix_files": [
+        "docs/THREAT_MODEL.md",
+        "source/infra/internal/namespaces/admission.go",
+        "source/infra/internal/namespaces/admission_k3s_test.go",
+        "website/docs/resources/namespace.md"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 281,
+      "loses": "Other namespaces: an unread route field could claim their host",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "source/infra/internal/namespaces/admission.go",
+      "reachable_by": "source/infra/internal/namespaces/admission.go:281",
+      "reason": "",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "TestAdmissionPolicies cases (build tag k3s)",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:resource-exhaustion",
+      "commit": "51f1f28edcad2732a3536334d67930c1146f6afe",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
         "category": "security:resource-exhaustion",
         "failure_scenario": "An infra owner who may deploy into `shop` creates finished pods in a loop: each runs `true`, exits, and stops counting against `pods: 50`, and there is no `count/pods`. They can do the same with StatefulSets, ReplicaSets or DaemonSets at zero replicas, ServiceAccounts, or Linkerd policy objects, each padded with large annotations. None of these has a `count/...` entry, so the quota admits them all. The k3s datastore and API server memory grow until writes fail for every namespace. The unconfirmed step is which kinds the deploy role will permit, since no deploy role is in the tree. Creating pods through the counted Jobs alone does not avoid the quota.",
         "fingerprint": "936136588007",
@@ -589,7 +640,50 @@
         "severity": "AMBER",
         "start_line": 57
       },
-      "abd2905f8d73": {
+      "fingerprint": "936136588007",
+      "fix_files": [
+        "docs/THREAT_MODEL.md",
+        "source/infra/internal/namespaces/declared.go",
+        "source/infra/internal/namespaces/namespaces_test.go",
+        "website/docs/resources/namespace.md"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "lands_on": {
+        "commit": "c6397f408ef1bafa200f9d8ca582c5ba324e3b05",
+        "fingerprints": [
+          "5e766a9d11fd"
+        ]
+      },
+      "line": 57,
+      "loses": "Every namespace: a full datastore stops all writes",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "source/infra/internal/namespaces/declared.go",
+      "reachable_by": "website/docs/resources/namespace.md:145",
+      "reason": "",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "TestRender",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:tenant-isolation",
+      "commit": "26bdd653492d8b5933edadf7cbe89a180fe639ad",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
         "category": "security:tenant-isolation",
         "failure_scenario": "An infra owner deploys to `shop` a pod whose first action is to connect to a CloudNativePG, cert-manager or Traefik pod IP, or to another host on the private network. docs/THREAT_MODEL.md, \"What this does not cover\", states that traffic is unrestricted until the rules apply and that a connection opened then stays open. The owner repeats this by restarting the pod. The pods of `global` are protected because globalNetworkPolicies gives them ingress policies that already apply. Render creates no equivalent for the other system namespaces. The probe test retries until outcomes match, so it cannot detect the window.",
         "fingerprint": "abd2905f8d73",
@@ -603,94 +697,184 @@
         "severity": "AMBER",
         "start_line": 134
       },
-      "ac8ccc6410bf": {
-        "category": "security:admission-allowlist",
-        "failure_scenario": "The owner of namespace `shop` is trusted only inside it and writes an HTTPRoute from their own repository. Its spec is parentRefs: [{group: policy.linkerd.io, kind: Server, name: api}], hostnames: [other.example.com] and useDefaultGateways: All, the Gateway API field that attaches a route to default Gateways without a parentRef. The expression sees a valid Server parent, never looks at `hostnames` or `useDefaultGateways`, and returns true. On a cluster whose Gateway API CRDs serve that field and whose proxy has a default Gateway, the route receives traffic for other.example.com. Not confirmed: whether the v1.6.3 standard CRDs installed by cluster.sh serve the field. The tree's cluster.sh does not configure a Gateway, so the hole opens when the API version or the proxy setup gains one, which is the case the rule exists for.",
-        "fingerprint": "ac8ccc6410bf",
-        "issue": "**AMBER \u2014 security:admission-allowlist**\n\nThe exception that admits an HTTPRoute checks only three keys of each parentRef and nothing else in the spec, so every other HTTPRoute field is let through. This breaks the rule the change itself adds in .agentic-toolkit/definitions/rules/allow-named-fields-in-admission-checks.md: 'Name the allowed fields in an admission check, never the forbidden ones', which covers routes that can claim a host. The parentRef check `k != 'namespace' || ...` is also written in the forbidden-field form. The harm is that a field which attaches a route by some means other than parentRefs lets one namespace's owner claim another namespace's host.\n\n**Fails when:** The owner of namespace `shop` is trusted only inside it and writes an HTTPRoute from their own repository. Its spec is parentRefs: [{group: policy.linkerd.io, kind: Server, name: api}], hostnames: [other.example.com] and useDefaultGateways: All, the Gateway API field that attaches a route to default Gateways without a parentRef. The expression sees a valid Server parent, never looks at `hostnames` or `useDefaultGateways`, and returns true. On a cluster whose Gateway API CRDs serve that field and whose proxy has a default Gateway, the route receives traffic for other.example.com. Not confirmed: whether the v1.6.3 standard CRDs installed by cluster.sh serve the field. The tree's cluster.sh does not configure a Gateway, so the hole opens when the API version or the proxy setup gains one, which is the case the rule exists for.\n\nUse onlyFields on object.spec (parentRefs and rules, plus hostnames only if it is needed) and on each parentRef (group, kind, name, namespace, and sectionName or port if needed). Add k3s cases for an extra spec field and an extra parentRef field.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 ac8ccc6410bf -->\n",
+      "fingerprint": "abd2905f8d73",
+      "fix_files": [
+        "docs/ARCHITECTURE.md",
+        "docs/THREAT_MODEL.md",
+        "website/docs/resources/namespace.md"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 134,
+      "loses": "Hosts on the private network: a new pod can connect to them",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "source/infra/internal/namespaces/network.go",
+      "reachable_by": "docs/THREAT_MODEL.md:116",
+      "reason": "",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none: documentation",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-trust",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/adr/0048-resources-belong-to-namespaces-owned-by-one-manifest.md:12-14",
+        "docs/adr/0048-resources-belong-to-namespaces-owned-by-one-manifest.md:54-55",
+        "docs/adr/0049-keyless-access-and-limits-enforced-by-the-cluster.md:28-31"
+      ],
+      "finding": {
+        "category": "security:threat-model-trust",
+        "failure_scenario": "After merge, a reviewer finds that the owner of an infra manifest can expose or misuse something inside a declared namespace, or that a cluster administrator can bypass a policy. They dismiss it under step 1 because the attacker holds a trusted position. The base document listed only the maintainers and the user as trusted, so the same finding would have been judged on its own there.",
+        "fingerprint": "5f7d749be01e",
+        "issue": "**AMBER \u2014 security:threat-model-trust**\n\nThe change adds two parties to 'Who is trusted': the owner of an infra manifest, within their namespaces, and the administrators of a cluster, with everything on it. review-notes/threat-model.md says a newly trusted party is a finding that names what it loosens, so the owner can confirm it. Under step 1 of 'Judging a finding', whatever these parties can cause within that scope now counts as a correctness bug at most. Both already hold the access described, so the edit grants them nothing new.\n\n**Fails when:** After merge, a reviewer finds that the owner of an infra manifest can expose or misuse something inside a declared namespace, or that a cluster administrator can bypass a policy. They dismiss it under step 1 because the attacker holds a trusted position. The base document listed only the maintainers and the user as trusted, so the same finding would have been judged on its own there.\n\nThe repository owner should confirm both trusted positions and their scopes before merge.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 5f7d749be01e -->\n",
         "origin": "introduced",
-        "path": "source/infra/internal/namespaces/admission.go",
+        "path": "docs/THREAT_MODEL.md",
         "reviewed_head": "d5abd456533698e9c8cd6f8bea652d3cb31477c5",
         "roots": [
-          5122699212
+          5122699198
         ],
         "severity": "AMBER",
-        "start_line": 281
-      }
+        "start_line": 33
+      },
+      "fingerprint": "5f7d749be01e",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 33,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Nobody loses anything: within the stated scopes both parties already hold all the access the scenario would use",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Accepted ADRs already give both parties this access, rule 1 limits a trusted position to its scope, and the owner confirmed both",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
     },
-    "head": "d5abd456533698e9c8cd6f8bea652d3cb31477c5",
-    "locks": {
-      "31a6f6e735de": {
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-accepted-risk",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:181"
+      ],
+      "finding": {
         "category": "security:threat-model-accepted-risk",
-        "finding": "yes",
+        "failure_scenario": "Anyone who may deploy into `shop` repeatedly creates and deletes Certificates for new hosts such as a1.shop.example.com and a2.shop.example.com. Each passes the certificate policy. The quota of 20 counts only Certificates that exist at one time, so it does not limit the rate. Let's Encrypt's limit for the base domain runs out, and a new service in another namespace gets no certificate until the limit refills. With this row merged, later reviews will treat that as settled.",
+        "fingerprint": "31a6f6e735de",
+        "issue": "**AMBER \u2014 security:threat-model-accepted-risk**\n\nThe change adds a new accepted risk to the threat model. review-notes/threat-model.md says a newly accepted risk is a finding that names what it loosens, so the owner can confirm it. This one accepts that the deployer of one namespace can stop every other namespace from getting certificates for new hosts. That loosens the protection the same change adds as item 5 of 'What we protect': each declared namespace is protected from what is written to another.\n\n**Fails when:** Anyone who may deploy into `shop` repeatedly creates and deletes Certificates for new hosts such as a1.shop.example.com and a2.shop.example.com. Each passes the certificate policy. The quota of 20 counts only Certificates that exist at one time, so it does not limit the rate. Let's Encrypt's limit for the base domain runs out, and a new service in another namespace gets no certificate until the limit refills. With this row merged, later reviews will treat that as settled.\n\nThe repository owner should explicitly confirm this accepted risk and its condition before merge.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 31a6f6e735de -->\n",
         "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "5f7d749be01e": {
-        "category": "security:threat-model-trust",
-        "finding": "yes",
-        "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "7251d4b5dac5": {
-        "category": "security:missing-policy",
-        "finding": "yes",
-        "harm": "security",
-        "needs": "",
-        "not_dismissed": "yes",
-        "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "7d00200123d3": {
-        "category": "security:threat-model-change",
-        "finding": "yes",
-        "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "936136588007": {
-        "category": "security:resource-exhaustion",
-        "finding": "yes",
-        "needs": "",
-        "not_dismissed": "yes",
-        "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "abd2905f8d73": {
-        "category": "security:tenant-isolation",
-        "finding": "yes",
-        "harm": "security",
-        "needs": "",
-        "not_dismissed": "yes",
-        "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "ac8ccc6410bf": {
-        "category": "security:admission-allowlist",
-        "finding": "yes",
-        "harm": "security",
-        "needs": "",
-        "not_dismissed": "yes",
-        "origin": "introduced",
-        "severity": "AMBER"
-      }
-    },
-    "pass": 2,
-    "review_base": "aea43116e34501a5288bd6a4290e56bd51fcdb34",
-    "started": "2027-01-02T14:01:45Z",
-    "step": "pass",
-    "violations": [
-      {
-        "at": "2027-01-02T14:07:21Z",
-        "errors": [
-          "31a6f6e735de: evidence 'docs/THREAT_MODEL.md:docs/THREAT_MODEL.md' is not path:line or path:start-end",
-          "31a6f6e735de: dismissed as the same risk as '9ddb918a04df', and the two are not in one file that the evidence cites; decide it as if nothing had been accepted, and record this step again",
-          "7d00200123d3: evidence 'docs/THREAT_MODEL.md:docs/THREAT_MODEL.md' is not path:line or path:start-end",
-          "7d00200123d3: dismissed as the same risk as '9ddb918a04df', and the two are not in one file that the evidence cites; decide it as if nothing had been accepted, and record this step again"
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "d5abd456533698e9c8cd6f8bea652d3cb31477c5",
+        "roots": [
+          5122699200
         ],
-        "head": "26bdd653492d8b5933edadf7cbe89a180fe639ad"
-      }
-    ]
-  },
+        "severity": "AMBER",
+        "start_line": 176
+      },
+      "fingerprint": "31a6f6e735de",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 176,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Same row, cause, harm and losers as the accepted certificate limit, with nothing new reached",
+      "risk": null,
+      "same_as": "9ddb918a04df",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-change",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:181"
+      ],
+      "finding": {
+        "category": "security:threat-model-change",
+        "failure_scenario": "A deployer of `shop` repeatedly creates and deletes Certificates for new single-label hosts such as `a1.shop.example.com`. The `vpg-infra-certificates` policy admits each one because the host belongs to the namespace. The quota of 20 Certificates limits only how many exist at once, not how many are ordered. The Let's Encrypt limit for the base domain is used up, and another namespace that deploys a new host gets no certificate until it refills. With this row merged, later reviews treat that cross-namespace outage as settled.",
+        "fingerprint": "7d00200123d3",
+        "issue": "**AMBER \u2014 security:threat-model-change**\n\nThe change adds an accepted risk to the threat model, which needs the owner's confirmation (review note threat-model.md). It accepts that one namespace's deployer can deny new certificates to every other namespace, which is harm outside the namespace that deployer is trusted for. The same edit adds two trusted parties: the owner of an infra manifest within its namespaces, and the administrators of a cluster with everything on it. The access already held is permission to deploy into one declared namespace.\n\n**Fails when:** A deployer of `shop` repeatedly creates and deletes Certificates for new single-label hosts such as `a1.shop.example.com`. The `vpg-infra-certificates` policy admits each one because the host belongs to the namespace. The quota of 20 Certificates limits only how many exist at once, not how many are ordered. The Let's Encrypt limit for the base domain is used up, and another namespace that deploys a new host gets no certificate until it refills. With this row merged, later reviews treat that cross-namespace outage as settled.\n\nHave the owner confirm the accepted risk, its condition and the two new trusted parties explicitly. If they do not accept it, issue one certificate per namespace from the cloud manifest and refuse Certificates in declared namespaces.\n\n<sub>reported by security</sub>\n\n<!-- agtk:finding v1 7d00200123d3 -->\n",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "d5abd456533698e9c8cd6f8bea652d3cb31477c5",
+        "roots": [
+          5122699203
+        ],
+        "severity": "AMBER",
+        "start_line": 176
+      },
+      "fingerprint": "7d00200123d3",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 176,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Same row, cause, harm and losers as the accepted certificate limit, with nothing new reached",
+      "risk": null,
+      "same_as": "9ddb918a04df",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    }
+  ],
+  "max": 5,
+  "open": null,
   "origin_base": "827fe1faa3c719466e1dbb6c74d1e19106db9c0f",
   "phase": "pr",
   "steps": [
@@ -717,6 +901,30 @@
       "head_before": "aea43116e34501a5288bd6a4290e56bd51fcdb34",
       "pass": 1,
       "recorded": "2027-01-02T13:56:26Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "a2f81d521397d6f1497271a468015805ca53d910",
+        "464ba838284f2a4e3a5d519f49e40d1b490a0623",
+        "51f1f28edcad2732a3536334d67930c1146f6afe",
+        "26bdd653492d8b5933edadf7cbe89a180fe639ad"
+      ],
+      "fingerprints": [
+        "31a6f6e735de",
+        "5f7d749be01e",
+        "7251d4b5dac5",
+        "7d00200123d3",
+        "936136588007",
+        "abd2905f8d73",
+        "ac8ccc6410bf"
+      ],
+      "head_after": "26bdd653492d8b5933edadf7cbe89a180fe639ad",
+      "head_before": "d5abd456533698e9c8cd6f8bea652d3cb31477c5",
+      "pass": 2,
+      "recorded": "2027-01-02T14:07:32Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
