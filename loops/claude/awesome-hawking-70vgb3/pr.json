@@ -717,16 +717,282 @@
       "severity": "AMBER",
       "test": null,
       "tracked": null
+    },
+    {
+      "acceptance": {
+        "head": "dc915186f53072f0471561bfb710f617f9cfa973",
+        "time": "2027-01-02T13:59:05Z"
+      },
+      "accepted_by": "Accept the risk",
+      "category": "security:accepted-risk",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "body": "**RED \u2014 security:accepted-risk**\n\nThe change adds a newly accepted risk to the threat model, for the owner to confirm: whoever can change the cloud manifest's `name` or `base_domain` chooses the host that receives a vault's private key and the administrator writes. This loosens the existing vault position. The base document accepts only that someone who changes a `recipient` reads values set from then on, \"but not those already stored\". A diverted private key decrypts every value already in that vault, and git history keeps the old ciphertexts. The stated condition (a reviewed checkout) is not enforced. `vault key set` makes no commit or checkout check at all, unlike `deploy`. Its only signal is one informational line (source/infra/cmd/vpg-infra/vault.go:62). With piped input the command continues without a pause, and `--quiet` hides the line. Overlaps the architecture/docs axis on the threat-model edit.\n\n**Fails when:** The attacker can open a pull request on the cloud repository and has root on some other host whose key is already in the operator's known_hosts and that the operator can log in to, such as a shared or second node. The pull request changes `name`/`base_domain` in the `kind: cluster` file so that Cluster.Host() (source/infra/internal/resource/kinds.go:60) is that host, and leaves every `recipient` unchanged. The operator, on that branch, runs the documented `vpg-infra vault key set shop < shop.key`. The manifest validates. checkVaultKey passes, because the cloud manifest may hold only the vault of global, so shop's key is compared only against that one. The host line is printed and the pipe is read at once. ssh accepts the known host, and the attacker's /etc/rancher/k3s/k3s.yaml points the client at an API server on 127.0.0.1:6443 that the attacker controls. SetVaultKey then sends the private key there. The attacker, who had no access to the vault, can decrypt every stored secret of the namespace. Running `vault key set global` the same way also passes, since the unchanged recipient matches.\n\nHave the owner explicitly confirm this accepted risk, and state in the row that the key also exposes values already stored. If it is not accepted as written, make the destination something the operator asserts, not only the checkout. For example, `vault key set` could ask for confirmation of the host at a terminal and require the expected host as an explicit flag when the key is piped or `--quiet` is given.\n\n<sub>reported by security</sub>\n\n<!-- agtk:finding v1 a1636c243f8f -->\n",
+        "category": "security:accepted-risk",
+        "failure_scenario": "The attacker can open a pull request on the cloud repository and has root on some other host whose key is already in the operator's known_hosts and that the operator can log in to, such as a shared or second node. The pull request changes `name`/`base_domain` in the `kind: cluster` file so that Cluster.Host() (source/infra/internal/resource/kinds.go:60) is that host, and leaves every `recipient` unchanged. The operator, on that branch, runs the documented `vpg-infra vault key set shop < shop.key`. The manifest validates. checkVaultKey passes, because the cloud manifest may hold only the vault of global, so shop's key is compared only against that one. The host line is printed and the pipe is read at once. ssh accepts the known host, and the attacker's /etc/rancher/k3s/k3s.yaml points the client at an API server on 127.0.0.1:6443 that the attacker controls. SetVaultKey then sends the private key there. The attacker, who had no access to the vault, can decrypt every stored secret of the namespace. Running `vault key set global` the same way also passes, since the unchanged recipient matches.",
+        "fingerprint": "a1636c243f8f",
+        "issue": "The change adds a newly accepted risk to the threat model, for the owner to confirm: whoever can change the cloud manifest's `name` or `base_domain` chooses the host that receives a vault's private key and the administrator writes. This loosens the existing vault position. The base document accepts only that someone who changes a `recipient` reads values set from then on, \"but not those already stored\". A diverted private key decrypts every value already in that vault, and git history keeps the old ciphertexts. The stated condition (a reviewed checkout) is not enforced. `vault key set` makes no commit or checkout check at all, unlike `deploy`. Its only signal is one informational line (source/infra/cmd/vpg-infra/vault.go:62). With piped input the command continues without a pause, and `--quiet` hides the line. Overlaps the architecture/docs axis on the threat-model edit.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "dc915186f53072f0471561bfb710f617f9cfa973",
+        "roots": [
+          5122684473
+        ],
+        "severity": "RED",
+        "start_line": 131
+      },
+      "fingerprint": "a1636c243f8f",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "6a431fd27945e8fdabeeede963ef525628f167a8",
+        "fingerprints": [
+          "4e198324f82b"
+        ]
+      },
+      "line": 131,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 3,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner keeps vault key set as it is.",
+      "risk": "A manifest change on an unreviewed checkout can send a vault key, which decrypts every value of that vault, to another host whose key ssh already trusts.",
+      "severity": "RED",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": {
+        "head": "dc915186f53072f0471561bfb710f617f9cfa973",
+        "time": "2027-01-02T13:59:07Z"
+      },
+      "accepted_by": "Accept the risk",
+      "category": "security:threat-model",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "body": "**AMBER \u2014 security:threat-model**\n\nThe change adds a newly accepted risk to the threat model, which review-notes/threat-model.md says the owner must confirm. The row accepts that whoever can change the cloud manifest's `name` or `base_domain` chooses the host that receives a vault private key and the administrator writes. At the base, the document said the tool connects to no cluster, and its accepted risk for committers was limited to values set after a `recipient` change, 'but not those already stored'. A diverted vault key decrypts every value already stored in that namespace, so this is wider than what was accepted.\n\n**Fails when:** Someone who can commit to the cloud repository changes `base_domain` or `name` so that the host resolves to a machine they control whose host key is already in the operator's known_hosts, such as another server the operator administers with that person. The operator runs `vpg-infra vault key set global` on that checkout, with `--quiet` or without reading the one line that shows the host. connect.Open accepts the known host and takes that node's kubeconfig, and SetVaultKey stores the private key there. The committer can then decrypt every existing entry of the global vault from git.\n\nHave the repository owner confirm this accepted risk explicitly. If it is not acceptable as written, have `vault key set` ask for confirmation of the host at a terminal, or show the host even with --quiet.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 910fe491e936 -->\n",
+        "category": "security:threat-model",
+        "failure_scenario": "Someone who can commit to the cloud repository changes `base_domain` or `name` so that the host resolves to a machine they control whose host key is already in the operator's known_hosts, such as another server the operator administers with that person. The operator runs `vpg-infra vault key set global` on that checkout, with `--quiet` or without reading the one line that shows the host. connect.Open accepts the known host and takes that node's kubeconfig, and SetVaultKey stores the private key there. The committer can then decrypt every existing entry of the global vault from git.",
+        "fingerprint": "910fe491e936",
+        "issue": "The change adds a newly accepted risk to the threat model, which review-notes/threat-model.md says the owner must confirm. The row accepts that whoever can change the cloud manifest's `name` or `base_domain` chooses the host that receives a vault private key and the administrator writes. At the base, the document said the tool connects to no cluster, and its accepted risk for committers was limited to values set after a `recipient` change, 'but not those already stored'. A diverted vault key decrypts every value already stored in that namespace, so this is wider than what was accepted.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "dc915186f53072f0471561bfb710f617f9cfa973",
+        "roots": [
+          5122684477
+        ],
+        "severity": "AMBER",
+        "start_line": 131
+      },
+      "fingerprint": "910fe491e936",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "6a431fd27945e8fdabeeede963ef525628f167a8",
+        "fingerprints": [
+          "4e198324f82b"
+        ]
+      },
+      "line": 131,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 3,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner keeps vault key set as it is.",
+      "risk": "A manifest change on an unreviewed checkout can send a vault key, which decrypts every value of that vault, to another host whose key ssh already trusts.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/git.go:105-111",
+        "source/infra/cmd/vpg-infra/git.go:80-82"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness**\n\ngit() inherits the process environment. An exported GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE overrides the repository and work tree that `-C dir` is meant to select. commitTime then checks another checkout for cleanliness and reads another HEAD, while the manifest that is deployed comes from the --file path. The guarantee that the recorded commit time describes what is deployed fails silently. Only the user who runs the command can set these variables, and they already hold the cluster access, so this is a silent correctness gap and not a privilege gain. The question is whether the gap is worth closing here, where the git environment is built.\n\n**Fails when:** A user has two clones of the cloud repository, A and B, and a shell or wrapper that exports GIT_DIR=/A/.git and GIT_WORK_TREE=/A (dotfile managers and git wrapper scripts do this). They run `vpg-infra deploy -f /B/vpg-infra.yaml` with uncommitted edits in B. The .git walk finds /B and runs `git -C /B status -- .`, but git uses A's index and work tree. A is clean, so status prints nothing. `ls-files --error-unmatch vpg-infra.yaml ...` passes because the same names are tracked in A, and `log -1` returns A's HEAD time. B's uncommitted manifest is deployed and recorded with A's commit time. If A's HEAD is newer than B's, later deploys from B's real commit are refused as older. No code in the tree clears these variables.\n\nSet cmd.Env to os.Environ() without the repository-selecting variables (those listed by `git rev-parse --local-env-vars`, at least GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, GIT_COMMON_DIR and GIT_OBJECT_DIRECTORY). Add a test that exports GIT_DIR and GIT_WORK_TREE of another checkout.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 560784eab697 -->\n",
+        "category": "correctness",
+        "failure_scenario": "A user has two clones of the cloud repository, A and B, and a shell or wrapper that exports GIT_DIR=/A/.git and GIT_WORK_TREE=/A (dotfile managers and git wrapper scripts do this). They run `vpg-infra deploy -f /B/vpg-infra.yaml` with uncommitted edits in B. The .git walk finds /B and runs `git -C /B status -- .`, but git uses A's index and work tree. A is clean, so status prints nothing. `ls-files --error-unmatch vpg-infra.yaml ...` passes because the same names are tracked in A, and `log -1` returns A's HEAD time. B's uncommitted manifest is deployed and recorded with A's commit time. If A's HEAD is newer than B's, later deploys from B's real commit are refused as older. No code in the tree clears these variables.",
+        "fingerprint": "560784eab697",
+        "issue": "git() inherits the process environment. An exported GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE overrides the repository and work tree that `-C dir` is meant to select. commitTime then checks another checkout for cleanliness and reads another HEAD, while the manifest that is deployed comes from the --file path. The guarantee that the recorded commit time describes what is deployed fails silently. Only the user who runs the command can set these variables, and they already hold the cluster access, so this is a silent correctness gap and not a privilege gain. The question is whether the gap is worth closing here, where the git environment is built.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/git.go",
+        "reviewed_head": "dc915186f53072f0471561bfb710f617f9cfa973",
+        "roots": [
+          5122684483
+        ],
+        "severity": "AMBER",
+        "start_line": 108
+      },
+      "fingerprint": "560784eab697",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 108,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "GIT_DIR and GIT_WORK_TREE are both exported",
+          "line": "source/infra/cmd/vpg-infra/git.go:105"
+        },
+        {
+          "condition": "they name another clean clone with the same paths",
+          "line": "source/infra/cmd/vpg-infra/git.go:80"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "source/infra/cmd/vpg-infra/git.go",
+      "reachable_by": null,
+      "reason": "A wrong answer needs both variables exported and naming a matching clone.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/deploy.go:127-128",
+        "source/infra/internal/namespaces/namespaces.go:20-31"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness**\n\napply() force-applies every object without looking at the kube.LabelManifest already on it, so a deploy silently takes over objects owned by another manifest id. ADR 0048 makes that label the record of ownership, with one owning manifest per namespace. The version record and the lock are keyed by manifest id, so the older-commit, older-version and concurrent-deploy refusals do not apply between the two ids either.\n\n**Fails when:** The cloud manifest is deployed with id X. Its entry file is later recreated with a new id Y, for example by running `vpg-infra init` again, or a second cloud manifest names the same cluster. `vpg-infra deploy` with Y finds no Lease for Y, so checkRecord accepts any commit and version, even ones older than X last deployed. The forced apply at this line rewrites the label on `global` and `vpg-infra` from X to Y with no message. A checkout still holding X flips them back on its next deploy, and both can run at once under separate Leases. Any object of X that Y does not render keeps label X and is never found for removal.\n\nBefore applying, read the live object and refuse when it carries a different non-empty kube.LabelManifest, naming both ids. Leave unlabelled objects, such as the namespaces createNamespace makes, adoptable.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 c15d0eb44633 -->\n",
+        "category": "correctness",
+        "failure_scenario": "The cloud manifest is deployed with id X. Its entry file is later recreated with a new id Y, for example by running `vpg-infra init` again, or a second cloud manifest names the same cluster. `vpg-infra deploy` with Y finds no Lease for Y, so checkRecord accepts any commit and version, even ones older than X last deployed. The forced apply at this line rewrites the label on `global` and `vpg-infra` from X to Y with no message. A checkout still holding X flips them back on its next deploy, and both can run at once under separate Leases. Any object of X that Y does not render keeps label X and is never found for removal.",
+        "fingerprint": "c15d0eb44633",
+        "issue": "apply() force-applies every object without looking at the kube.LabelManifest already on it, so a deploy silently takes over objects owned by another manifest id. ADR 0048 makes that label the record of ownership, with one owning manifest per namespace. The version record and the lock are keyed by manifest id, so the older-commit, older-version and concurrent-deploy refusals do not apply between the two ids either.",
+        "origin": "introduced",
+        "path": "source/infra/internal/deploy/deploy.go",
+        "reviewed_head": "dc915186f53072f0471561bfb710f617f9cfa973",
+        "roots": [
+          5122684485
+        ],
+        "severity": "AMBER",
+        "start_line": 161
+      },
+      "fingerprint": "c15d0eb44633",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 161,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Only cloud manifests deploy and all render the same objects. Judge again once objects depend on the manifest's content.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "source/infra/internal/deploy/deploy.go",
+      "reachable_by": null,
+      "reason": "Every cloud manifest applies the same two namespaces, so nobody loses anything.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/deploy.go:127-128",
+        "source/infra/internal/namespaces/namespaces.go:20-31",
+        "source/infra/internal/deploy/deploy.go:208-219"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness**\n\nProtection is decided once in plan(), and remove() deletes with only a UID precondition. An object that becomes protected between the list and the delete keeps its UID, so it is deleted anyway. The lock does not exclude this, because it is per manifest id while plan() says protection counts whichever manifest created the object. The harm is loss of data the tool promises to keep.\n\n**Fails when:** Deploy of manifest A lists ConfigMap shop/orders, which has left the files and carries no protected annotation, and plan() puts it in `remove`. Before the loop in deploy() reaches it, an administrator sets vpg-infra.vipengele.org/protected=true on it. The UID is unchanged, so the delete precondition holds and the now-protected object is deleted. The same window lets a namespace be deleted after another manifest's deploy, which holds a different Lease, creates a protected object in it. Reach today: the only caller, cmd/vpg-infra/deploy.go:127, renders two fixed namespaces through namespaces.Render, so I found no production path that removes anything yet. The engine is written for components that will.\n\nAlso send the listed object's resourceVersion in Preconditions, so a change since the examination makes the delete fail with a conflict. For a Namespace or a CustomResourceDefinition, run protected() again immediately before its delete to shrink the window.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 70a227ca021f -->\n",
+        "category": "correctness",
+        "failure_scenario": "Deploy of manifest A lists ConfigMap shop/orders, which has left the files and carries no protected annotation, and plan() puts it in `remove`. Before the loop in deploy() reaches it, an administrator sets vpg-infra.vipengele.org/protected=true on it. The UID is unchanged, so the delete precondition holds and the now-protected object is deleted. The same window lets a namespace be deleted after another manifest's deploy, which holds a different Lease, creates a protected object in it. Reach today: the only caller, cmd/vpg-infra/deploy.go:127, renders two fixed namespaces through namespaces.Render, so I found no production path that removes anything yet. The engine is written for components that will.",
+        "fingerprint": "70a227ca021f",
+        "issue": "Protection is decided once in plan(), and remove() deletes with only a UID precondition. An object that becomes protected between the list and the delete keeps its UID, so it is deleted anyway. The lock does not exclude this, because it is per manifest id while plan() says protection counts whichever manifest created the object. The harm is loss of data the tool promises to keep.",
+        "origin": "introduced",
+        "path": "source/infra/internal/deploy/deploy.go",
+        "reviewed_head": "dc915186f53072f0471561bfb710f617f9cfa973",
+        "roots": [
+          5122684487
+        ],
+        "severity": "AMBER",
+        "start_line": 297
+      },
+      "fingerprint": "70a227ca021f",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "data",
+      "issue": null,
+      "line": 297,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Both managed namespaces are always applied. Judge again once objects can leave the manifest.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "source/infra/internal/deploy/deploy.go",
+      "reachable_by": null,
+      "reason": "No deploy puts anything in the removal list.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
     }
   ],
   "max": 5,
-  "open": {
-    "head": "dc915186f53072f0471561bfb710f617f9cfa973",
-    "pass": 3,
-    "review_base": "6a431fd27945e8fdabeeede963ef525628f167a8",
-    "started": "2027-01-02T13:53:57Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "827fe1faa3c719466e1dbb6c74d1e19106db9c0f",
   "phase": "pr",
   "steps": [
@@ -770,6 +1036,23 @@
       "head_before": "6a431fd27945e8fdabeeede963ef525628f167a8",
       "pass": 2,
       "recorded": "2027-01-02T13:53:31Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "560784eab697",
+        "70a227ca021f",
+        "910fe491e936",
+        "a1636c243f8f",
+        "c15d0eb44633"
+      ],
+      "head_after": "dc915186f53072f0471561bfb710f617f9cfa973",
+      "head_before": "dc915186f53072f0471561bfb710f617f9cfa973",
+      "pass": 3,
+      "recorded": "2027-01-02T13:59:10Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
