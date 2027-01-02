@@ -13,6 +13,13 @@
       "pass": 1,
       "step": "pass",
       "time": "2027-01-02T00:14:29Z"
+    },
+    {
+      "fingerprint": "82913032a122",
+      "head": "8a419d1818255a2cb615f92627d995dc521d02b9",
+      "pass": 3,
+      "step": "pass",
+      "time": "2027-01-02T01:00:56Z"
     }
   ],
   "branch": "feat/backlog-457-v7-manifests",
