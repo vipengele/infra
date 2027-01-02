@@ -108,6 +108,8 @@ ephemeral storage.
 - `Endpoints` and `EndpointSlices` that Kubernetes does not write.
 - Other Traefik, Ingress, Gateway API and cert-manager kinds. An `HTTPRoute` of a Linkerd `Server` of the
   namespace is allowed.
+- A Linkerd `ServiceProfile`, and a `policy.linkerd.io` `HTTPRoute` unless every parent is a `Server` of the
+  namespace. Either could send a Service's traffic to a Service of another namespace.
 
 These checks apply when an object is written. One that is already there stays when you remove a domain or
 lower `max_rate_limit`.

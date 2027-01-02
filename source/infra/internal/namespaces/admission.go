@@ -267,6 +267,10 @@ func admissionObjects(baseDomain, manifestID string) []kube.Object {
 				rule("networking.k8s.io", "ingresses"),
 				rule("gateway.networking.k8s.io", "*"),
 				rule("gateway.networking.x-k8s.io", "*"),
+				// A ServiceProfile with dstOverrides, or an HTTPRoute of a Service,
+				// sends the traffic of a Service to one of another namespace.
+				rule("linkerd.io", "*"),
+				rule("policy.linkerd.io", "httproutes"),
 				// The certificate of a request is in its status.
 				rule("cert-manager.io", "*/*"),
 				rule("acme.cert-manager.io", "*/*"),

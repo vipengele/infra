@@ -26,6 +26,8 @@ var (
 	ingressRoutes  = schema.GroupVersionResource{Group: "traefik.io", Version: "v1alpha1", Resource: "ingressroutes"}
 	middlewares    = ingressRoutes.GroupVersion().WithResource("middlewares")
 	httpRoutes     = schema.GroupVersionResource{Group: "gateway.networking.k8s.io", Version: "v1", Resource: "httproutes"}
+	policyRoutes   = schema.GroupVersionResource{Group: "policy.linkerd.io", Version: "v1beta3", Resource: "httproutes"}
+	profiles       = schema.GroupVersionResource{Group: "linkerd.io", Version: "v1alpha2", Resource: "serviceprofiles"}
 	certificates   = schema.GroupVersionResource{Group: "cert-manager.io", Version: "v1", Resource: "certificates"}
 	clusterIssuers = certificates.GroupVersion().WithResource("clusterissuers")
 )
@@ -242,6 +244,12 @@ func admissionCases() []admissionCase {
 	add(httpRoutes, "HTTPRoute", otherKindRefusal, "of a Server of another namespace", edit(httpRoute, `{"group"`, `{"namespace": "other", "group"`))
 	add(httpRoutes, "HTTPRoute", otherKindRefusal, "of a Gateway", `{"spec": {"hostnames": ["other.example.com"], "parentRefs": [{"name": "edge"}]}}`)
 	add(httpRoutes, "HTTPRoute", otherKindRefusal, "without a parent", `{"spec": {"hostnames": ["other.example.com"]}}`)
+	add(policyRoutes, "HTTPRoute", "", "of Linkerd, of a Server", httpRoute)
+	add(policyRoutes, "HTTPRoute", otherKindRefusal, "of Linkerd, of a Service",
+		`{"spec": {"parentRefs": [{"group": "core", "kind": "Service", "name": "api", "port": 80}]}}`)
+	add(profiles, "ServiceProfile", otherKindRefusal, "with dstOverrides",
+		`{"metadata": {"name": "api.shop.svc.cluster.local"},
+		  "spec": {"dstOverrides": [{"authority": "api.other.svc.cluster.local:80", "weight": 1}]}}`)
 	traefik := func(resource string) schema.GroupVersionResource {
 		return ingressRoutes.GroupVersion().WithResource(resource)
 	}
