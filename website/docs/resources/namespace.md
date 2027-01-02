@@ -126,5 +126,7 @@ the cluster is reachable from the pods until the cloud manifest is deployed with
 - PostgreSQL pods in `global` outside the mesh.
 - Each node reporting its public IP address.
 - Permission to list nodes for whoever deploys the cloud manifest.
+- No PriorityClass with `globalDefault: true`. With one, the API server gives every pod that class, and the
+  priority-class policy refuses every pod of the declared namespaces.
 - A deploy role that cannot write NetworkPolicies, ResourceQuotas, LimitRanges, `*/status` or k3s `HelmChart`
   objects.

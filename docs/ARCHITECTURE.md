@@ -100,6 +100,7 @@ refuse is in the [threat model](THREAT_MODEL.md#the-cluster).
 | The database pods of `global` outside the mesh | a meshed pod is reached on the port of its proxy, which the network policies refuse |
 | Each node reporting its public IP address | the pods of a declared namespace can reach the node at that address |
 | Permission to list nodes for whoever deploys the cloud manifest | the namespaces cannot be rendered |
+| No PriorityClass with `globalDefault: true` | the API server gives every pod that class, and the priority-class policy refuses every pod of the declared namespaces |
 
 ## Boundaries
 
