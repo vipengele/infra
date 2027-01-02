@@ -54,19 +54,35 @@ const (
 
 // objectCounts is the most objects of each kind a declared namespace holds. It
 // holds no volume claim, since a claim's data is on one node and in no backup.
-// The Job count includes the finished Jobs a CronJob keeps.
+// The Job count includes the finished Jobs a CronJob keeps. Every object is kept
+// in the datastore that the namespaces share.
 var objectCounts = map[string]string{
-	"persistentvolumeclaims":             "0",
-	"pods":                               "50",
-	"services":                           "30",
-	"configmaps":                         "50",
-	"secrets":                            "50",
-	"count/deployments.apps":             "20",
+	"persistentvolumeclaims": "0",
+	"pods":                   "50",
+	// "pods" leaves out the finished ones, which count/pods holds: 50 running,
+	// and 60 Jobs of up to 7 pods each.
+	"count/pods":             "500",
+	"services":               "30",
+	"configmaps":             "50",
+	"secrets":                "50",
+	"count/deployments.apps": "20",
+	// 20 Deployments keeping 10 old ReplicaSets each, plus rollouts.
+	"count/replicasets.apps":             "250",
+	"count/statefulsets.apps":            "20",
+	"count/daemonsets.apps":              "20",
+	"count/serviceaccounts":              "50",
 	"count/jobs.batch":                   "60",
 	"count/cronjobs.batch":               "10",
 	"count/ingressroutes.traefik.io":     "50",
 	"count/middlewares.traefik.io":       "50",
 	"count/certificates.cert-manager.io": "20",
+
+	"count/httproutes.gateway.networking.k8s.io":     "100",
+	"count/httproutes.policy.linkerd.io":             "100",
+	"count/servers.policy.linkerd.io":                "100",
+	"count/authorizationpolicies.policy.linkerd.io":  "100",
+	"count/meshtlsauthentications.policy.linkerd.io": "100",
+	"count/networkauthentications.policy.linkerd.io": "100",
 }
 
 // declared is the namespace n, whose callers may ask for at most limit, with its

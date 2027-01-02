@@ -70,14 +70,20 @@ This is what a declared namespace is held to on the cluster. No command deploys 
 | Memory and CPU, as the sum of the containers' limits | `memory` and `cpu` |
 | Ephemeral storage, as the sum of the containers' limits | 20Gi |
 | Volume claims | 0 |
-| Pods | 50 |
+| Pods that have not finished | 50 |
+| Pods, counting finished ones | 500 |
 | Services | 30 |
 | ConfigMaps, Secrets | 50 each |
 | Deployments | 20 |
+| ReplicaSets, counting the old ones a Deployment keeps | 250 |
+| StatefulSets, DaemonSets | 20 each |
+| ServiceAccounts | 50 |
 | Jobs, counting finished ones, such as those a CronJob keeps | 60 |
 | CronJobs | 10 |
 | IngressRoutes, Middlewares | 50 each |
 | Certificates | 20 |
+| Gateway API `HTTPRoute` | 100 |
+| Linkerd `HTTPRoute`, `Server`, `AuthorizationPolicy`, `MeshTLSAuthentication`, `NetworkAuthentication` | 100 each |
 
 A container that sets no limit gets 128Mi of memory, 500m of CPU and 256Mi of ephemeral storage. Each pod is
 in the Linkerd mesh, and its proxy's 64Mi and 100m count against `memory` and `cpu`.
@@ -145,4 +151,4 @@ the pods until the cloud manifest is deployed with it.
 - No PriorityClass with `globalDefault: true`. With one, the API server gives every pod that class, and the
   priority-class policy refuses every pod of the declared namespaces.
 - A deploy role that cannot write NetworkPolicies, ResourceQuotas, LimitRanges, the Namespace object,
-  `*/status` or k3s `HelmChart` objects.
+  `*/status` or k3s `HelmChart` objects, and cannot create a kind that the [limits](#limits) do not count.

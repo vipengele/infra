@@ -77,6 +77,7 @@ func TestRender(t *testing.T) {
 	assert.Equal(t, "1500m", hard["limits.cpu"])
 	assert.Equal(t, "20Gi", hard["limits.ephemeral-storage"])
 	assert.Equal(t, "0", hard["persistentvolumeclaims"])
+	assert.Equal(t, "500", hard["count/pods"])
 	assert.Equal(t, "20", hard["count/certificates.cert-manager.io"])
 	assert.Equal(t, "60", hard["count/jobs.batch"])
 

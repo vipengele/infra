@@ -136,7 +136,8 @@ unless [Accepted risks](#accepted-risks) lists it.
   `status` of an object or k3s `HelmChart` objects. The role that deploys into a namespace must not be able to
   write any of them: one more NetworkPolicy opens the network, the admission policies and the Pod Security
   level read the labels and annotations of the Namespace, the status of a Service can claim an address, and
-  k3s installs a `HelmChart` with rights of its own.
+  k3s installs a `HelmChart` with rights of its own. The role must not create a kind the quota does not count
+  either: nothing else limits how many of its objects a namespace puts in the datastore all namespaces share.
 
 ## Secrets in CI
 
