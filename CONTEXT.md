@@ -22,7 +22,7 @@ _Avoid_: pipeline (the consumer owns the workflow)
 
 ## Language on k3s
 
-These terms describe deployment on k3s ([ADR 0047](./docs/adr/0047-k3s-is-the-runtime-of-the-next-major-version.md), [ADR 0048](./docs/adr/0048-resources-belong-to-namespaces-owned-by-one-manifest.md)). Where one shares a word with a term above, the one here is meant for k3s.
+These terms describe deployment on k3s ([ADR 0047](./docs/adr/0047-k3s-is-the-runtime-of-the-next-major-version.md), [ADR 0048](./docs/adr/0048-resources-belong-to-namespaces-owned-by-one-manifest.md), [ADR 0049](./docs/adr/0049-keyless-access-and-limits-enforced-by-the-cluster.md)). Where one shares a word with a term above, the one here is meant for k3s.
 
 **Manifest**:
 A set of **Resource**s, listed by one entry file and deployed together. It carries a generated id that stays with it wherever its files are kept.
@@ -67,7 +67,7 @@ _Avoid_: secret store, per-service secrets
 The age public key a **Vault**'s secrets are encrypted to. The matching private key is the **Vault key**.
 
 **Vault key**:
-The private age key of one **Vault**, held by a person and kept out of the **Manifest**.
+The private age key of one **Vault**, kept by a person and on the **Cluster**, and out of the **Manifest** and GitHub.
 _Avoid_: master key
 
 **Public path**:
@@ -75,6 +75,10 @@ A path of a service open to the internet.
 
 **Internal path**:
 A path of a service open only to the services it names, its allowed services.
+
+**Caller**:
+Who the **Cluster** sees when a run connects: a repository, and whether it may deploy or only preview.
+_Avoid_: deploy key, user
 
 **Resource reference**:
 A resource named as `<namespace>/<kind>/<name>`.
