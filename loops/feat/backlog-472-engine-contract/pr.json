@@ -6,9 +6,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "No shipped code reaches the scenario",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/cmd/vpg-infra/app.go:105-110",
@@ -56,9 +57,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:authorization",
+      "check_reason": "No shipped code reaches the scenario",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/cmd/vpg-infra/app.go:105-110",
@@ -106,9 +108,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "No shipped code reaches the scenario",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/cmd/vpg-infra/app.go:105-110",
@@ -156,9 +159,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:missing-enforcement",
+      "check_reason": "No shipped code reaches the scenario",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/cmd/vpg-infra/app.go:105-110",
@@ -206,9 +210,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security",
+      "check_reason": "No shipped code reaches the scenario",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/cmd/vpg-infra/validate.go:25-34",
@@ -256,9 +261,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:missing-validation",
+      "check_reason": "No shipped code reaches the scenario",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/cmd/vpg-infra/validate.go:25-34",
@@ -320,13 +326,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "ed5f86d7a0582ef8b2fd243dddb1ded912331cbd",
-    "pass": 1,
-    "review_base": null,
-    "started": "2027-01-02T10:15:49Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "e411c6f682557a6f33c8cfdf8d84bc72e942ca70",
   "phase": "pr",
   "steps": [
@@ -345,6 +345,24 @@
       "pass": 1,
       "recorded": "2027-01-02T10:15:40Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "00991f99ef82",
+        "0c87a1ea5866",
+        "36dc669aba22",
+        "b0944b8ef576",
+        "c14a7b64fc48",
+        "c4cea2b70740"
+      ],
+      "head_after": "ed5f86d7a0582ef8b2fd243dddb1ded912331cbd",
+      "head_before": "ed5f86d7a0582ef8b2fd243dddb1ded912331cbd",
+      "pass": 1,
+      "recorded": "2027-01-02T10:16:33Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
