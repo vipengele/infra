@@ -83,7 +83,8 @@ installer, and `website/` is the user documentation.
   under a service. (rule `reserved-secrets-live-outside-service-namespace`)
 - **Invariant:** the network of a declared namespace is closed in both directions, and no address a node
   reports is open to it, once k3s has applied
-  a pod's policies. (`TestNamespacesAreIsolated`, with the build tag `k3s`)
+  a pod's policies, except on ports 30000 to 32767, which k3s always admits
+  ([threat model](THREAT_MODEL.md#the-cluster)). (`TestNamespacesAreIsolated`, with the build tag `k3s`)
 - **Invariant:** an admission policy that cannot be evaluated refuses the request.
 
 ## What the cluster must have
