@@ -3255,9 +3255,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-loosened",
+      "check_reason": "confirmed against the code",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "website/docs/commands/secret.md:34-36",
@@ -3305,9 +3306,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-loosened",
+      "check_reason": "confirmed against the code",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:100"
@@ -3530,9 +3532,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security",
+      "check_reason": "confirmed against the code",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:99"
@@ -3579,9 +3582,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security",
+      "check_reason": "confirmed against the code",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:100"
@@ -3628,9 +3632,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security",
+      "check_reason": "confirmed against the code",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "website/docs/commands/secret.md:34-36",
@@ -3678,9 +3683,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:logging-rule-loosened",
+      "check_reason": "confirmed against the code",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "website/docs/commands/secret.md:34-36",
@@ -3957,9 +3963,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "confirmed against the code",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/internal/yamldoc/edit.go:34",
@@ -4006,9 +4013,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "confirmed against the code",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/internal/resource/kinds.go:248-252",
@@ -4078,13 +4086,7 @@
     }
   ],
   "max": 7,
-  "open": {
-    "head": "a805392883a98515ff707d8ca5cf0901bd176238",
-    "pass": 7,
-    "review_base": null,
-    "started": "2027-01-02T01:47:12Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "2083bcbc182c85bb91eb84c8283c35fecd19d68e",
   "phase": "pr",
   "questions": [
@@ -4454,6 +4456,26 @@
       "pass": 7,
       "recorded": "2027-01-02T01:47:03Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "0d0571839ec9",
+        "0fc2f3d39879",
+        "2b1648dfd63d",
+        "3425f25c9464",
+        "638833f94e14",
+        "70103a03bf71",
+        "a6396d14d485",
+        "fb38f04f8293"
+      ],
+      "head_after": "a805392883a98515ff707d8ca5cf0901bd176238",
+      "head_before": "a805392883a98515ff707d8ca5cf0901bd176238",
+      "pass": 7,
+      "recorded": "2027-01-02T01:48:34Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
