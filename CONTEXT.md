@@ -51,6 +51,14 @@ _Avoid_: server, environment
 A closed place on the **Cluster** with its own limits. The **Cloud manifest** declares it and names the one **Manifest** that may put resources in it and that manifest's repository; one **Manifest** may hold several.
 _Avoid_: project, container
 
+**Deploy repository**:
+The one repository a **Namespace** names as allowed to put its **Manifest**'s resources there.
+_Avoid_: project repository
+
+**Release repository**:
+A repository a **Namespace** lists as allowed to change the images of its services, and nothing else.
+_Avoid_: code repository
+
 **Global namespace**:
 The built-in **Namespace** named `global`, owned by the **Cloud manifest**, where **Shared service**s live.
 _Avoid_: shared namespace
