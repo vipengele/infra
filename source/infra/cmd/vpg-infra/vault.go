@@ -66,10 +66,8 @@ func newVaultKeySet(connect connectFunc) *spec.Command {
 			if err != nil {
 				return errors.New("the standard input does not hold a vault key (AGE-SECRET-KEY-...)")
 			}
-			for _, v := range m.Set.Vaults {
-				if v.Namespace == namespace && key.Recipient().String() != strings.TrimSpace(v.Recipient) {
-					return fmt.Errorf("the key is not the one of the vault's recipient, at %s:%d", v.File, v.LineOf("recipient"))
-				}
+			if err := checkVaultKey(m.Set.Vaults, namespace, key.Recipient().String()); err != nil {
+				return err
 			}
 			cluster, closeCluster, err := openCluster(ctx, connect, m.Set.Clusters[0])
 			if err != nil {
@@ -83,4 +81,20 @@ func newVaultKeySet(connect connectFunc) *spec.Command {
 			return nil
 		},
 	}
+}
+
+// checkVaultKey refuses a recipient that is not the one of the namespace's vault,
+// and, for a namespace with no vault, one that is another vault's.
+func checkVaultKey(vaults []resource.Vault, namespace, recipient string) error {
+	is := func(v resource.Vault) bool { return strings.TrimSpace(v.Recipient) == recipient }
+	if i := slices.IndexFunc(vaults, func(v resource.Vault) bool { return v.Namespace == namespace }); i >= 0 {
+		if v := vaults[i]; !is(v) {
+			return fmt.Errorf("the key is not the one of the vault's recipient, at %s:%d", v.File, v.LineOf("recipient"))
+		}
+		return nil
+	}
+	if i := slices.IndexFunc(vaults, is); i >= 0 {
+		return fmt.Errorf("the key is that of the vault at %s:%d", vaults[i].File, vaults[i].LineOf("recipient"))
+	}
+	return nil
 }

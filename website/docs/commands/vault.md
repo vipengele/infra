@@ -23,7 +23,8 @@ The namespace is `global` or one the cloud manifest declares.
 
 The key (`AGE-SECRET-KEY-...`) is read from the standard input, or from a prompt that does not show it.
 Never pass it as an argument. When the cloud manifest holds the vault of the namespace, the key must match
-its `recipient`. The key of any other namespace is not compared with a recipient.
+its `recipient`. Otherwise, a key that matches the `recipient` of another namespace's vault in the cloud
+manifest is refused. A vault that the cloud manifest does not hold is not compared.
 
 The command connects over SSH, with the same [access](deploy.md#access) as `deploy`, and stores the key in
 the Secret `vpg-infra-vault-key` of the namespace. It creates the namespace if it is missing, without limits.

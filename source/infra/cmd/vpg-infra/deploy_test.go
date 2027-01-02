@@ -194,7 +194,8 @@ func TestDeployRefusesBeforeItConnects(t *testing.T) {
 }
 
 func TestVaultKeySetRefusesWithoutShowingTheKey(t *testing.T) {
-	entry, _ := newCloud(t, nil)
+	entry, global := newCloud(t, map[string]string{"v-namespace.yaml": "kind: namespace\nname: shop\n" +
+		"manifest: 01BX5ZZKBKACTAV9WEVGEMMVS0\nrepository: example/shop\nmemory: 1Gi\ncpu: \"1\"\n"})
 	other, _, err := secretstore.GenerateIdentity()
 	require.NoError(t, err)
 
@@ -203,6 +204,7 @@ func TestVaultKeySetRefusesWithoutShowingTheKey(t *testing.T) {
 		args        []string
 	}{
 		"another vault's key": {other, "not the one of the vault's recipient", []string{"global"}},
+		"global key":          {global, "the key is that of the vault at", []string{"shop"}},
 		"not a key":           {"AGE-SECRET-KEY-1NOPE", "does not hold a vault key", []string{"global"}},
 		"unknown namespace":   {other, "declares no such namespace", []string{"AGE-SECRET-KEY-1NOPE"}},
 		"key as a flag":       {"", vaultUsageRefusal, []string{"global", "--AGE-SECRET-KEY-1NOPE"}},
@@ -215,6 +217,13 @@ func TestVaultKeySetRefusesWithoutShowingTheKey(t *testing.T) {
 			assert.Contains(t, stderr, tc.want)
 			assert.NotContains(t, stdout+stderr, "AGE-SECRET-KEY-1NOPE")
 			assert.NotContains(t, stdout+stderr, other)
+			assert.NotContains(t, stdout+stderr, global)
 		})
 	}
+}
+
+func TestCheckVaultKeyAcceptsTheRecipientTheNamespaceShares(t *testing.T) {
+	vaults := []resource.Vault{{Namespace: "global", Recipient: "age1shared"}, {Namespace: "shop", Recipient: "age1shared"}}
+	assert.NoError(t, checkVaultKey(vaults, "shop", "age1shared"))
+	assert.Error(t, checkVaultKey(vaults, "blog", "age1shared"))
 }

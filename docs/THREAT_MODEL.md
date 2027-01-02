@@ -86,7 +86,8 @@ an attacker.
   name programs to run, is refused.
 - `vault key set` reads the private key from the standard input or a hidden prompt, and stores it in a
   Secret of the namespace. No message quotes it or an argument that is not valid. It compares the key with
-  the `recipient` only for a vault the cloud manifest holds.
+  the `recipient` of the namespace's vault in the cloud manifest or, when it holds none, refuses a key that
+  matches another vault's there. It is compared with no vault outside the cloud manifest.
 
 ## Secrets in CI
 

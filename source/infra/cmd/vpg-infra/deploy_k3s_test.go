@@ -38,7 +38,7 @@ func testConnection(t *testing.T) connectFunc {
 func TestK3sVaultKeySetStoresTheKey(t *testing.T) {
 	connect := testConnection(t)
 	name := "k3stest-" + rand.String(8)
-	entry, identity := newCloud(t, map[string]string{"v-namespace.yaml": "kind: namespace\nname: " + name +
+	entry, _ := newCloud(t, map[string]string{"v-namespace.yaml": "kind: namespace\nname: " + name +
 		"\nmanifest: 01BX5ZZKBKACTAV9WEVGEMMVS0\nrepository: example/shop\nmemory: 1Gi\ncpu: \"1\"\n"})
 	client := k3stest.Client(t, k3stest.Config(t))
 	namespaces := client.Resource(schema.GroupVersionResource{Version: "v1", Resource: "namespaces"})
@@ -46,11 +46,13 @@ func TestK3sVaultKeySetStoresTheKey(t *testing.T) {
 		require.NoError(t, namespaces.Delete(context.Background(), name, metav1.DeleteOptions{}))
 	})
 
-	// The namespace has no vault in the cloud manifest, so any key is taken, and a
-	// second one replaces the first.
+	// The namespace has no vault in the cloud manifest, so a key of no other vault
+	// is taken, and a second one replaces the first.
 	first, _, err := secretstore.GenerateIdentity()
 	require.NoError(t, err)
-	for _, key := range []string{first, identity} {
+	second, _, err := secretstore.GenerateIdentity()
+	require.NoError(t, err)
+	for _, key := range []string{first, second} {
 		code, stdout, stderr := runConnected(t, connect, nil, key+"\n", "vault", "key", "set", name, "-f", entry)
 		require.Zero(t, code, stderr)
 		assert.NotContains(t, stdout+stderr, key)
@@ -61,7 +63,7 @@ func TestK3sVaultKeySetStoresTheKey(t *testing.T) {
 	require.NoError(t, err)
 	data, _, err := unstructured.NestedString(secret.Object, "data", "key")
 	require.NoError(t, err)
-	assert.Equal(t, base64.StdEncoding.EncodeToString([]byte(identity)), data)
+	assert.Equal(t, base64.StdEncoding.EncodeToString([]byte(second)), data)
 	assert.NotContains(t, secret.GetLabels(), kube.LabelManifest)
 	assert.Empty(t, secret.GetAnnotations())
 }
