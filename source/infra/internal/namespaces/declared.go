@@ -29,6 +29,14 @@ const (
 // declared namespace.
 const limitsName = "vpg-infra"
 
+// The least a container asks for and is limited to. A limit of zero counts as
+// nothing against the quota, and the kubelet puts no cap on the container.
+const (
+	minMemory           = "1Mi"
+	minCPU              = "1m"
+	minEphemeralStorage = "1Mi"
+)
+
 // affinityQuotaName is the name of the ResourceQuota that admits no pod whose
 // affinity or anti-affinity names namespaces. The scheduler holds a required
 // anti-affinity term against the pods it selects, so a term that selects another
@@ -115,6 +123,11 @@ func declared(n resource.Namespace, limit resource.RateLimit, manifestID string)
 			"memory":            defaultMemory,
 			"cpu":               kube.DefaultServiceCPU,
 			"ephemeral-storage": defaultEphemeralStorage,
+		},
+		"min": map[string]any{
+			"memory":            minMemory,
+			"cpu":               minCPU,
+			"ephemeral-storage": minEphemeralStorage,
 		},
 	}}}
 

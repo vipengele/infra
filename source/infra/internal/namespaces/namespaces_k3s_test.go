@@ -162,6 +162,22 @@ func TestDeclaredNamespaceIsLimited(t *testing.T) {
 		assert.ErrorContains(t, err, "exceeded quota")
 	})
 
+	t.Run("zero limits", func(t *testing.T) {
+		o := pod(t, "unlimited")
+		containers, _, err := unstructured.NestedSlice(o.Object, "spec", "containers")
+		require.NoError(t, err)
+		containers[0].(map[string]any)["resources"] = map[string]any{"limits": map[string]any{
+			"memory": "0", "cpu": "0", "ephemeral-storage": "0",
+		}}
+		require.NoError(t, unstructured.SetNestedSlice(o.Object, containers, "spec", "containers"))
+
+		_, err = shop.Create(t.Context(), o, metav1.CreateOptions{})
+
+		assert.ErrorContains(t, err, "minimum memory usage per Container is "+minMemory)
+		assert.ErrorContains(t, err, "minimum cpu usage per Container is "+minCPU)
+		assert.ErrorContains(t, err, "minimum ephemeral-storage usage per Container is "+minEphemeralStorage)
+	})
+
 	t.Run("anti-affinity across namespaces", func(t *testing.T) {
 		o := pod(t, "repelling")
 		require.NoError(t, unstructured.SetNestedSlice(o.Object,

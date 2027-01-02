@@ -91,7 +91,9 @@ In a declared namespace:
   or anti-affinity term that sets `namespaces` or `namespaceSelector`, which could keep another namespace's pods
   from being scheduled.
 - **Quota**: more than the namespace's `memory` and `cpu` in limits, 20Gi of ephemeral storage in limits, more
-  objects of a kind than the quota counts, or any volume claim. A container without limits gets default ones.
+  objects of a kind than the quota counts, or any volume claim. A container without limits gets default ones,
+  and a container's limits cannot be zero: each container asks for at least 1Mi of memory, 1m of CPU and 1Mi
+  of ephemeral storage.
 - **Services**: any type but `ClusterIP`, `externalIPs` and `externalName`.
 - **Routes**: an `IngressRoute` on an entry point other than `websecure`, without a TLS secret, for a host
   that is neither a listed domain nor one label under `<namespace>.<base domain>`, to a Service of another

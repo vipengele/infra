@@ -96,6 +96,7 @@ func TestRender(t *testing.T) {
 	assert.Equal(t, []any{map[string]any{
 		"type":    "Container",
 		"default": map[string]any{"memory": "128Mi", "cpu": "500m", "ephemeral-storage": "256Mi"},
+		"min":     map[string]any{"memory": "1Mi", "cpu": "1m", "ephemeral-storage": "1Mi"},
 	}}, limits)
 }
 

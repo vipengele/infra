@@ -81,6 +81,9 @@ This is what a declared namespace is held to on the cluster. No command deploys 
 A container that sets no limit gets 128Mi of memory, 500m of CPU and 256Mi of ephemeral storage. Each pod is
 in the Linkerd mesh, and its proxy's 64Mi and 100m count against `memory` and `cpu`.
 
+A container's limits cannot be zero: its requests and limits are at least 1Mi of memory, 1m of CPU and 1Mi of
+ephemeral storage.
+
 ### What is refused
 
 - A pod that does not meet the Pod Security
