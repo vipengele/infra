@@ -100,7 +100,7 @@ In a declared namespace:
   Ingress, Gateway API and cert-manager kinds that could claim a host or change the proxy.
 - **Network, in**: everything but its own pods, Traefik and Linkerd.
 - **Network, out**: everything but DNS, its own pods, Linkerd, the database servers it lists on port 5432, and
-  public addresses other than those of the nodes.
+  public addresses other than those of the nodes and their pod ranges.
 
 In `global`, a pod must meet the `restricted` level, and is reached only by CloudNativePG and, for a database
 server on port 5432, by the namespaces that list it.
@@ -108,8 +108,9 @@ server on port 5432, by the namespaces that list it.
 What this does not cover:
 
 - k3s always admits pod traffic to the processes of a node on ports 30000 to 32767.
-- Only the addresses that nodes report are closed. A node added to the cluster is open to the pods until the
-  cloud manifest is deployed with it.
+- Only the addresses and pod ranges that nodes report are closed. A node added to the cluster is open to the
+  pods until the cloud manifest is deployed with it, and so is a public pod range that no node holds in
+  `spec.podCIDRs`.
 - The admission policies and the Pod Security level check writes. An object already there stays after its
   domain is removed or a maximum is lowered.
 - Two namespaces that list the same domain can both route it.

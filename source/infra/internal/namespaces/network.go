@@ -1,6 +1,7 @@
 package namespaces
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -57,9 +58,10 @@ var notPublicIPv4 = []string{
 	"240.0.0.0/4",    // reserved, and broadcast
 }
 
-// nodeAddresses is every IP address the nodes of the cluster report, sorted. An
-// address of a node that its status does not hold is not among them.
-func nodeAddresses(ctx context.Context, cluster kube.Reader) ([]netip.Addr, error) {
+// nodeAddresses is every IP address the nodes of the cluster report, each as a
+// range of one, and the pod range of each node, sorted. An address of a node
+// that its status does not hold is not among them.
+func nodeAddresses(ctx context.Context, cluster kube.Reader) ([]netip.Prefix, error) {
 	nodes, err := cluster.List(ctx, nodeKind, "", labels.Everything())
 	if err != nil {
 		return nil, fmt.Errorf("list the nodes: %w", err)
@@ -67,7 +69,7 @@ func nodeAddresses(ctx context.Context, cluster kube.Reader) ([]netip.Addr, erro
 	if len(nodes) == 0 {
 		return nil, errors.New("the cluster has no node, so its addresses cannot be closed to the namespaces")
 	}
-	var all []netip.Addr
+	var all []netip.Prefix
 	for _, node := range nodes {
 		addresses, _, err := unstructured.NestedSlice(node.Object, "status", "addresses")
 		if err != nil {
@@ -85,23 +87,36 @@ func nodeAddresses(ctx context.Context, cluster kube.Reader) ([]netip.Addr, erro
 			if err != nil {
 				return nil, fmt.Errorf("read the addresses of node %s: %w", node.GetName(), err)
 			}
-			all = append(all, ip)
+			all = append(all, netip.PrefixFrom(ip, ip.BitLen()))
 		}
 		if len(all) == before {
 			return nil, fmt.Errorf("node %s reports no IP address, so it cannot be closed to the namespaces", node.GetName())
 		}
+		ranges, _, err := unstructured.NestedStringSlice(node.Object, "spec", "podCIDRs")
+		if err != nil {
+			return nil, fmt.Errorf("read the pod ranges of node %s: %w", node.GetName(), err)
+		}
+		for _, text := range ranges {
+			prefix, err := netip.ParsePrefix(text)
+			if err != nil {
+				return nil, fmt.Errorf("read the pod ranges of node %s: %w", node.GetName(), err)
+			}
+			all = append(all, prefix.Masked())
+		}
 	}
-	slices.SortFunc(all, netip.Addr.Compare)
+	slices.SortFunc(all, func(a, b netip.Prefix) int {
+		return cmp.Or(a.Addr().Compare(b.Addr()), cmp.Compare(a.Bits(), b.Bits()))
+	})
 	return slices.Compact(all), nil
 }
 
 // declaredNetworkPolicy closes the declared namespace n: its pods are reached by
 // each other, Traefik and Linkerd, and reach DNS, each other, Linkerd, the
-// database servers n lists and public addresses, which nodes are not.
+// database servers n lists and public addresses outside the ranges of nodes.
 //
 // A pod in the mesh gets every meshed connection on the port of its Linkerd
 // proxy, whatever port the caller names, so the rules for them name no port.
-func declaredNetworkPolicy(n resource.Namespace, nodes []netip.Addr, manifestID string) kube.Object {
+func declaredNetworkPolicy(n resource.Namespace, nodes []netip.Prefix, manifestID string) kube.Object {
 	egress := []any{
 		map[string]any{
 			"to": []any{podsOf(dnsNamespace, map[string]any{"k8s-app": "kube-dns"})},
@@ -203,19 +218,22 @@ func postgresPorts() []any {
 }
 
 // publicAddresses is the public addresses of both families without nodes.
-func publicAddresses(nodes []netip.Addr) []any {
+func publicAddresses(nodes []netip.Prefix) []any {
 	var except4, except6 []any
 	for _, block := range notPublicIPv4 {
 		except4 = append(except4, block)
 	}
 	public6 := netip.MustParsePrefix(publicIPv6)
-	for _, ip := range nodes {
-		block := netip.PrefixFrom(ip, ip.BitLen()).String()
+	// The API server refuses an exception that is not a smaller range inside the
+	// block it is from.
+	for _, prefix := range nodes {
+		block := prefix.String()
 		switch {
-		case ip.Is4():
-			except4 = append(except4, block)
-		case public6.Contains(ip):
-			// The API server refuses an exception outside the block it is from.
+		case prefix.Addr().Is4():
+			if prefix.Bits() > 0 && !slices.Contains(except4, any(block)) {
+				except4 = append(except4, block)
+			}
+		case public6.Contains(prefix.Addr()) && prefix.Bits() > public6.Bits():
 			except6 = append(except6, block)
 		}
 	}

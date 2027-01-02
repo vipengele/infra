@@ -110,7 +110,7 @@ lower `max_rate_limit`.
 
 A pod is reached by the pods of its namespace, by Traefik and by Linkerd. It reaches DNS, the pods of its
 namespace, Linkerd, the PostgreSQL servers in `global_resources` on port 5432, and public addresses. It does
-not reach other namespaces, private addresses, the cloud's metadata service or the addresses of the nodes,
+not reach other namespaces, private addresses, the cloud's metadata service or the addresses and pod ranges of the nodes,
 so a domain that points at a node is not reachable from a pod.
 
 Two gaps remain. k3s always lets pods reach the processes of a node on ports 30000 to 32767. A node added to

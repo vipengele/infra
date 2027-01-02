@@ -39,6 +39,13 @@ func node(ips ...string) kube.Object {
 	return &unstructured.Unstructured{Object: map[string]any{"status": map[string]any{"addresses": addresses}}}
 }
 
+// podNode is a node that has the pod ranges cidrs.
+func podNode(ip string, cidrs ...any) kube.Object {
+	o := node(ip)
+	o.Object["spec"] = map[string]any{"podCIDRs": cidrs}
+	return o
+}
+
 // assertSpec compares the whole spec, since a rule too many admits what it
 // should not and every other rule still works.
 func assertSpec(t *testing.T, want string, o kube.Object) {
@@ -54,7 +61,8 @@ func TestDeclaredNetworkPolicy(t *testing.T) {
 		Set:        cloud(resource.Namespace{Name: "shop", GlobalResources: []string{"global/postgres/main"}}),
 		ManifestID: "01CLOUD",
 		// The API server refuses fd00::1 as an exception from 2000::/3.
-		Cluster: nodes{node("203.0.113.9", "2001:db8::9", "fd00::1"), node("203.0.113.7", "203.0.113.9")},
+		Cluster: nodes{node("203.0.113.9", "2001:db8::9", "fd00::1"), node("203.0.113.7", "203.0.113.9"),
+			podNode("203.0.113.7", "10.42.0.0/24", "2001:db8:42::/64", "fd42::/64")},
 	})
 	require.NoError(t, err)
 	var shop kube.Object
@@ -89,9 +97,9 @@ func TestDeclaredNetworkPolicy(t *testing.T) {
 	      {"ipBlock": {"cidr": "0.0.0.0/0", "except": [
 	        "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12",
 	        "192.0.0.0/24", "192.168.0.0/16", "198.18.0.0/15", "224.0.0.0/4", "240.0.0.0/4",
-	        "203.0.113.7/32", "203.0.113.9/32"
+	        "10.42.0.0/24", "203.0.113.7/32", "203.0.113.9/32"
 	      ]}},
-	      {"ipBlock": {"cidr": "2000::/3", "except": ["2001:db8::9/128"]}}
+	      {"ipBlock": {"cidr": "2000::/3", "except": ["2001:db8::9/128", "2001:db8:42::/64"]}}
 	    ]},
 	    {
 	      "to": [{
@@ -151,6 +159,7 @@ func TestRenderNeedsNodeAddresses(t *testing.T) {
 		"no node":              {},
 		"node without address": {node("203.0.113.7"), node()},
 		"unreadable address":   {node("203.0.113")},
+		"unreadable pod range": {podNode("203.0.113.7", "10.42.0.0")},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := Render(t.Context(), kube.Input{Set: cloud(), ManifestID: "01CLOUD", Cluster: cluster})
