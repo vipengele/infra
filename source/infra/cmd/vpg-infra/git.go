@@ -12,11 +12,17 @@ import (
 	"time"
 )
 
+// maxClockSkew is how far ahead of this machine's clock the clock that dated a
+// commit can be.
+const maxClockSkew = 5 * time.Minute
+
 // commitTime returns the committer time of HEAD of the git checkout that holds
 // the manifest at entry, whose included files are files. That time must describe
 // what is deployed, so it refuses a manifest's folder with uncommitted or
 // untracked changes, and a file that git does not track, as an ignored one. The
-// whole folder counts, because a deleted file leaves no name among files.
+// whole folder counts, because a deleted file leaves no name among files. It
+// refuses a commit dated in the future: a deploy records the time and refuses
+// earlier ones, so that commit would block every later deploy.
 func commitTime(ctx context.Context, entry string, files []string) (time.Time, error) {
 	dir, err := filepath.Abs(filepath.Dir(entry))
 	if err != nil {
@@ -63,7 +69,12 @@ func commitTime(ctx context.Context, entry string, files []string) (time.Time, e
 	if err != nil {
 		return time.Time{}, fmt.Errorf("read the commit time of the manifest: %w", err)
 	}
-	return time.Unix(seconds, 0), nil
+	committed := time.Unix(seconds, 0)
+	if committed.After(time.Now().Add(maxClockSkew)) {
+		return time.Time{}, fmt.Errorf("the commit of the manifest is dated in the future, %s: fix the clock and commit again",
+			committed.UTC().Format(time.RFC3339))
+	}
+	return committed, nil
 }
 
 // git runs git in dir and returns its output. It writes nothing to the checkout.

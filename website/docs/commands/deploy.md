@@ -50,7 +50,10 @@ uncommitted or untracked files, and a manifest with a file that git does not tra
 - `vpg-infra` is not older than the cluster's [`min_version`](../resources/cluster.md), nor than the
   version that last deployed the manifest. A build without a release version is refused where there is a
   version to compare it with.
-- The time of the checked-out commit is not earlier than that of the commit last deployed.
+- The time of the checked-out commit is not earlier than that of the commit last deployed, nor more than
+  5 minutes ahead of your clock. To reset the comparison with the last deploy, remove the annotation
+  `vpg-infra.vipengele.org/commit-time` from the manifest's Lease in the `vpg-infra` namespace, which the
+  refusal names.
 - No other deploy of the manifest is running. After a deploy that died, the next one waits about a minute.
 
 A deploy that fails partway counts as the last one: its version and commit are recorded before the first

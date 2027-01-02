@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -140,6 +141,12 @@ func TestDeployRefusesBeforeItConnects(t *testing.T) {
 	t.Run("no git checkout", func(t *testing.T) {
 		entry, _ := newCloud(t, nil)
 		refused(t, entry, "not in a git checkout")
+	})
+	t.Run("commit dated in the future", func(t *testing.T) {
+		entry, _ := newCloud(t, nil)
+		t.Setenv("GIT_COMMITTER_DATE", strconv.FormatInt(time.Now().Add(time.Hour).Unix(), 10)+" +0000")
+		gitCommit(t, filepath.Dir(entry))
+		refused(t, entry, "dated in the future")
 	})
 	t.Run("uncommitted change", func(t *testing.T) {
 		entry, _ := newCloud(t, nil)

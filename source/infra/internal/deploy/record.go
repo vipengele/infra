@@ -104,8 +104,8 @@ func (c Client) checkRecord(record kube.Object) error {
 		return fmt.Errorf("read the commit time in the record of the manifest: %w", err)
 	}
 	if c.CommitTime.Before(last) {
-		return fmt.Errorf("the commit of %s is older than the one last deployed, of %s: deploy a newer commit",
-			c.CommitTime.UTC().Format(time.RFC3339), recorded)
+		return fmt.Errorf("the commit of %s is older than the one last deployed, of %s, as the Lease %s/%s records: deploy a newer commit",
+			c.CommitTime.UTC().Format(time.RFC3339), recorded, kube.Namespace, record.GetName())
 	}
 	return nil
 }
