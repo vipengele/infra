@@ -128,5 +128,5 @@ the cluster is reachable from the pods until the cloud manifest is deployed with
 - Permission to list nodes for whoever deploys the cloud manifest.
 - No PriorityClass with `globalDefault: true`. With one, the API server gives every pod that class, and the
   priority-class policy refuses every pod of the declared namespaces.
-- A deploy role that cannot write NetworkPolicies, ResourceQuotas, LimitRanges, `*/status` or k3s `HelmChart`
-  objects.
+- A deploy role that cannot write NetworkPolicies, ResourceQuotas, LimitRanges, the Namespace object,
+  `*/status` or k3s `HelmChart` objects.

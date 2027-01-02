@@ -117,10 +117,11 @@ What this does not cover:
 - No pod of `global` reaches another one there, so a database replica could not reach its primary. What the
   pods of `global` reach is not limited.
 - `vpg-infra` has no network policy.
-- The admission policies do not check NetworkPolicies, quotas, LimitRanges, the `status` of an object or k3s
-  `HelmChart` objects. The role that deploys into a namespace must not be able to write any of them: one more
-  NetworkPolicy opens the network, the status of a Service can claim an address, and k3s installs a
-  `HelmChart` with rights of its own.
+- The admission policies do not check NetworkPolicies, quotas, LimitRanges, the Namespace object, the
+  `status` of an object or k3s `HelmChart` objects. The role that deploys into a namespace must not be able to
+  write any of them: one more NetworkPolicy opens the network, the admission policies and the Pod Security
+  level read the labels and annotations of the Namespace, the status of a Service can claim an address, and
+  k3s installs a `HelmChart` with rights of its own.
 
 ## Secrets in CI
 
