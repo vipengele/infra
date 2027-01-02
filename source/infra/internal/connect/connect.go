@@ -37,6 +37,11 @@ const (
 	// the user's login shell.
 	remoteCommand = "sh -c '{ cat " + kubeconfigPath + " || sudo -n cat " + kubeconfigPath + "; } || exit 1; " +
 		`echo; echo "` + kubeconfigEnd + `"; exec cat >/dev/null'`
+
+	// localCommand becomes ssh with its arguments, and ssh ignores SIGINT. Ctrl-C
+	// reaches every process in the terminal's foreground group, and ssh stays in that
+	// group so that it can ask for a passphrase.
+	localCommand = `trap "" INT; exec ssh "$@"`
 )
 
 // Connection is an open tunnel to a cluster's Kubernetes API.
@@ -55,8 +60,9 @@ func (c *Connection) Close() {
 }
 
 // Open connects to the node that answers at the cluster's name under its base
-// domain. The tunnel lasts until Close or the end of ctx. No error quotes the
-// kubeconfig.
+// domain. The end of ctx stops Open, but not a tunnel that Open has returned: that
+// lasts until Close, so that a canceled caller can still clean up in the cluster.
+// No error quotes the kubeconfig.
 func Open(ctx context.Context, cluster resource.Cluster) (*Connection, error) {
 	host := cluster.Host()
 	address, err := freeAddress()
@@ -64,8 +70,15 @@ func Open(ctx context.Context, cluster resource.Cluster) (*Connection, error) {
 		return nil, fmt.Errorf("find a local port for the tunnel: %w", err)
 	}
 
-	ctx, cancel := context.WithCancel(ctx)
-	cmd := exec.CommandContext(ctx, "ssh", sshArgs(host, address)...)
+	// Without this, a missing ssh looks like a failure of the remote command.
+	if _, err := exec.LookPath("ssh"); err != nil {
+		return nil, fmt.Errorf("run ssh: %w", err)
+	}
+
+	tunnel, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	detach := context.AfterFunc(ctx, cancel)
+	defer detach()
+	cmd := exec.CommandContext(tunnel, "sh", append([]string{"-c", localCommand, "sh"}, sshArgs(host, address)...)...)
 	// A program ssh started, such as a ProxyCommand, can hold stderr open after ssh
 	// is gone.
 	cmd.WaitDelay = time.Second
@@ -101,6 +114,10 @@ func Open(ctx context.Context, cluster resource.Cluster) (*Connection, error) {
 	if c.Config, err = restConfig(kubeconfig, address); err != nil {
 		c.Close()
 		return nil, fmt.Errorf("kubeconfig of %s: %w", host, err)
+	}
+	if !detach() {
+		c.Close()
+		return nil, fmt.Errorf("connect to %s: %w", host, ctx.Err())
 	}
 	return c, nil
 }

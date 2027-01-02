@@ -12,7 +12,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -33,9 +35,9 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// fakeSSH records its arguments in $FAKE/args. It fails like ssh with the text of
-// $FAKE/ssh-error when there is one. Otherwise it forwards the address of -L to
-// $FAKE_API and runs the remote command here.
+// fakeSSH records its arguments in $FAKE/args and its process id in $FAKE/pid. It
+// fails like ssh with the text of $FAKE/ssh-error when there is one. Otherwise it
+// forwards the address of -L to $FAKE_API and runs the remote command here.
 func fakeSSH(args []string) {
 	dir := os.Getenv("FAKE")
 	check := func(err error) {
@@ -44,6 +46,7 @@ func fakeSSH(args []string) {
 		}
 	}
 	check(os.WriteFile(filepath.Join(dir, "args"), []byte(strings.Join(args, "\n")), 0o600))
+	check(os.WriteFile(filepath.Join(dir, "pid"), []byte(strconv.Itoa(os.Getpid())), 0o600))
 	if message, err := os.ReadFile(filepath.Join(dir, "ssh-error")); err == nil {
 		_, _ = os.Stderr.Write(message)
 		os.Exit(255)
@@ -196,25 +199,51 @@ func TestTheServerIsCheckedAgainstTheKubeconfigsCA(t *testing.T) {
 	assert.ErrorContains(t, get(c.Config), "certificate signed by unknown authority")
 }
 
-func TestTheTunnelEnds(t *testing.T) {
-	for name, end := range map[string]func(*Connection, context.CancelFunc){
-		"with Close":       func(c *Connection, _ context.CancelFunc) { c.Close() },
-		"with the context": func(c *Connection, cancel context.CancelFunc) { cancel(); <-c.done },
+func TestTheTunnelEndsOnlyWithClose(t *testing.T) {
+	for name, interrupt := range map[string]func(t *testing.T, cancel context.CancelFunc, ssh int){
+		"without an interruption": func(*testing.T, context.CancelFunc, int) {},
+		"with the context":        func(_ *testing.T, cancel context.CancelFunc, _ int) { cancel() },
+		"with SIGINT to ssh": func(t *testing.T, _ context.CancelFunc, ssh int) {
+			require.NoError(t, syscall.Kill(ssh, syscall.SIGINT))
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, kubeconfig := api(t)
-			node(t, kubeconfig, true, false)
+			dir := node(t, kubeconfig, true, false)
 			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
 			c, err := Open(ctx, testCluster)
 			require.NoError(t, err)
+			defer c.Close()
+			pid, err := os.ReadFile(filepath.Join(dir, "pid"))
+			require.NoError(t, err)
+			ssh, err := strconv.Atoi(string(pid))
+			require.NoError(t, err)
+
+			interrupt(t, cancel, ssh)
+
+			// The end of ssh takes a moment to show.
+			select {
+			case <-c.done:
+				t.Fatal("ssh has exited")
+			case <-time.After(200 * time.Millisecond):
+			}
 			require.NoError(t, get(c.Config))
 
-			end(c, cancel)
+			c.Close()
 
 			assert.ErrorContains(t, get(c.Config), "connection refused")
 		})
 	}
+}
+
+func TestOpenNeedsSSH(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+
+	_, err := Open(t.Context(), testCluster)
+
+	assert.ErrorIs(t, err, exec.ErrNotFound)
+	assert.ErrorContains(t, err, "ssh")
 }
 
 func TestOpenStopsWithTheContext(t *testing.T) {
