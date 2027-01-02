@@ -56,6 +56,9 @@ type Backups struct {
 	SecretAccessKey string `yaml:"secret_access_key"`
 }
 
+// Host is the name at which the cluster's node answers.
+func (r *Cluster) Host() string { return r.Name + "." + r.BaseDomain }
+
 func (r *Cluster) id() string { return id("", KindCluster, r.Name) }
 
 func (r *Cluster) check(c *checker) {

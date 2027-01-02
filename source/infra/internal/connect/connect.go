@@ -58,7 +58,7 @@ func (c *Connection) Close() {
 // domain. The tunnel lasts until Close or the end of ctx. No error quotes the
 // kubeconfig.
 func Open(ctx context.Context, cluster resource.Cluster) (*Connection, error) {
-	host := cluster.Name + "." + cluster.BaseDomain
+	host := cluster.Host()
 	address, err := freeAddress()
 	if err != nil {
 		return nil, fmt.Errorf("find a local port for the tunnel: %w", err)

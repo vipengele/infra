@@ -222,6 +222,13 @@ func TestVaultKeySetRefusesWithoutShowingTheKey(t *testing.T) {
 	}
 }
 
+func TestVaultKeySetShowsTheHostBeforeItReadsTheKey(t *testing.T) {
+	entry, _ := newCloud(t, nil)
+	code, _, stderr := runConnected(t, noConnection(t), nil, "", "vault", "key", "set", "global", "-f", entry)
+	assert.NotZero(t, code)
+	assert.Contains(t, stderr, `storing the key at "main.example.com"`)
+}
+
 func TestCheckVaultKeyAcceptsTheRecipientTheNamespaceShares(t *testing.T) {
 	vaults := []resource.Vault{{Namespace: "global", Recipient: "age1shared"}, {Namespace: "shop", Recipient: "age1shared"}}
 	assert.NoError(t, checkVaultKey(vaults, "shop", "age1shared"))

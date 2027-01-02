@@ -57,6 +57,9 @@ func newVaultKeySet(connect connectFunc) *spec.Command {
 				!slices.ContainsFunc(m.Set.Namespaces, func(n resource.Namespace) bool { return n.Name == namespace }) {
 				return errors.New("the cloud manifest declares no such namespace")
 			}
+			// The host comes from the checkout, so it is shown before the key is read,
+			// quoted so that its control characters cannot redraw the line.
+			inv.Info("storing the key at %q", m.Set.Clusters[0].Host())
 			value, err := readValue(ctx, inv, "Vault key of "+namespace+" (not shown): ")
 			if err != nil {
 				return err
