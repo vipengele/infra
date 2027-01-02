@@ -104,7 +104,8 @@ In a declared namespace:
 - **Endpoints and other kinds**: `Endpoints` and `EndpointSlices` written by hand, and the other Traefik,
   Ingress, Gateway API and cert-manager kinds that could claim a host or change the proxy. A Linkerd
   `ServiceProfile`, and a `policy.linkerd.io` `HTTPRoute` with a parent that is not a `Server` of the
-  namespace: either could send a Service's traffic to a Service of another namespace.
+  namespace: either could send a Service's traffic to a Service of another namespace. An allowed `HTTPRoute`
+  sets only `parentRefs` and `rules`.
 - **Network, in**: everything but its own pods, Traefik and Linkerd.
 - **Network, out**: everything but DNS, its own pods, Linkerd, the database servers it lists on port 5432, and
   public addresses other than those of the nodes and their pod ranges.

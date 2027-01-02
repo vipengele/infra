@@ -107,7 +107,7 @@ ephemeral storage.
 - A certificate (`tls.crt`) written into a Secret by anyone but cert-manager.
 - `Endpoints` and `EndpointSlices` that Kubernetes does not write.
 - Other Traefik, Ingress, Gateway API and cert-manager kinds. An `HTTPRoute` of a Linkerd `Server` of the
-  namespace is allowed.
+  namespace is allowed, and sets only `parentRefs` and `rules`.
 - A Linkerd `ServiceProfile`, and a `policy.linkerd.io` `HTTPRoute` unless every parent is a `Server` of the
   namespace. Either could send a Service's traffic to a Service of another namespace.
 

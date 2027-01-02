@@ -241,9 +241,14 @@ func admissionCases() []admissionCase {
 
 	const httpRoute = `{"spec": {"parentRefs": [{"group": "policy.linkerd.io", "kind": "Server", "name": "api"}]}}`
 	add(httpRoutes, "HTTPRoute", "", "of a Server", httpRoute)
+	add(httpRoutes, "HTTPRoute", "", "of a Server, with rules",
+		edit(httpRoute, `{"spec": {`, `{"spec": {"rules": [{"matches": [{"path": {"value": "/metrics"}}]}], `))
+	add(httpRoutes, "HTTPRoute", otherKindRefusal, "of a Server, with hostnames",
+		edit(httpRoute, `{"spec": {`, `{"spec": {"hostnames": ["other.example.com"], `))
+	add(httpRoutes, "HTTPRoute", otherKindRefusal, "of a section of a Server", edit(httpRoute, `{"group"`, `{"sectionName": "http", "group"`))
 	add(httpRoutes, "HTTPRoute", otherKindRefusal, "of a Server of another namespace", edit(httpRoute, `{"group"`, `{"namespace": "other", "group"`))
-	add(httpRoutes, "HTTPRoute", otherKindRefusal, "of a Gateway", `{"spec": {"hostnames": ["other.example.com"], "parentRefs": [{"name": "edge"}]}}`)
-	add(httpRoutes, "HTTPRoute", otherKindRefusal, "without a parent", `{"spec": {"hostnames": ["other.example.com"]}}`)
+	add(httpRoutes, "HTTPRoute", otherKindRefusal, "of a Gateway", `{"spec": {"parentRefs": [{"name": "edge"}]}}`)
+	add(httpRoutes, "HTTPRoute", otherKindRefusal, "without a parent", `{"spec": {}}`)
 	add(policyRoutes, "HTTPRoute", "", "of Linkerd, of a Server", httpRoute)
 	add(policyRoutes, "HTTPRoute", otherKindRefusal, "of Linkerd, of a Service",
 		`{"spec": {"parentRefs": [{"group": "core", "kind": "Service", "name": "api", "port": 80}]}}`)

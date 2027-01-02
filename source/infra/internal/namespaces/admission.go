@@ -282,9 +282,13 @@ func admissionObjects(baseDomain, manifestID string) []kube.Object {
 			condition: notKubernetes + " && " + notCertManager,
 			checks: []check{{
 				// Linkerd reads the paths of a service from an HTTPRoute of its Server.
-				`request.resource.resource == 'httproutes' && has(object.spec.parentRefs) &&
-  object.spec.parentRefs.all(p, has(p.group) && p.group == 'policy.linkerd.io' && has(p.kind) && p.kind == 'Server' &&
-    dyn(p).all(k, v, k != 'namespace' || v == request.namespace))`,
+				// A parent without a group or a kind is a Gateway.
+				"request.resource.resource == 'httproutes' && " + onlyFields("object.spec", "parentRefs", "rules") + ` &&
+  has(object.spec.parentRefs) && object.spec.parentRefs.all(p, has(p.group) && has(p.kind) && dyn(p).all(k, v,
+    k == 'group' ? v == 'policy.linkerd.io' :
+    k == 'kind' ? v == 'Server' :
+    k == 'namespace' ? v == request.namespace :
+    k == 'name'))`,
 				otherKindRefusal,
 			}},
 		},
