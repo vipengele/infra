@@ -41,6 +41,12 @@ func TestAdmissionPoliciesAreEnforced(t *testing.T) {
 		for _, r := range rules {
 			assert.Equal(t, "Namespaced", r.(map[string]any)["scope"], name)
 		}
+		// The API server refuses an empty expression, and a policy that loses its
+		// exceptions or its condition refuses what it is meant to leave alone.
+		_, excepts, _ := unstructured.NestedFieldNoCopy(o.Object, "spec", "matchConstraints", "excludeResourceRules")
+		assert.Equal(t, name == "vpg-infra-other-kinds", excepts, name)
+		_, conditional, _ := unstructured.NestedFieldNoCopy(o.Object, "spec", "matchConditions")
+		assert.Equal(t, name != priorityClassPolicy, conditional, name)
 	}
 }
 

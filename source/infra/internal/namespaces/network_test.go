@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/netip"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -151,6 +152,11 @@ func TestGlobalNetworkPolicies(t *testing.T) {
 	    "ports": [{"protocol": "TCP", "port": 5432}]
 	  }]
 	}`, objects["NetworkPolicy/global/vpg-infra-postgres-other"])
+}
+
+// The API server refuses 0.0.0.0/0 as an exception from itself.
+func TestPublicAddressesLeavesOutWholeIPv4(t *testing.T) {
+	assert.Equal(t, publicAddresses(nil), publicAddresses([]netip.Prefix{netip.MustParsePrefix("0.0.0.0/0")}))
 }
 
 // Without the address of a node, the rule for public addresses admits it.
