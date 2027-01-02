@@ -1,4 +1,13 @@
 {
+  "acceptances": [
+    {
+      "fingerprint": "7a1572892593",
+      "head": "c6397f408ef1bafa200f9d8ca582c5ba324e3b05",
+      "pass": 1,
+      "step": "pass",
+      "time": "2027-01-02T13:55:54Z"
+    }
+  ],
   "branch": "feat/backlog-473-close-namespaces",
   "carried_in": [
     {
