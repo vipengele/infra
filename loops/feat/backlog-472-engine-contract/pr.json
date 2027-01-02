@@ -328,9 +328,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:fail-open-ordering",
+      "check_reason": "No shipped code reaches the scenario",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/internal/kube/order.go:46-55",
@@ -378,9 +379,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security",
+      "check_reason": "No shipped code reaches the scenario",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/internal/namespaces/release.go:33",
@@ -428,9 +430,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:authorization-bypass",
+      "check_reason": "No shipped code reaches the scenario",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/internal/namespaces/release.go:33",
@@ -478,9 +481,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "No shipped code reaches the scenario",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/internal/namespaces/release.go:33",
@@ -528,9 +532,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:missing-authorization",
+      "check_reason": "No shipped code reaches the scenario",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/internal/namespaces/release.go:33",
@@ -578,9 +583,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "No shipped code reaches the scenario",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/cmd/vpg-infra/validate.go:25-35",
@@ -629,9 +635,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:missing-validation",
+      "check_reason": "No shipped code reaches the scenario",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/cmd/vpg-infra/validate.go:25-35",
@@ -710,40 +717,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "9ec677f2580fb3ca85008f820ac90baae6abdd1b",
-    "locks": {
-      "02970d1d99eb": {
-        "verdict": "agree"
-      },
-      "4102f82ab620": {
-        "verdict": "agree"
-      },
-      "7483ed83ec6a": {
-        "verdict": "agree"
-      },
-      "bf5682d9da07": {
-        "verdict": "agree"
-      },
-      "c9aadbc934d8": {
-        "verdict": "agree"
-      }
-    },
-    "pass": 2,
-    "review_base": null,
-    "started": "2027-01-02T10:22:48Z",
-    "step": "check",
-    "violations": [
-      {
-        "at": "2027-01-02T10:23:51Z",
-        "errors": [
-          "b0944b8ef576: received no verdict",
-          "36dc669aba22: received no verdict"
-        ],
-        "head": "9ec677f2580fb3ca85008f820ac90baae6abdd1b"
-      }
-    ]
-  },
+  "open": null,
   "origin_base": "e411c6f682557a6f33c8cfdf8d84bc72e942ca70",
   "phase": "pr",
   "steps": [
@@ -799,6 +773,25 @@
       "pass": 2,
       "recorded": "2027-01-02T10:22:46Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "02970d1d99eb",
+        "36dc669aba22",
+        "4102f82ab620",
+        "7483ed83ec6a",
+        "b0944b8ef576",
+        "bf5682d9da07",
+        "c9aadbc934d8"
+      ],
+      "head_after": "9ec677f2580fb3ca85008f820ac90baae6abdd1b",
+      "head_before": "9ec677f2580fb3ca85008f820ac90baae6abdd1b",
+      "pass": 2,
+      "recorded": "2027-01-02T10:24:52Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
