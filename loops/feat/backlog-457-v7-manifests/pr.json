@@ -1746,16 +1746,378 @@
       "path": "source/infra/cmd/vpg-infra/secret.go",
       "reason": "",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security",
+      "commit": "ee899258305fd5d059200fa8abe90768cfc70421",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/app.go:102"
+      ],
+      "finding": {
+        "category": "security",
+        "failure_scenario": "In a CI script a user leaves out the subcommand and runs `vpg-infra secret \"$VALUE\"`. The library reports an unknown command and quotes the argument. The error matches none of InvalidSyntaxError, NotExistError or InvalidValueError, so renderSecretFlagError returns \"\" and the value is printed to stderr and kept in the log.\n\nAdd a test for `secret s3cret`. If the value shows, replace every usage error of the `secret` group with a fixed message, leaving through only an allow-list of errors known not to echo arguments.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "f1ee77dbcb8d",
+        "issue": "The redaction of `secret` usage errors covers three pflag error types only. A misplaced positional argument to the `secret` group itself is an unknown-subcommand error, which CLI libraries usually quote, and the renderer returns \"\" for it so the original message is printed. newSecret's comment promises that no error quotes an argument that is not a well-formed name, and docs/THREAT_MODEL.md states the same for messages about arguments. A secret typed there would appear in the terminal output or a CI log. I could not read the CLI library to confirm its message, and no test covers this case; the existing test only covers `secret --s3cret`.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/app.go",
+        "reviewed_head": "8a419d1818255a2cb615f92627d995dc521d02b9",
+        "roots": [
+          5119875576
+        ],
+        "severity": "AMBER",
+        "start_line": 64
+      },
+      "fingerprint": "f1ee77dbcb8d",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "21c0724e408b24de80ca8473358eaa128edeb809",
+        "fingerprints": [
+          "e87842683d1a",
+          "ea773944a5b8"
+        ]
+      },
+      "line": 64,
+      "loses": "a typed value is printed in a usage error",
+      "needs": [
+        {
+          "condition": "the subcommand is left out and the value passed",
+          "line": "source/infra/cmd/vpg-infra/secret.go:56"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 4,
+      "path": "source/infra/cmd/vpg-infra/app.go",
+      "reachable_by": "source/infra/cmd/vpg-infra/app.go:102",
+      "reason": "redesigned: the deny-list of error types became an allow-list",
+      "redesign": true,
+      "risk": null,
+      "severity": "AMBER",
+      "test": "TestSecretRefusesAnUnknownFlagWithoutQuotingIt",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:symlink",
+      "commit": "ee899258305fd5d059200fa8abe90768cfc70421",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/validate.go:13"
+      ],
+      "finding": {
+        "category": "security:symlink",
+        "failure_scenario": "A pull request commits `deploy` as a symlink to a sibling checkout, such as `../prod-infra`, which holds `shop/vpg-infra.yaml` and its vault. The user checks out the branch and runs `vpg-infra secret rm shop KEY -f \"$PWD/deploy/shop/vpg-infra.yaml\"`, or `secret set` with the same path. filepath.IsAbs is true, so only `.../deploy/shop` is tested with Lstat. It is a real folder reached through the link, so the check passes. os.OpenRoot then follows `deploy`, and replaceFile rewrites the vault in prod-infra. With `-f deploy/shop/vpg-infra.yaml` the command refuses. The trigger is the `--file` flag (validate.go:13); how likely a user is to pass an absolute path into an unreviewed checkout is not confirmed.\n\nWhen an absolute path lies under the current working directory, make it relative with filepath.Rel and apply the existing noSymlink check to that part. This keeps system symlinks such as /tmp on macOS working. Otherwise, state the absolute-path exception in docs/THREAT_MODEL.md.\n\n<sub>reported by security</sub>",
+        "fingerprint": "7e18bca0cd6a",
+        "issue": "For an absolute `--file`, openFolder checks only the last folder for a symlink. A symlink committed higher up in the checkout is therefore followed, and `init`, `secret init`, `secret set` and `secret rm` write outside the checkout. The same layout given as a relative path is refused. docs/THREAT_MODEL.md says without qualification that \"The commands write only inside the manifest's folder and not through a symlink\", so the stated guarantee does not hold here. website/docs/commands/secret.md does document the limit. The harm is modification of files in another folder the user can write to, not disclosure. The writer of the symlink is a pull request author, who has no access to the user's other folders.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/files.go",
+        "reviewed_head": "8a419d1818255a2cb615f92627d995dc521d02b9",
+        "roots": [
+          5119875580
+        ],
+        "severity": "AMBER",
+        "start_line": 83
+      },
+      "fingerprint": "7e18bca0cd6a",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "8a419d1818255a2cb615f92627d995dc521d02b9",
+        "fingerprints": [
+          "b3cd34d621cd",
+          "9422a6f33160",
+          "db7fff0d0f5d",
+          "7ffb40d0eea0"
+        ]
+      },
+      "line": 83,
+      "loses": "a manifest outside the checkout is changed",
+      "needs": [
+        {
+          "condition": "a parent folder in the checkout is a symlink",
+          "line": "source/infra/cmd/vpg-infra/files.go:76"
+        },
+        {
+          "condition": "the file is named by an absolute path",
+          "line": "source/infra/cmd/vpg-infra/files.go:82"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 4,
+      "path": "source/infra/cmd/vpg-infra/files.go",
+      "reachable_by": "source/infra/cmd/vpg-infra/validate.go:13",
+      "reason": "fails as the finding says",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "TestWritesRefuseASymlinkedManifestFolder",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "ee899258305fd5d059200fa8abe90768cfc70421",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "website/docs/commands/secret.md:40"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "A user runs `vpg-infra secret set shop TLS_KEY` at a terminal over a laggy SSH link and pastes a PEM key. The first packet carries `-----BEGIN PRIVATE KEY-----\\r` and the next is delayed by more than 100 ms. readLine sets ended, quiet fires with more still false, and the header line is returned. checkPrompted accepts it, it is encrypted and written over the old value, and the terminal is restored. The remaining key lines arrive at the shell prompt and are executed as commands.\n\nEnable bracketed paste while the prompt is open (write ESC[?2004h, and disable it on return) and treat everything between the ESC[200~ and ESC[201~ markers as one paste, refusing it if it holds a line break. Keep the timeout only as a fallback, and document its limit as is done for the piped interrupt.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "57de893ad6fc",
+        "issue": "The prompt decides that a paste was a single line purely from 100 ms of silence after the first line break. When the rest of a multi-line paste arrives later than that, the command stores only the first line as the secret and reports success. The remaining lines of the secret then reach the shell, which runs them and keeps them in its history. This is the loss and leak that readLine's comment says it prevents, and website/docs/commands/secret.md says such a value is refused. The damage is a silently truncated secret plus exposed key material.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/secret.go",
+        "reviewed_head": "8a419d1818255a2cb615f92627d995dc521d02b9",
+        "roots": [
+          5119875591
+        ],
+        "severity": "AMBER",
+        "start_line": 515
+      },
+      "fingerprint": "57de893ad6fc",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "data",
+      "issue": null,
+      "lands_on": {
+        "commit": "4a04bb800fb2273b1a9952d3a39ed016c8c386d8",
+        "fingerprints": [
+          "e06dbfe73e3c",
+          "141fceac10a5",
+          "66a6b7bbd8e7",
+          "59e97c8d6f5c"
+        ]
+      },
+      "line": 515,
+      "loses": "a secret is replaced by its first line and the rest reaches the shell",
+      "needs": [
+        {
+          "condition": "more than 100 ms passes inside a paste",
+          "line": "source/infra/cmd/vpg-infra/secret.go:45"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 4,
+      "path": "source/infra/cmd/vpg-infra/secret.go",
+      "reachable_by": "website/docs/commands/secret.md:40",
+      "reason": "redesigned: the terminal marks the paste's end instead of the command guessing from silence",
+      "redesign": true,
+      "risk": null,
+      "severity": "AMBER",
+      "test": "the delayed bracketed paste cases in secret_test.go",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:test-coverage",
+      "commit": "ee899258305fd5d059200fa8abe90768cfc70421",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/internal/resource/resource_test.go:233"
+      ],
+      "finding": {
+        "category": "correctness:test-coverage",
+        "failure_scenario": "Someone changes `port` in service.json from \"integer\" to \"string\", or drops \"secret_access_key\" from the nested `backups.required` in cluster.json. assertProperties sees the same property names, and the loop over `documents(t)[kind]` deletes only top-level fields, so TestSchemasMatchTypes stays green. Editors then reject valid manifests, or accept ones that `vpg-infra validate` refuses.\n\nRead `type` into the schema struct and compare it with the Go kind (allowing the string/number pair for cpu). Run the delete-a-field check recursively over nested mappings and list items. Otherwise correct the rule's sentence to say what is covered.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "1a61eb5ad858",
+        "issue": "TestSchemasMatchTypes does not check what the new rule file says it checks. `.agentic-toolkit/definitions/rules/update-resource-docs-with-manifest-changes.md:7` states that it \"compares field names, types and required fields\". The test's schema struct never reads the JSON `type`, and the required check walks only the top-level fields of each document. Wrong types at any level, and wrong `required` lists in nested blocks (backups, rate limits, backup, grants), pass. Maintainers who rely on the rule will ship schemas that mislead editors.",
+        "origin": "introduced",
+        "path": "source/infra/internal/resource/resource_test.go",
+        "reviewed_head": "8a419d1818255a2cb615f92627d995dc521d02b9",
+        "roots": [
+          5119875594
+        ],
+        "severity": "AMBER",
+        "start_line": 197
+      },
+      "fingerprint": "1a61eb5ad858",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 197,
+      "loses": "schemas can drift from the types unnoticed",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 4,
+      "path": "source/infra/internal/resource/resource_test.go",
+      "reachable_by": "source/infra/internal/resource/resource_test.go:233",
+      "reason": "fails as the finding says",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "TestSchemasMatchTypes",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:99"
+      ],
+      "finding": {
+        "category": "security:threat-model",
+        "failure_scenario": "A committer replaces `recipient` in vault-shop.yaml with their own age key and the change is merged or checked out unnoticed. An operator runs `vpg-infra secret set shop PAYMENT_API_KEY --quiet`, which hides the recipient line, and commits the result. The committer decrypts the new value with their own key. Under the base document this was outside the accepted risk; under the edited one it is settled.\n\nHave the repository owner confirm each loosened statement explicitly, above all the recipient row, before merge.\n\n<sub>reported by unified \u00b7 2 instances agreed</sub>",
+        "fingerprint": "2862f4cf9039",
+        "issue": "The change loosens the threat model and needs the owner's confirmation (review-notes/threat-model.md: a newly accepted risk or a loosened logging rule is a finding). The base accepts only that a committer \"can replace a secret, though not read one\". The new row also accepts that a committer who swaps a vault's `recipient` can read every value set afterwards. The same edit accepts that cluster administrators can read every secret (line 100), accepts unbounded checking cost (line 51), allows names of files and of unknown fields in logs (line 50), and makes an exception to \"never logged: credentials\" for the key `secret init` prints (line 83). Whoever causes the recipient swap already holds commit access to the consumer repository, and the question for the owner is whether that gap is worth closing where it starts.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "8a419d1818255a2cb615f92627d995dc521d02b9",
+        "roots": [
+          5119875571
+        ],
+        "severity": "AMBER",
+        "start_line": 99
+      },
+      "fingerprint": "2862f4cf9039",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 99,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 4,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "the same recipient risk the owner accepted; the threat model has not changed since",
+      "risk": null,
+      "same_as": "82913032a122",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/go.mod:10",
+        "source/infra/cmd/vpg-infra/secret.go:118-122"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "A user runs `vpg-infra secret init shop --json`, following website/docs/getting-started/intro.md:23 (`--json` makes output machine-readable). The flag is global: secret_test.go:256 shows it is parsed on secret commands. createFile writes vault-shop.yaml. If inv.Data then writes nothing and returns nil, the command reports success, and the in-memory identity is lost when the process exits.\n\nCheck what Data does under --json. Emit the key and the names through the library's structured result in that mode, or refuse --json on these commands before creating the file. Add a test that runs `secret init --json` and finds the key on stdout.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "493424391b27",
+        "issue": "The only copy of the vault's private key goes out through `inv.Data`, a human-format output helper, with no handling of the global `--json` flag and no test of that mode. If the CLI library suppresses Data under `--json`, as machine-readable modes commonly do, and returns nil, the vault file is kept and its key is never shown. Every secret set into that vault afterwards is unreadable. The library source was not available to me, so the suppression is unconfirmed. At the least, `--json` output for `secret init` and `secret ls` is undefined, although the introduction page says `--json` makes output machine-readable.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/secret.go",
+        "reviewed_head": "8a419d1818255a2cb615f92627d995dc521d02b9",
+        "roots": [
+          5119875584
+        ],
+        "severity": "AMBER",
+        "start_line": 118
+      },
+      "fingerprint": "493424391b27",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "data",
+      "issue": null,
+      "line": 118,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 4,
+      "path": "source/infra/cmd/vpg-infra/secret.go",
+      "reachable_by": null,
+      "reason": "Invocation.Data prints to stdout whatever the output format, so --json does not lose the key",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "804bf970654b",
+      "fix_files": [],
+      "line": 113,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 4,
+      "path": "source/infra/internal/validate/validate.go",
+      "reason": "",
+      "severity": "GREEN"
+    },
+    {
+      "category": "performance",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "6e0a9bdf7bc8",
+      "fix_files": [],
+      "line": 251,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 4,
+      "path": "source/infra/internal/yamldoc/yamldoc.go",
+      "reason": "",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "8a419d1818255a2cb615f92627d995dc521d02b9",
-    "pass": 4,
-    "review_base": "07ea7c3cfd1245f86b8cb01e77ca8fc7d4c68dbe",
-    "started": "2027-01-02T01:01:30Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "2083bcbc182c85bb91eb84c8283c35fecd19d68e",
   "phase": "pr",
   "steps": [
@@ -1833,6 +2195,26 @@
       "head_before": "07ea7c3cfd1245f86b8cb01e77ca8fc7d4c68dbe",
       "pass": 3,
       "recorded": "2027-01-02T01:00:58Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "ee899258305fd5d059200fa8abe90768cfc70421"
+      ],
+      "fingerprints": [
+        "1a61eb5ad858",
+        "2862f4cf9039",
+        "493424391b27",
+        "57de893ad6fc",
+        "7e18bca0cd6a",
+        "f1ee77dbcb8d"
+      ],
+      "head_after": "ee899258305fd5d059200fa8abe90768cfc70421",
+      "head_before": "8a419d1818255a2cb615f92627d995dc521d02b9",
+      "pass": 4,
+      "recorded": "2027-01-02T01:11:15Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
