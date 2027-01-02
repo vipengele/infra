@@ -56,6 +56,7 @@ func Render(ctx context.Context, in kube.Input) (kube.Result, error) {
 		result.Objects = append(result.Objects, declaredNetworkPolicy(n, nodes, in.ManifestID))
 	}
 	result.Objects = append(result.Objects, priorityClassObjects(in.ManifestID)...)
+	result.Objects = append(result.Objects, admissionObjects(in.Set.Clusters[0].BaseDomain, in.ManifestID)...)
 	return result, nil
 }
 

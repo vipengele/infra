@@ -49,7 +49,7 @@ func TestRender(t *testing.T) {
 		Domains:         []string{"shop.example.com", "example.org"},
 		MaxRateLimit:    &resource.RateLimit{RequestsPerSecond: 100, Burst: 200},
 	}))
-	assert.Len(t, objects, 11)
+	assert.Len(t, objects, 25)
 
 	assert.Equal(t, "restricted", objects["Namespace//global"].GetLabels()[podSecurityLabel])
 	assert.Contains(t, objects, "Namespace//vpg-infra")
