@@ -1,0 +1,17 @@
+{
+  "branch": "feat/backlog-472-engine-contract",
+  "created": "2027-01-02T10:14:08Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "ed5f86d7a0582ef8b2fd243dddb1ded912331cbd",
+    "pass": 1,
+    "review_base": null,
+    "started": "2027-01-02T10:14:08Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
