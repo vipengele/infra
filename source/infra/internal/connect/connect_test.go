@@ -183,7 +183,7 @@ func TestOpenReachesTheAPIThroughTheTunnel(t *testing.T) {
 			assert.Equal(t, "s3cret", string(c.Config.KeyData))
 			args, err := os.ReadFile(filepath.Join(dir, "args"))
 			require.NoError(t, err)
-			for _, want := range []string{"StrictHostKeyChecking=yes", "ControlPath=none", "ExitOnForwardFailure=yes"} {
+			for _, want := range []string{"StrictHostKeyChecking=yes", "VerifyHostKeyDNS=no", "ControlPath=none", "ExitOnForwardFailure=yes"} {
 				assert.Contains(t, string(args), "-o\n"+want+"\n")
 			}
 			assert.Contains(t, string(args), "\n--\nmain.example.com\n")

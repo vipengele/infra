@@ -131,6 +131,8 @@ func Open(ctx context.Context, cluster resource.Cluster) (*Connection, error) {
 func sshArgs(host, address string) []string {
 	return []string{
 		"-o", "StrictHostKeyChecking=yes",
+		// A DNS record must not vouch for a host that the manifest names.
+		"-o", "VerifyHostKeyDNS=no",
 		// A shared connection may have been opened without checking the host key, and
 		// its tunnel would outlive this process.
 		"-o", "ControlPath=none",
