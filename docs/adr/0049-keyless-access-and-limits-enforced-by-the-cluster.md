@@ -17,6 +17,13 @@ opens a tunnel to the Kubernetes API. The API checks a GitHub token itself and
 names the caller after the repository and what started the run: a push to `main`
 may deploy, a `pull_request_target` run may preview, and nothing else gets in.
 
+The rule for both is that the run's ref is `refs/heads/main` and the numeric id of
+its owner is listed. A preview needs the ref too: a pull request against another
+branch otherwise runs that branch's workflow. `push` and `workflow_dispatch`
+deploy. A login to the node is answered with
+`command="/bin/false",restrict,port-forwarding,permitopen="127.0.0.1:6443"`, so it
+can forward to the Kubernetes API and do nothing else.
+
 `vpg-infra` runs on the caller's side, in CI or on the owner's machine. Because
 the caller's code cannot be what limits it, the cluster does: each repository is
 granted rights in its own namespaces only, quotas bound memory and CPU, and
