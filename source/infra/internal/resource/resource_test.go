@@ -177,6 +177,32 @@ kind: s3cret
 	}, got)
 }
 
+func TestParseRejectsANumberThatIsNotWrittenAsAnInteger(t *testing.T) {
+	limit := map[string]any{"requests_per_second": 1, "burst": 1.5}
+	for _, tc := range []struct {
+		kind, key, field string
+		value            any
+	}{
+		{KindPostgres, "version", "version", 17.6},
+		{KindService, "port", "port", 8080.9},
+		{KindService, "port", "port", 0.5},
+		{KindCluster, "default_rate_limit", "default_rate_limit.burst", limit},
+		{KindNamespace, "max_rate_limit", "max_rate_limit.burst", limit},
+		{KindService, "rate_limits", "rate_limits.0.burst", []any{map[string]any{"path": "/v1/**", "requests_per_second": 1, "burst": 1.5}}},
+	} {
+		t.Run(tc.field, func(t *testing.T) {
+			doc := documents(t)[tc.kind]
+			doc[tc.key] = tc.value
+
+			_, err := parse(t, marshal(t, tc.kind, doc))
+
+			require.ErrorContains(t, err, tc.field+": want a whole number")
+			assert.NotContains(t, err.Error(), "\n", "one problem gives one error")
+			assert.NotContains(t, err.Error(), "above zero")
+		})
+	}
+}
+
 func TestParseRejectsArmorThatIsNotAnAgeFile(t *testing.T) {
 	var block strings.Builder
 	w := armor.NewWriter(&block)

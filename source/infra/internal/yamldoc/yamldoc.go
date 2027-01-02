@@ -116,6 +116,7 @@ func (c Chain[T]) Resolve(ctx context.Context, raw string) (v T, claimed bool, e
 // without deciding whether to resolve it, because the compiler will not let them.
 type Scalar struct {
 	raw  string
+	tag  string // the type YAML reads the text as
 	path string // dotted path within the document, for errors
 	line int
 }
@@ -123,6 +124,9 @@ type Scalar struct {
 // Literal returns the leaf exactly as written, references unresolved. Use it when
 // the text IS the value (an encrypted blob, a template's own syntax).
 func (s Scalar) Literal() string { return s.raw }
+
+// IsInt reports whether the leaf is a YAML integer.
+func (s Scalar) IsInt() bool { return s.tag == "!!int" }
 
 // Path returns the leaf's dotted path within its document.
 func (s Scalar) Path() string { return s.path }
@@ -294,7 +298,7 @@ func (d Document) At(path ...string) (Scalar, bool) {
 	if node == nil || node.Kind != yaml.ScalarNode {
 		return Scalar{}, false
 	}
-	return Scalar{raw: node.Value, path: strings.Join(path, "."), line: node.Line}, true
+	return Scalar{raw: node.Value, tag: node.ShortTag(), path: strings.Join(path, "."), line: node.Line}, true
 }
 
 // deref follows an alias to its anchor, so a leaf reached through *anchor reads the

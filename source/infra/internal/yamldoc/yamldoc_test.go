@@ -139,6 +139,16 @@ func TestAtAbsentPath(t *testing.T) {
 	assert.False(t, ok)
 }
 
+func TestAtTellsAnIntegerFromOtherLeaves(t *testing.T) {
+	d, err := Parse("n.yaml", []byte("int: &n 17\nalias: *n\nfloat: 17.6\nquoted: \"17\"\n"))
+	require.NoError(t, err)
+	for key, want := range map[string]bool{"int": true, "alias": true, "float": false, "quoted": false} {
+		leaf, ok := d.At(key)
+		require.True(t, ok)
+		assert.Equal(t, want, leaf.IsInt(), key)
+	}
+}
+
 // An absent file is not a parse error — whether it is required is the caller's
 // business.
 func TestReadMissingFile(t *testing.T) {

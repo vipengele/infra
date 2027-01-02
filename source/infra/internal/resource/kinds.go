@@ -15,10 +15,10 @@ type RateLimit struct {
 }
 
 func (c *checker) rateLimit(field string, l RateLimit) {
-	if l.RequestsPerSecond < 1 {
+	if c.whole(field+".requests_per_second") && l.RequestsPerSecond < 1 {
 		c.fail(field+".requests_per_second", "want a whole number above zero")
 	}
-	if l.Burst < 1 {
+	if c.whole(field+".burst") && l.Burst < 1 {
 		c.fail(field+".burst", "want a whole number above zero")
 	}
 }
@@ -128,7 +128,7 @@ func (r *Postgres) check(c *checker) {
 	if c.required("namespace", r.Namespace) && r.Namespace != GlobalNamespace {
 		c.fail("namespace", "a database server belongs to the global namespace")
 	}
-	if r.Version != 17 && r.Version != 18 {
+	if c.whole("version") && r.Version != 17 && r.Version != 18 {
 		c.fail("version", "want 17 or 18")
 	}
 	c.quantity("memory", r.Memory)
@@ -234,7 +234,7 @@ func (r *Service) id() string { return id(r.Namespace, KindService, r.Name) }
 func (r *Service) check(c *checker) {
 	c.name("name", r.Name)
 	c.name("namespace", r.Namespace)
-	if r.Port < 1 || r.Port > 65535 {
+	if c.whole("port") && (r.Port < 1 || r.Port > 65535) {
 		c.fail("port", "want a port from 1 to 65535")
 	}
 	if c.required("health_path", r.HealthPath) && pathglob.CheckExact(r.HealthPath) != nil {

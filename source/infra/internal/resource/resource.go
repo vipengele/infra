@@ -188,6 +188,16 @@ func (c *checker) nullBlock(block string, required ...string) {
 	}
 }
 
+// whole reports whether the number at the dotted field, if present, is written as
+// an integer, which decoding into an int does not require: it truncates a float.
+func (c *checker) whole(field string) bool {
+	if s, ok := c.src.Doc.At(strings.Split(field, ".")...); ok && !s.IsInt() {
+		c.fail(field, "want a whole number")
+		return false
+	}
+	return true
+}
+
 // strings checks that every value of the mapping at path is written as a string,
 // which decoding into a string does not: it takes a number or a boolean too.
 func (c *checker) strings(values map[string]any, check func(path []string, value string), path ...string) {
