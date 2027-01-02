@@ -82,7 +82,8 @@ installer, and `website/` is the user documentation.
 - **Invariant:** the secrets a tool consumes for itself live in the store's reserved namespace, never
   under a service. (rule `reserved-secrets-live-outside-service-namespace`)
 - **Invariant:** the network of a declared namespace is closed in both directions, and no address a node
-  reports is open to it. (`TestNamespacesAreIsolated`, with the build tag `k3s`)
+  reports is open to it, once k3s has applied
+  a pod's policies. (`TestNamespacesAreIsolated`, with the build tag `k3s`)
 - **Invariant:** an admission policy that cannot be evaluated refuses the request.
 
 ## What the cluster must have
@@ -99,6 +100,7 @@ refuse is in the [threat model](THREAT_MODEL.md#the-cluster).
 | A ClusterIssuer named `letsencrypt`, whose HTTP-01 solver, if it has one, sets `serviceType: ClusterIP`; a DNS-01 solver needs no Service | no certificate is issued: the policies refuse the `NodePort` Service a solver creates by default |
 | The database pods of `global` outside the mesh | a meshed pod is reached on the port of its proxy, which the network policies refuse |
 | Each node reporting its public IP address | the pods of a declared namespace can reach the node at that address |
+| On each node, an always-on firewall rule, set by server setup and not by this tool, that stops pods reaching the cloud metadata service (169.254.0.0/16) and the processes of the nodes that pods have no reason to call | a new pod reaches them before its network policies apply |
 | Permission to list nodes for whoever deploys the cloud manifest | the namespaces cannot be rendered |
 | No PriorityClass with `globalDefault: true` | the API server gives every pod that class, and the priority-class policy refuses every pod of the declared namespaces |
 

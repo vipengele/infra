@@ -111,10 +111,15 @@ lower `max_rate_limit`.
 A pod is reached by the pods of its namespace, by Traefik and by Linkerd. It reaches DNS, the pods of its
 namespace, Linkerd, the PostgreSQL servers in `global_resources` on port 5432, and public addresses. It does
 not reach other namespaces, private addresses, the cloud's metadata service or the addresses and pod ranges of the nodes,
-so a domain that points at a node is not reachable from a pod.
+so a domain that points at a node is not reachable from a pod. These refusals start once k3s has applied the
+pod's network rules, which is shortly after the pod starts.
 
-Two gaps remain. k3s always lets pods reach the processes of a node on ports 30000 to 32767. A node added to
-the cluster is reachable from the pods until the cloud manifest is deployed with it.
+Three gaps remain. Until its rules apply, a new pod's traffic is unrestricted, and a connection it opens then
+stays open. The [node firewall rule](#what-the-cluster-needs) keeps it from the cloud's metadata service and
+the processes of the nodes, but not from private addresses or from pods that have no ingress policy of their
+own, such as system services like Traefik, cert-manager, CloudNativePG and those in `kube-system`. k3s always
+lets pods reach the processes of a node on ports 30000 to 32767. A node added to the cluster is reachable from
+the pods until the cloud manifest is deployed with it.
 
 ### What the cluster needs
 
@@ -125,6 +130,9 @@ the cluster is reachable from the pods until the cloud manifest is deployed with
   Service is refused; a DNS-01 solver needs no Service.
 - PostgreSQL pods in `global` outside the mesh.
 - Each node reporting its public IP address.
+- On each node, an always-on firewall rule that stops pods reaching the cloud's metadata service
+  (169.254.0.0/16) and the processes of the nodes that pods have no reason to call. Server setup adds it; this
+  tool does not. Without it, a new pod reaches them before its network rules apply.
 - Permission to list nodes for whoever deploys the cloud manifest.
 - No PriorityClass with `globalDefault: true`. With one, the API server gives every pod that class, and the
   priority-class policy refuses every pod of the declared namespaces.

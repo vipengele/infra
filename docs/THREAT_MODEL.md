@@ -82,7 +82,8 @@ For a cloud manifest, `internal/namespaces` renders `global`, `vpg-infra` and ea
 cluster that holds these objects, and has what the [architecture](ARCHITECTURE.md#what-the-cluster-must-have)
 lists, refuses the following. The admission policies check every caller, administrators included, with these
 exceptions: they check the service accounts of `kube-system` for the priority class only, and do not check
-cert-manager's for TLS secrets or other kinds.
+cert-manager's for TLS secrets or other kinds. The network refusals start only once k3s has applied a pod's
+network policies, shortly after the pod starts.
 
 In a declared namespace:
 
@@ -108,6 +109,12 @@ server on port 5432, by the namespaces that list it.
 What this does not cover. These are known gaps, not accepted risks: a finding about one is judged on its own
 unless [Accepted risks](#accepted-risks) lists it.
 
+- k3s applies a pod's network policies only after the pod has started, and until then its traffic is
+  unrestricted. A connection opened in that time stays open. The node firewall rule the
+  [architecture](ARCHITECTURE.md#what-the-cluster-must-have) requires keeps a new pod from the cloud metadata
+  service and the processes of the nodes. It cannot tell pods apart, so a new pod also reaches private
+  addresses and the pods that have no ingress policy of their own, such as those of Traefik, cert-manager,
+  CloudNativePG and `kube-system`.
 - k3s always admits pod traffic to the processes of a node on ports 30000 to 32767.
 - Only the addresses and pod ranges that nodes report are closed. A node added to the cluster is open to the
   pods until the cloud manifest is deployed with it, and so is a public pod range that no node holds in
