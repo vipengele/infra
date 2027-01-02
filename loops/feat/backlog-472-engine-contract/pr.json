@@ -712,10 +712,37 @@
   "max": 5,
   "open": {
     "head": "9ec677f2580fb3ca85008f820ac90baae6abdd1b",
+    "locks": {
+      "02970d1d99eb": {
+        "verdict": "agree"
+      },
+      "4102f82ab620": {
+        "verdict": "agree"
+      },
+      "7483ed83ec6a": {
+        "verdict": "agree"
+      },
+      "bf5682d9da07": {
+        "verdict": "agree"
+      },
+      "c9aadbc934d8": {
+        "verdict": "agree"
+      }
+    },
     "pass": 2,
     "review_base": null,
     "started": "2027-01-02T10:22:48Z",
-    "step": "check"
+    "step": "check",
+    "violations": [
+      {
+        "at": "2027-01-02T10:23:51Z",
+        "errors": [
+          "b0944b8ef576: received no verdict",
+          "36dc669aba22: received no verdict"
+        ],
+        "head": "9ec677f2580fb3ca85008f820ac90baae6abdd1b"
+      }
+    ]
   },
   "origin_base": "e411c6f682557a6f33c8cfdf8d84bc72e942ca70",
   "phase": "pr",
