@@ -4134,96 +4134,19 @@
       "path": "website/docs/getting-started/pull-requests.md",
       "reason": "",
       "severity": "GREEN"
-    }
-  ],
-  "max": 9,
-  "open": {
-    "findings": {
-      "071ef5ccf4b5": {
-        "category": "security",
-        "failure_scenario": "On macOS the shell is in /tmp/repo (PWD=/tmp/repo, physically /private/tmp/repo), and the checkout contains a committed symlink `up -> ../other`. The user runs `vpg-infra init -f \"$(git rev-parse --show-toplevel)/up/sub/vpg-infra.yaml\"`, which expands to /private/tmp/repo/up/sub/.... The last folder `sub` is a real directory, and Rel(\"/tmp/repo\", \"/private/tmp/repo/up/sub\") is not local, so `up` is never examined. The file is created in ../other/sub, outside the checkout. `secret set` and `secret rm` go through the same openFolder.\n\nFind the working directory by identity instead of text: walk up from `dir`, compare each ancestor with os.Stat(\".\") using os.SameFile, and check every component below the match with Lstat.\n\n<sub>reported by unified</sub>",
-        "fingerprint": "071ef5ccf4b5",
-        "issue": "`checkAbsolute` decides whether a folder is below the working directory by comparing text with `os.Getwd()`. Getwd returns $PWD when that is valid, so it can be a path through a symlink. If the user passes the physical path, or the reverse, `filepath.Rel` gives a `../..` path, IsLocal is false, and only the last folder is checked. A symlinked parent folder committed in the checkout is then followed for writes. This contradicts the documented rule that an absolute path below the current directory is checked from there down. The author of an unreviewed checkout can write the symlink. They gain a redirect of the user's write out of the checkout, limited to creating or rewriting manifest files.",
-        "origin": "introduced",
-        "path": "source/infra/cmd/vpg-infra/files.go",
-        "reviewed_head": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
-        "roots": [
-          5120014080
-        ],
-        "severity": "AMBER",
-        "start_line": 105
-      },
-      "24c7d120026c": {
-        "category": "security:threat-model",
-        "failure_scenario": "An operator still holds `VPG_INFRA_SECRETS_KEY` for an existing ADR 0017 store. A later change wires `secretstore.IdentityFromEnv` into a command or a log line. A reviewer takes the protected assets from this document, as the review note requires, and does not find the key listed. I found no command that calls `IdentityFromEnv` now, only tests.\n\nKeep `VPG_INFRA_SECRETS_KEY` as its own entry for as long as `internal/secretstore` can read it, or remove the environment-wide store together with the entry.\n\n<sub>reported by security</sub>",
-        "fingerprint": "24c7d120026c",
-        "issue": "The change drops `VPG_INFRA_SECRETS_KEY` from the list of protected assets and puts the per-vault private key in its place. The environment-wide store and the code that reads this key are still in the tree: `IdentityFromEnv` in source/infra/internal/secretstore/age.go:117. The same document still tells readers how to use that store, in \"Mechanisms to reuse\". A master key that decrypts every value of an environment is no longer named as something to protect. No command reads it today, so nothing leaks now. The loosening is in what later reviews will be held to, and the owner should confirm it.",
-        "origin": "introduced",
-        "path": "docs/THREAT_MODEL.md",
-        "reviewed_head": "199eba5c66a7045fc762a19fcafecb27328019b5",
-        "roots": [
-          5120191611
-        ],
-        "severity": "AMBER",
-        "start_line": 21
-      },
-      "2862f4cf9039": {
-        "category": "security:threat-model",
-        "failure_scenario": "A contributor's branch replaces `recipient` in vault-shop.yaml with their own age key. An operator on that checkout runs `vpg-infra secret set shop TLS_KEY < key.pem`. The stdin is piped, so the command prints the recipient and encrypts at once, with no confirmation (secret.go newSecretSet). If the operator misses the line, or passed `--quiet`, and pushes the result, the contributor decrypts the value. The base threat model said a committer could not read a secret; the edited one settles this as accepted.\n\nHave the repository owner confirm each loosened statement explicitly, the recipient risk above all. Keep `VPG_INFRA_SECRETS_KEY` in the protected assets while internal/secretstore still reads it.\n\n<sub>reported by unified</sub>",
-        "fingerprint": "2862f4cf9039",
-        "issue": "The change edits the threat model in the same pull request as the feature it governs, and loosens it. review-notes/threat-model.md requires the owner to confirm this. (1) The accepted risk was that a committer 'can replace a secret, though not read one'. It now also accepts that whoever changes a vault's `recipient` can read every value set afterwards. (2) The 'Never logged: credentials' rule gains an exception for the private key `secret init` prints. (3) A new bullet accepts manifests that are slow to check. (4) A new row accepts that cluster administrators and node root can read every secret. (5) `VPG_INFRA_SECRETS_KEY` is dropped from 'What we protect', although internal/secretstore/age.go still reads it through `IdentityFromEnv`. A committer already holds write access to the vault file, but not read access to future values, so item 1 is the one to weigh.",
-        "origin": "introduced",
-        "path": "docs/THREAT_MODEL.md",
-        "reviewed_head": "199eba5c66a7045fc762a19fcafecb27328019b5",
-        "roots": [
-          5120191613
-        ],
-        "severity": "AMBER",
-        "start_line": 103
-      },
-      "400f575b6217": {
-        "category": "security:symlink-following",
-        "failure_scenario": "A pull request commits `deploy` as a symlink to `../other-project`, a sibling checkout on the maintainer's machine that has an `infra/` folder. From their home directory the maintainer runs `vpg-infra secret rm shop KEY -f /home/u/repo/deploy/infra/vpg-infra.yaml`. The `--file` value enters at source/infra/cmd/vpg-infra/validate.go:13. `notSymlink` passes because `infra` is a real folder. `filepath.Rel` gives `repo/deploy/infra` when cwd is /home/u, which is caught, but from any other cwd such as /tmp it gives a `..` path, so checkAbsolute returns nil. os.OpenRoot follows `deploy`, and the command rewrites the vault of the other project and reports success under the reviewed repository's path. `init` and `secret init` create files there in the same way.\n\nFor an absolute path outside the working directory, walk the parents with the existing `notSymlink` and refuse a symlink at or below the enclosing checkout root, the nearest ancestor holding `.git`. System links such as /tmp above it stay allowed. Otherwise, state the exception in docs/THREAT_MODEL.md for the owner to accept.\n\n<sub>reported by security</sub>",
-        "fingerprint": "400f575b6217",
-        "issue": "For an absolute `--file` outside the working directory, only the last folder is checked for being a symlink, and any symlinked parent is followed silently. A symlink committed in an untrusted checkout therefore redirects the writes of `init`, `secret init`, `secret set` and `secret rm` out of that checkout. The threat model this change adds says without qualification that the commands write 'only inside the manifest's folder and not through a symlink'. That is untrue here, and only the website states the exception. The committer gains control over where files are created or changed on the user's machine, though not over the content, and no secret is exposed.",
-        "origin": "introduced",
-        "path": "source/infra/cmd/vpg-infra/files.go",
-        "reviewed_head": "7035b1856b6eff879944edf5c9511953902c4d6a",
-        "roots": [
-          5119986884
-        ],
-        "severity": "AMBER",
-        "start_line": 106
-      },
-      "712ac536d167": {
-        "category": "security:secret-in-logs",
-        "failure_scenario": "An operator pastes a vault private key or API token in the wrong place in a vault file, such as `secrets: {AGE-SECRET-KEY-1ABC...: x}` or a top-level `sk_live_abc123: x`, and opens a pull request. `vpg-infra validate` runs in CI. `failAt` in source/infra/internal/resource/resource.go passes each key through `PlainName`, which returns it unchanged. The log shows `secrets.AGE-SECRET-KEY-1ABC...: want an armored age ciphertext`, or `unknown field sk_live_abc123`. Force-pushing the branch to remove the secret leaves the copy in the CI log.\n\nConfirm the loosened logging rule with the owner, or tighten `PlainName` itself, which every caller already uses, so that it returns `?` for names that are implausibly long or start with a known credential prefix such as `AGE-SECRET-KEY-`. The file and line in the message still locate the problem.\n\n<sub>reported by security</sub>",
-        "fingerprint": "712ac536d167",
-        "issue": "`PlainName` decides what may be printed in a CI log, but it only blocks log forging, not secrets. Its character set covers common credentials in full, including `AGE-SECRET-KEY-1...`, `sk_live_...`, `ghp_...` and `AKIA...`. A credential pasted in key position is therefore printed by `validate`. The base threat model says credentials are never logged. The change loosens that with its new line \"Names of files and of unknown fields do appear\" (docs/THREAT_MODEL.md:50), so the owner should confirm it. The person who writes the key already has commit access to the branch and has already exposed the value there. The question is whether the extra copy in the CI log is worth closing at this gate.",
-        "origin": "introduced",
-        "path": "source/infra/internal/yamldoc/errors.go",
-        "reviewed_head": "199eba5c66a7045fc762a19fcafecb27328019b5",
-        "roots": [
-          5120191622
-        ],
-        "severity": "AMBER",
-        "start_line": 33
-      },
-      "81de0ada3ae3": {
-        "category": "security:symlink",
-        "failure_scenario": "A user unpacks a source archive with no `.git` that contains the symlink `infra -> /home/user/other-project`, and runs `vpg-infra init -f infra/deploy/vpg-infra.yaml`. In `checkFolder`, `refused` covers only the last folder, `deploy`, which is a real directory. No `.git` is found on the path, so the symlink `infra`, held in `below`, is never returned. The entry file is created in /home/user/other-project/deploy. `secret set` and `secret rm` rewrite a vault there in the same way if that folder holds a manifest. The test case \"no checkout, folder above\" asserts that this is allowed.\n\nAsk the owner to confirm the accepted risk. If it should be closed, check in the existing `checkFolder` the folders the user typed in a relative `--file` path even when no `.git` is found, since those lie below the current directory.\n\n<sub>reported by security</sub>",
-        "fingerprint": "81de0ada3ae3",
-        "issue": "Outside a git checkout, the write commands follow a symlink anywhere above the manifest's own folder. The refusal that protects checkouts does not apply to an unpacked archive. The change records this as accepted in docs/THREAT_MODEL.md:66-68, so it is a newly accepted risk for the owner to confirm. An archive's author gains only a redirected write of fixed or encrypted content, made with the user's own access. The write does land silently outside the tree the user thinks they are editing.",
-        "origin": "introduced",
-        "path": "source/infra/cmd/vpg-infra/files.go",
-        "reviewed_head": "199eba5c66a7045fc762a19fcafecb27328019b5",
-        "roots": [
-          5120191618
-        ],
-        "severity": "AMBER",
-        "start_line": 94
-      },
-      "9f8a8c906b9d": {
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:symlink-check-bypass",
+      "commit": "510441796daa1a38f248903f743ca1d55d5987cd",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/files.go:93"
+      ],
+      "finding": {
         "category": "security:symlink-check-bypass",
         "failure_scenario": "The user does `cd ~/link`, where ~/link is a symlink to /data/repo, so $PWD is ~/link. /data/repo is a checkout of an unreviewed branch containing the symlink `up -> /data/other-repo`. They run `vpg-infra secret rm shop KEY -f \"$(git rev-parse --show-toplevel)/up/infra/vpg-infra.yaml\"`, and git prints the physical path /data/repo. openFolder calls checkAbsolute. The last folder `infra` is not itself a symlink, and Rel(\"/home/u/link\", \"/data/repo/up/infra\") is not local, so noSymlink never runs. os.OpenRoot follows `up`, and the vault in /data/other-repo/infra is rewritten. With a physical $PWD the same command is refused. The input is the --file flag (cmd/vpg-infra/validate.go fileFlag), and the symlink comes from the checkout.\n\nResolve the working directory with filepath.EvalSymlinks and compare dir against both the logical and the resolved form, running noSymlink from whichever contains it. Add a test that sets PWD to a symlinked path.\n\n<sub>reported by unified</sub>",
         "fingerprint": "9f8a8c906b9d",
@@ -4237,7 +4160,272 @@
         "severity": "AMBER",
         "start_line": 105
       },
-      "addfba44205d": {
+      "fingerprint": "9f8a8c906b9d",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "ee899258305fd5d059200fa8abe90768cfc70421",
+        "fingerprints": [
+          "f1ee77dbcb8d",
+          "7e18bca0cd6a",
+          "57de893ad6fc",
+          "1a61eb5ad858"
+        ]
+      },
+      "line": 105,
+      "loses": "a write follows a symlink committed in a checkout",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 8,
+      "path": "source/infra/cmd/vpg-infra/files.go",
+      "reachable_by": "website/docs/commands/secret.md:20",
+      "reason": "fixed as the owner directed",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "the symlinked folder tests in secret_test.go",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:symlink-following",
+      "commit": "510441796daa1a38f248903f743ca1d55d5987cd",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/files.go:93"
+      ],
+      "finding": {
+        "category": "security:symlink-following",
+        "failure_scenario": "A pull request commits `deploy` as a symlink to `../other-project`, a sibling checkout on the maintainer's machine that has an `infra/` folder. From their home directory the maintainer runs `vpg-infra secret rm shop KEY -f /home/u/repo/deploy/infra/vpg-infra.yaml`. The `--file` value enters at source/infra/cmd/vpg-infra/validate.go:13. `notSymlink` passes because `infra` is a real folder. `filepath.Rel` gives `repo/deploy/infra` when cwd is /home/u, which is caught, but from any other cwd such as /tmp it gives a `..` path, so checkAbsolute returns nil. os.OpenRoot follows `deploy`, and the command rewrites the vault of the other project and reports success under the reviewed repository's path. `init` and `secret init` create files there in the same way.\n\nFor an absolute path outside the working directory, walk the parents with the existing `notSymlink` and refuse a symlink at or below the enclosing checkout root, the nearest ancestor holding `.git`. System links such as /tmp above it stay allowed. Otherwise, state the exception in docs/THREAT_MODEL.md for the owner to accept.\n\n<sub>reported by security</sub>",
+        "fingerprint": "400f575b6217",
+        "issue": "For an absolute `--file` outside the working directory, only the last folder is checked for being a symlink, and any symlinked parent is followed silently. A symlink committed in an untrusted checkout therefore redirects the writes of `init`, `secret init`, `secret set` and `secret rm` out of that checkout. The threat model this change adds says without qualification that the commands write 'only inside the manifest's folder and not through a symlink'. That is untrue here, and only the website states the exception. The committer gains control over where files are created or changed on the user's machine, though not over the content, and no secret is exposed.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/files.go",
+        "reviewed_head": "7035b1856b6eff879944edf5c9511953902c4d6a",
+        "roots": [
+          5119986884
+        ],
+        "severity": "AMBER",
+        "start_line": 106
+      },
+      "fingerprint": "400f575b6217",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "ee899258305fd5d059200fa8abe90768cfc70421",
+        "fingerprints": [
+          "f1ee77dbcb8d",
+          "7e18bca0cd6a",
+          "57de893ad6fc",
+          "1a61eb5ad858"
+        ]
+      },
+      "line": 106,
+      "loses": "a write follows a symlink committed in a checkout",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 8,
+      "path": "source/infra/cmd/vpg-infra/files.go",
+      "reachable_by": "website/docs/commands/secret.md:20",
+      "reason": "fixed as the owner directed",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "the symlinked folder tests in secret_test.go",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security",
+      "commit": "510441796daa1a38f248903f743ca1d55d5987cd",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/files.go:93"
+      ],
+      "finding": {
+        "category": "security",
+        "failure_scenario": "On macOS the shell is in /tmp/repo (PWD=/tmp/repo, physically /private/tmp/repo), and the checkout contains a committed symlink `up -> ../other`. The user runs `vpg-infra init -f \"$(git rev-parse --show-toplevel)/up/sub/vpg-infra.yaml\"`, which expands to /private/tmp/repo/up/sub/.... The last folder `sub` is a real directory, and Rel(\"/tmp/repo\", \"/private/tmp/repo/up/sub\") is not local, so `up` is never examined. The file is created in ../other/sub, outside the checkout. `secret set` and `secret rm` go through the same openFolder.\n\nFind the working directory by identity instead of text: walk up from `dir`, compare each ancestor with os.Stat(\".\") using os.SameFile, and check every component below the match with Lstat.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "071ef5ccf4b5",
+        "issue": "`checkAbsolute` decides whether a folder is below the working directory by comparing text with `os.Getwd()`. Getwd returns $PWD when that is valid, so it can be a path through a symlink. If the user passes the physical path, or the reverse, `filepath.Rel` gives a `../..` path, IsLocal is false, and only the last folder is checked. A symlinked parent folder committed in the checkout is then followed for writes. This contradicts the documented rule that an absolute path below the current directory is checked from there down. The author of an unreviewed checkout can write the symlink. They gain a redirect of the user's write out of the checkout, limited to creating or rewriting manifest files.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/files.go",
+        "reviewed_head": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
+        "roots": [
+          5120014080
+        ],
+        "severity": "AMBER",
+        "start_line": 105
+      },
+      "fingerprint": "071ef5ccf4b5",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "ee899258305fd5d059200fa8abe90768cfc70421",
+        "fingerprints": [
+          "f1ee77dbcb8d",
+          "7e18bca0cd6a",
+          "57de893ad6fc",
+          "1a61eb5ad858"
+        ]
+      },
+      "line": 105,
+      "loses": "a write follows a symlink committed in a checkout",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 8,
+      "path": "source/infra/cmd/vpg-infra/files.go",
+      "reachable_by": "website/docs/commands/secret.md:20",
+      "reason": "fixed as the owner directed",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "the symlinked folder tests in secret_test.go",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:symlink-traversal",
+      "commit": "510441796daa1a38f248903f743ca1d55d5987cd",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/files.go:93"
+      ],
+      "finding": {
+        "category": "security:symlink-traversal",
+        "failure_scenario": "A pull request commits `up -> ../prod-infra`, a sibling checkout on the maintainer's machine that holds `sub/vpg-infra.yaml`. On macOS the maintainer is in /tmp/checkout, so os.Getwd() returns the logical $PWD `/tmp/checkout`. They run `vpg-infra secret rm shop A -f \"$(git rev-parse --show-toplevel)/up/sub/vpg-infra.yaml\"`, and git prints the physical path `/private/tmp/checkout`. filepath.Rel gives `../../private/tmp/checkout/up/sub`, IsLocal is false, and checkAbsolute returns nil after checking only `sub`. os.OpenRoot follows `up`, and the vault in prod-infra is rewritten without the entry. Running from any directory outside the checkout with an absolute -f gives the same result. The value enters at the --file flag (source/infra/cmd/vpg-infra/validate.go, fileFlag), and the symlink comes from the checkout.\n\nResolve both cwd and the absolute folder's trusted prefix physically before comparing them. For absolute paths outside cwd, walk every component and refuse a symlink unless it is a known system one (for example, one owned by root in a root-owned directory). Otherwise refuse when filepath.EvalSymlinks(dir) differs from dir beyond that system prefix. If the gap is to stay, state the exception in docs/THREAT_MODEL.md so the owner accepts it.\n\n<sub>reported by security</sub>",
+        "fingerprint": "fa7d580b67ca",
+        "issue": "For an absolute --file path that is not lexically below os.Getwd(), openFolder checks only the last folder for symlinks. A symlink committed higher up in an untrusted checkout is then followed, and `init`, `secret set`, `secret rm` and `secret init` write outside the checkout. The containment test compares path text, so it also fails when the user is inside the checkout but reached it through a symlinked path. This contradicts the rule the change adds to docs/THREAT_MODEL.md: \"The commands write only inside the manifest's folder and not through a symlink\". The symlink is written by a pull request author, who has no write access to the maintainer's other directories. The harm is a modified or created file in a directory the user did not name. website/docs/commands/secret.md documents the gap, but the threat model does not list it as an accepted risk.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/files.go",
+        "reviewed_head": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
+        "roots": [
+          5120014084
+        ],
+        "severity": "AMBER",
+        "start_line": 106
+      },
+      "fingerprint": "fa7d580b67ca",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "ee899258305fd5d059200fa8abe90768cfc70421",
+        "fingerprints": [
+          "f1ee77dbcb8d",
+          "7e18bca0cd6a",
+          "57de893ad6fc",
+          "1a61eb5ad858"
+        ]
+      },
+      "line": 106,
+      "loses": "a write follows a symlink committed in a checkout",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 8,
+      "path": "source/infra/cmd/vpg-infra/files.go",
+      "reachable_by": "website/docs/commands/secret.md:20",
+      "reason": "fixed as the owner directed",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "the symlinked folder tests in secret_test.go",
+      "tracked": null
+    },
+    {
+      "acceptance": {
+        "head": "199eba5c66a7045fc762a19fcafecb27328019b5",
+        "time": "2027-01-02T02:43:00Z"
+      },
+      "accepted_by": "yes",
+      "category": "security:symlink",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/files.go:117-132"
+      ],
+      "finding": {
+        "category": "security:symlink",
+        "failure_scenario": "A user unpacks a source archive with no `.git` that contains the symlink `infra -> /home/user/other-project`, and runs `vpg-infra init -f infra/deploy/vpg-infra.yaml`. In `checkFolder`, `refused` covers only the last folder, `deploy`, which is a real directory. No `.git` is found on the path, so the symlink `infra`, held in `below`, is never returned. The entry file is created in /home/user/other-project/deploy. `secret set` and `secret rm` rewrite a vault there in the same way if that folder holds a manifest. The test case \"no checkout, folder above\" asserts that this is allowed.\n\nAsk the owner to confirm the accepted risk. If it should be closed, check in the existing `checkFolder` the folders the user typed in a relative `--file` path even when no `.git` is found, since those lie below the current directory.\n\n<sub>reported by security</sub>",
+        "fingerprint": "81de0ada3ae3",
+        "issue": "Outside a git checkout, the write commands follow a symlink anywhere above the manifest's own folder. The refusal that protects checkouts does not apply to an unpacked archive. The change records this as accepted in docs/THREAT_MODEL.md:66-68, so it is a newly accepted risk for the owner to confirm. An archive's author gains only a redirected write of fixed or encrypted content, made with the user's own access. The write does land silently outside the tree the user thinks they are editing.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/files.go",
+        "reviewed_head": "199eba5c66a7045fc762a19fcafecb27328019b5",
+        "roots": [
+          5120191618
+        ],
+        "severity": "AMBER",
+        "start_line": 94
+      },
+      "fingerprint": "81de0ada3ae3",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "data",
+      "issue": null,
+      "line": 94,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 8,
+      "path": "source/infra/cmd/vpg-infra/files.go",
+      "reachable_by": null,
+      "reason": "the limit of the rule the owner directed",
+      "risk": "outside a git checkout a symlinked parent folder in --file is followed",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:trust-boundary",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:103"
+      ],
+      "finding": {
         "category": "security:trust-boundary",
         "failure_scenario": "A contributor opens a pull request that changes `recipient:` in vault-shop.yaml to their own age key. The edit enters through the manifest file, which the threat model calls attacker-written. A maintainer checks out the branch to add the secret the new service needs and runs `vpg-infra secret set shop PAYMENT_API_KEY < key.txt`. Stdin is piped, so the \"encrypting to ...\" line is printed and the value is encrypted straight away, with no chance to stop. The maintainer pushes the result. The contributor decrypts the value with their own private key. The same happens if the recipient change merged unnoticed. Nothing in `validate` or `secret set` reports that the recipient differs from the one the other entries were encrypted to.\n\nHave the owner explicitly confirm the widened risk. Otherwise close it where the value is encrypted: let `secret set` take the expected public key from the operator (for example a flag or an operator-side pin) and refuse a mismatch, or compare with the recipient on the default branch before reading the value.\n\n<sub>reported by security</sub>",
         "fingerprint": "addfba44205d",
@@ -4251,139 +4439,248 @@
         "severity": "RED",
         "start_line": 103
       },
-      "fa7d580b67ca": {
-        "category": "security:symlink-traversal",
-        "failure_scenario": "A pull request commits `up -> ../prod-infra`, a sibling checkout on the maintainer's machine that holds `sub/vpg-infra.yaml`. On macOS the maintainer is in /tmp/checkout, so os.Getwd() returns the logical $PWD `/tmp/checkout`. They run `vpg-infra secret rm shop A -f \"$(git rev-parse --show-toplevel)/up/sub/vpg-infra.yaml\"`, and git prints the physical path `/private/tmp/checkout`. filepath.Rel gives `../../private/tmp/checkout/up/sub`, IsLocal is false, and checkAbsolute returns nil after checking only `sub`. os.OpenRoot follows `up`, and the vault in prod-infra is rewritten without the entry. Running from any directory outside the checkout with an absolute -f gives the same result. The value enters at the --file flag (source/infra/cmd/vpg-infra/validate.go, fileFlag), and the symlink comes from the checkout.\n\nResolve both cwd and the absolute folder's trusted prefix physically before comparing them. For absolute paths outside cwd, walk every component and refuse a symlink unless it is a known system one (for example, one owned by root in a root-owned directory). Otherwise refuse when filepath.EvalSymlinks(dir) differs from dir beyond that system prefix. If the gap is to stay, state the exception in docs/THREAT_MODEL.md so the owner accepts it.\n\n<sub>reported by security</sub>",
-        "fingerprint": "fa7d580b67ca",
-        "issue": "For an absolute --file path that is not lexically below os.Getwd(), openFolder checks only the last folder for symlinks. A symlink committed higher up in an untrusted checkout is then followed, and `init`, `secret set`, `secret rm` and `secret init` write outside the checkout. The containment test compares path text, so it also fails when the user is inside the checkout but reached it through a symlinked path. This contradicts the rule the change adds to docs/THREAT_MODEL.md: \"The commands write only inside the manifest's folder and not through a symlink\". The symlink is written by a pull request author, who has no write access to the maintainer's other directories. The harm is a modified or created file in a directory the user did not name. website/docs/commands/secret.md documents the gap, but the threat model does not list it as an accepted risk.",
+      "fingerprint": "addfba44205d",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 103,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 8,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "the same recipient risk the owner accepted",
+      "risk": null,
+      "same_as": "39ba0884f415",
+      "severity": "RED",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:103"
+      ],
+      "finding": {
+        "category": "security:threat-model",
+        "failure_scenario": "A contributor's branch replaces `recipient` in vault-shop.yaml with their own age key. An operator on that checkout runs `vpg-infra secret set shop TLS_KEY < key.pem`. The stdin is piped, so the command prints the recipient and encrypts at once, with no confirmation (secret.go newSecretSet). If the operator misses the line, or passed `--quiet`, and pushes the result, the contributor decrypts the value. The base threat model said a committer could not read a secret; the edited one settles this as accepted.\n\nHave the repository owner confirm each loosened statement explicitly, the recipient risk above all. Keep `VPG_INFRA_SECRETS_KEY` in the protected assets while internal/secretstore still reads it.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "2862f4cf9039",
+        "issue": "The change edits the threat model in the same pull request as the feature it governs, and loosens it. review-notes/threat-model.md requires the owner to confirm this. (1) The accepted risk was that a committer 'can replace a secret, though not read one'. It now also accepts that whoever changes a vault's `recipient` can read every value set afterwards. (2) The 'Never logged: credentials' rule gains an exception for the private key `secret init` prints. (3) A new bullet accepts manifests that are slow to check. (4) A new row accepts that cluster administrators and node root can read every secret. (5) `VPG_INFRA_SECRETS_KEY` is dropped from 'What we protect', although internal/secretstore/age.go still reads it through `IdentityFromEnv`. A committer already holds write access to the vault file, but not read access to future values, so item 1 is the one to weigh.",
         "origin": "introduced",
-        "path": "source/infra/cmd/vpg-infra/files.go",
-        "reviewed_head": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "199eba5c66a7045fc762a19fcafecb27328019b5",
         "roots": [
-          5120014084
+          5120191613
         ],
         "severity": "AMBER",
-        "start_line": 106
-      }
+        "start_line": 103
+      },
+      "fingerprint": "2862f4cf9039",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": "vipengele/infra#464",
+      "line": 103,
+      "loses": "nothing new: the owner deferred it",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "vc6fowviaasu",
+        "url": "https://github.com/vipengele/infra/pull/461#discussion_r5119946217"
+      },
+      "pass": 8,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": "docs/THREAT_MODEL.md:103",
+      "reason": "the owner answered agtk: defer on this finding",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
     },
-    "head": "199eba5c66a7045fc762a19fcafecb27328019b5",
-    "locks": {
-      "071ef5ccf4b5": {
-        "category": "security",
-        "finding": "yes",
-        "harm": "security",
-        "needs": "",
-        "not_dismissed": "yes",
-        "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "24c7d120026c": {
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/internal/secretstore/age.go:117",
+        "source/infra/cmd/vpg-infra/secret.go:304"
+      ],
+      "finding": {
         "category": "security:threat-model",
-        "finding": "yes",
-        "harm": "security",
+        "failure_scenario": "An operator still holds `VPG_INFRA_SECRETS_KEY` for an existing ADR 0017 store. A later change wires `secretstore.IdentityFromEnv` into a command or a log line. A reviewer takes the protected assets from this document, as the review note requires, and does not find the key listed. I found no command that calls `IdentityFromEnv` now, only tests.\n\nKeep `VPG_INFRA_SECRETS_KEY` as its own entry for as long as `internal/secretstore` can read it, or remove the environment-wide store together with the entry.\n\n<sub>reported by security</sub>",
+        "fingerprint": "24c7d120026c",
+        "issue": "The change drops `VPG_INFRA_SECRETS_KEY` from the list of protected assets and puts the per-vault private key in its place. The environment-wide store and the code that reads this key are still in the tree: `IdentityFromEnv` in source/infra/internal/secretstore/age.go:117. The same document still tells readers how to use that store, in \"Mechanisms to reuse\". A master key that decrypts every value of an environment is no longer named as something to protect. No command reads it today, so nothing leaks now. The loosening is in what later reviews will be held to, and the owner should confirm it.",
         "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "2862f4cf9039": {
-        "category": "security:threat-model",
-        "finding": "yes",
-        "harm": "security",
-        "needs": "",
-        "not_dismissed": "yes",
-        "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "400f575b6217": {
-        "category": "security:symlink-following",
-        "finding": "yes",
-        "harm": "security",
-        "needs": "",
-        "not_dismissed": "yes",
-        "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "5acf7d539331": {
-        "category": "correctness:validation",
-        "finding": "yes",
-        "origin": "introduced",
-        "severity": "GREEN"
-      },
-      "6a57af759a5b": {
-        "category": "correctness:validation",
-        "finding": "yes",
-        "origin": "introduced",
-        "severity": "GREEN"
-      },
-      "6de3d05e3411": {
-        "category": "correctness:documentation",
-        "finding": "yes",
-        "origin": "introduced",
-        "severity": "GREEN"
-      },
-      "712ac536d167": {
-        "category": "security:secret-in-logs",
-        "finding": "yes",
-        "harm": "security",
-        "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "81de0ada3ae3": {
-        "category": "security:symlink",
-        "finding": "yes",
-        "harm": "data",
-        "not_dismissed": "yes",
-        "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "9f8a8c906b9d": {
-        "category": "security:symlink-check-bypass",
-        "finding": "yes",
-        "harm": "security",
-        "needs": "",
-        "not_dismissed": "yes",
-        "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "addfba44205d": {
-        "category": "security:trust-boundary",
-        "finding": "yes",
-        "harm": "security",
-        "origin": "introduced",
-        "severity": "RED"
-      },
-      "b8e870dcad5c": {
-        "category": "performance:unbounded-work",
-        "finding": "yes",
-        "origin": "introduced",
-        "severity": "GREEN"
-      },
-      "fa7d580b67ca": {
-        "category": "security:symlink-traversal",
-        "finding": "yes",
-        "harm": "security",
-        "needs": "",
-        "not_dismissed": "yes",
-        "origin": "introduced",
-        "severity": "AMBER"
-      }
-    },
-    "pass": 8,
-    "review_base": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
-    "started": "2027-01-02T02:22:13Z",
-    "step": "pass",
-    "violations": [
-      {
-        "at": "2027-01-02T02:43:03Z",
-        "errors": [
-          "9f8a8c906b9d: fixed by 199eba5c66a7, which is not in this step's range",
-          "400f575b6217: fixed by 199eba5c66a7, which is not in this step's range",
-          "071ef5ccf4b5: fixed by 199eba5c66a7, which is not in this step's range",
-          "fa7d580b67ca: fixed by 199eba5c66a7, which is not in this step's range"
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "199eba5c66a7045fc762a19fcafecb27328019b5",
+        "roots": [
+          5120191611
         ],
-        "head": "199eba5c66a7045fc762a19fcafecb27328019b5"
-      }
-    ]
-  },
+        "severity": "AMBER",
+        "start_line": 21
+      },
+      "fingerprint": "24c7d120026c",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 21,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "only tests call IdentityFromEnv, and no documentation tells a user to set the variable",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 8,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "no command reads the variable",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:secret-in-logs",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/internal/yamldoc/errors.go:38-43",
+        "source/infra/internal/resource/kinds.go:174-176"
+      ],
+      "finding": {
+        "category": "security:secret-in-logs",
+        "failure_scenario": "An operator pastes a vault private key or API token in the wrong place in a vault file, such as `secrets: {AGE-SECRET-KEY-1ABC...: x}` or a top-level `sk_live_abc123: x`, and opens a pull request. `vpg-infra validate` runs in CI. `failAt` in source/infra/internal/resource/resource.go passes each key through `PlainName`, which returns it unchanged. The log shows `secrets.AGE-SECRET-KEY-1ABC...: want an armored age ciphertext`, or `unknown field sk_live_abc123`. Force-pushing the branch to remove the secret leaves the copy in the CI log.\n\nConfirm the loosened logging rule with the owner, or tighten `PlainName` itself, which every caller already uses, so that it returns `?` for names that are implausibly long or start with a known credential prefix such as `AGE-SECRET-KEY-`. The file and line in the message still locate the problem.\n\n<sub>reported by security</sub>",
+        "fingerprint": "712ac536d167",
+        "issue": "`PlainName` decides what may be printed in a CI log, but it only blocks log forging, not secrets. Its character set covers common credentials in full, including `AGE-SECRET-KEY-1...`, `sk_live_...`, `ghp_...` and `AKIA...`. A credential pasted in key position is therefore printed by `validate`. The base threat model says credentials are never logged. The change loosens that with its new line \"Names of files and of unknown fields do appear\" (docs/THREAT_MODEL.md:50), so the owner should confirm it. The person who writes the key already has commit access to the branch and has already exposed the value there. The question is whether the extra copy in the CI log is worth closing at this gate.",
+        "origin": "introduced",
+        "path": "source/infra/internal/yamldoc/errors.go",
+        "reviewed_head": "199eba5c66a7045fc762a19fcafecb27328019b5",
+        "roots": [
+          5120191622
+        ],
+        "severity": "AMBER",
+        "start_line": 33
+      },
+      "fingerprint": "712ac536d167",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 33,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "names shown are keys, field names and path segments; values are redacted, and whoever writes such a key has already committed it",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 8,
+      "path": "source/infra/internal/yamldoc/errors.go",
+      "reachable_by": null,
+      "reason": "a credential written as a YAML key is not something a user writes",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "performance:unbounded-work",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "b8e870dcad5c",
+      "fix_files": [],
+      "line": 253,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 8,
+      "path": "source/infra/internal/manifest/manifest.go",
+      "reason": "",
+      "severity": "GREEN"
+    },
+    {
+      "category": "correctness:validation",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "5acf7d539331",
+      "fix_files": [],
+      "line": 246,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 8,
+      "path": "source/infra/internal/resource/kinds.go",
+      "reason": "",
+      "severity": "GREEN"
+    },
+    {
+      "category": "correctness:validation",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "6a57af759a5b",
+      "fix_files": [],
+      "line": 230,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 8,
+      "path": "source/infra/internal/resource/resource.go",
+      "reason": "",
+      "severity": "GREEN"
+    },
+    {
+      "category": "correctness:documentation",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "6de3d05e3411",
+      "fix_files": [],
+      "line": 42,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 8,
+      "path": "source/infra/internal/yamldoc/yamldoc.go",
+      "reason": "",
+      "severity": "GREEN"
+    }
+  ],
+  "max": 9,
+  "open": null,
   "origin_base": "2083bcbc182c85bb91eb84c8283c35fecd19d68e",
   "phase": "pr",
   "questions": [
@@ -4835,6 +5132,36 @@
       "pass": 7,
       "recorded": "2027-01-02T01:48:34Z",
       "step": "check",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "2d99252f41e38879a00fc3dc7d89da38dd626fa4",
+        "510441796daa1a38f248903f743ca1d55d5987cd"
+      ],
+      "fingerprints": [
+        "071ef5ccf4b5",
+        "24c7d120026c",
+        "2862f4cf9039",
+        "400f575b6217",
+        "712ac536d167",
+        "81de0ada3ae3",
+        "9f8a8c906b9d",
+        "addfba44205d",
+        "fa7d580b67ca"
+      ],
+      "head_after": "510441796daa1a38f248903f743ca1d55d5987cd",
+      "head_before": "199eba5c66a7045fc762a19fcafecb27328019b5",
+      "other_commits": [
+        {
+          "commit": "2d99252f41e38879a00fc3dc7d89da38dd626fa4",
+          "reason": "takes the fix back so the next commit re-applies it inside this step; the tree after both is unchanged"
+        }
+      ],
+      "pass": 8,
+      "recorded": "2027-01-02T02:45:14Z",
+      "step": "pass",
       "unfixed": [],
       "warnings": []
     }
