@@ -31,7 +31,7 @@ func (d Document) LineOf(path ...string) (int, bool) {
 
 // content returns the document's top-level node, nil for an absent or empty file.
 func (d Document) content() *yaml.Node {
-	if d.root != nil && d.root.Kind == yaml.DocumentNode && len(d.root.Content) > 0 {
+	if d.root != nil && d.root.Kind == yaml.DocumentNode {
 		return d.root.Content[0]
 	}
 	return d.root
@@ -69,7 +69,7 @@ func child(node *yaml.Node, segment string, seen map[*yaml.Node]bool) (name, val
 	case yaml.MappingNode:
 		var merges []*yaml.Node
 		// A mapping's Content alternates key, value.
-		for i := 0; i+1 < len(node.Content); i += 2 {
+		for i := 0; i < len(node.Content); i += 2 {
 			key, val := node.Content[i], node.Content[i+1]
 			switch {
 			case key.Tag == "!!merge":

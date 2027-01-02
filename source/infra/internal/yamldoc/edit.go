@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -14,6 +15,12 @@ import (
 
 // errForm reports YAML that is valid but that the editor does not rewrite.
 var errForm = errors.New("the YAML is written in a form that cannot be rewritten safely; edit the file by hand")
+
+// A quoted scalar, from its opening quote to its closing one.
+var (
+	doubleQuoted = regexp.MustCompile(`(?s)^"(?:[^"\\]|\\.)*"`)
+	singleQuoted = regexp.MustCompile(`^'(?:[^']|'')*'`)
+)
 
 // Bytes returns the whole file the document was parsed from.
 func (d Document) Bytes() []byte { return d.src }
@@ -95,7 +102,7 @@ func (d Document) editor(field string) (*editor, error) {
 			e.lines = append(e.lines, i+1)
 		}
 	}
-	if i := bytes.IndexByte(d.src, '\n'); i > 0 && d.src[i-1] == '\r' {
+	if first, _, _ := bytes.Cut(d.src, []byte("\n")); bytes.HasSuffix(first, []byte("\r")) {
 		e.eol = "\r\n"
 	}
 	return e, nil
@@ -109,7 +116,7 @@ func shared(n *yaml.Node) bool {
 
 // pair returns the index of key in the mapping's Content, or -1.
 func pair(mapping *yaml.Node, key string) int {
-	for i := 0; i+1 < len(mapping.Content); i += 2 {
+	for i := 0; i < len(mapping.Content); i += 2 {
 		if mapping.Content[i].Value == key {
 			return i
 		}
@@ -165,9 +172,7 @@ func (e *editor) set(key, name, value string) error {
 		}
 		rest := e.restOfLine(end)
 		_, next := e.line(end)
-		for start > 0 && e.src[start-1] == ' ' {
-			start--
-		}
+		start = len(bytes.TrimRight(e.src[:start], " "))
 		column := e.field.Column + 1
 		e.splice(start, next, rest+e.eol+strings.Repeat(" ", column)+name+": |"+e.eol+e.indented(value, column+2))
 		return nil
@@ -178,12 +183,13 @@ func (e *editor) set(key, name, value string) error {
 	if err != nil {
 		return err
 	}
-	if end > 0 && e.src[end-1] == '\n' {
+	if bytes.HasSuffix(e.src[:end], []byte("\n")) {
 		at = end
 	} else {
 		// Ending the file's last line could add a newline to the value on it, so the
-		// entry goes above the last one and its comments.
-		for at > e.lines[0] {
+		// entry goes above the last one and its comments. The field's own line, which is
+		// not a comment, ends the search.
+		for {
 			above, _ := e.line(at - 1)
 			if !bytes.HasPrefix(bytes.TrimLeft(e.src[above:at], " "), []byte("#")) {
 				break
@@ -210,7 +216,7 @@ func (e *editor) remove(key string) error {
 			return err
 		}
 		spaces := func(at int) int { return at + len(e.src[at:]) - len(bytes.TrimLeft(e.src[at:], " ")) }
-		if at := spaces(end); at < len(e.src) && e.src[at] == ',' {
+		if at := spaces(end); bytes.HasPrefix(e.src[at:], []byte(",")) {
 			end = spaces(at + 1)
 		} else if before := bytes.TrimRight(e.src[:start], " "); bytes.HasSuffix(before, []byte(",")) {
 			start = len(before) - 1
@@ -256,7 +262,7 @@ func (e *editor) offset(n *yaml.Node) int {
 // line returns where the line holding the byte at starts and where the next one does.
 func (e *editor) line(at int) (start, next int) {
 	i, found := slices.BinarySearch(e.lines, at)
-	if !found && i > 0 {
+	if !found {
 		i--
 	}
 	if i+1 < len(e.lines) {
@@ -273,7 +279,7 @@ func (e *editor) restOfLine(at int) string {
 
 // gap is the space a value needs after a colon that has none.
 func (e *editor) gap(start int) string {
-	if start > 0 && e.src[start-1] == ':' {
+	if bytes.HasSuffix(e.src[:start], []byte(":")) {
 		return " "
 	}
 	return ""
@@ -303,29 +309,14 @@ func (e *editor) token(n *yaml.Node) (start, end int, err error) {
 	case n.Style&(yaml.LiteralStyle|yaml.FoldedStyle) != 0:
 		size = len(text) - len(bytes.TrimLeft(text[1:], "+-0123456789"))
 	case n.Style&yaml.DoubleQuotedStyle != 0:
-		for i := 1; i < len(text) && size < 0; i++ {
-			switch text[i] {
-			case '\\':
-				i++
-			case '"':
-				size = i + 1
-			}
-		}
+		size = len(doubleQuoted.Find(text))
 	case n.Style&yaml.SingleQuotedStyle != 0:
-		for i := 1; i < len(text) && size < 0; i++ {
-			switch {
-			case text[i] != '\'':
-			case i+1 < len(text) && text[i+1] == '\'':
-				i++
-			default:
-				size = i + 1
-			}
-		}
+		size = len(singleQuoted.Find(text))
 	case bytes.HasPrefix(text, []byte(n.Value)): // plain, and on one line
 		size = len(n.Value)
 	}
 	if size < 0 {
-		return 0, 0, errForm
+		return start, end, errForm
 	}
 	return start, start + size, nil
 }
@@ -338,11 +329,11 @@ func (e *editor) lineAfter(name, value *yaml.Node) (start, next, indent int, err
 	key := e.offset(name)
 	start, _ = e.line(key)
 	if len(bytes.TrimLeft(e.src[start:key], " ")) > 0 {
-		return 0, 0, 0, errForm
+		return start, next, indent, errForm
 	}
 	header, end, err := e.token(value)
 	if err != nil {
-		return 0, 0, 0, err
+		return start, next, indent, err
 	}
 	_, next = e.line(end)
 	if value.Style&(yaml.LiteralStyle|yaml.FoldedStyle) == 0 {
@@ -354,7 +345,7 @@ func (e *editor) lineAfter(name, value *yaml.Node) (start, next, indent int, err
 	if digit := strings.Trim(string(e.src[header+1:end]), "+-"); digit != "" {
 		n, err := strconv.Atoi(digit)
 		if err != nil {
-			return 0, 0, 0, errForm
+			return start, next, indent, errForm
 		}
 		least, detected = name.Column-1+n, true
 	}

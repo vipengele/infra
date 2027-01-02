@@ -446,3 +446,7 @@ func TestParseReportsAnErrorWithoutALineOnTheDocument(t *testing.T) {
 	require.ErrorContains(t, err, "r.yaml:2: database: decode r.yaml: ")
 	assert.NotContains(t, err.Error(), "s3cret")
 }
+
+func TestLineOfFallsBackToTheSourceWithoutADocument(t *testing.T) {
+	assert.Equal(t, 7, Source{Line: 7}.LineOf("grants", "0"))
+}

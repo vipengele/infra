@@ -223,7 +223,7 @@ func (l *loader) expand(pattern string, line int) []string {
 		return []string{pattern}
 	}
 	names := []string{"."}
-	for i, segment := range strings.Split(pattern, "/") {
+	for _, segment := range strings.Split(pattern, "/") {
 		if _, err := path.Match(segment, ""); err != nil {
 			l.fail(l.entry, line, "include is not a valid glob")
 			return nil
@@ -234,17 +234,15 @@ func (l *loader) expand(pattern string, line int) []string {
 		}
 		var next []string
 		for _, dir := range names {
-			if i > 0 {
-				info, err := l.root.Stat(dir)
-				switch {
-				case errors.Is(err, fs.ErrNotExist):
-					l.failDangling(dir, line)
-				case err != nil:
-					l.fail(l.entry, line, "%w", withoutName(err))
-				}
-				if err != nil || !info.IsDir() {
-					continue
-				}
+			info, err := l.root.Stat(dir)
+			switch {
+			case errors.Is(err, fs.ErrNotExist):
+				l.failDangling(dir, line)
+			case err != nil:
+				l.fail(l.entry, line, "%w", withoutName(err))
+			}
+			if err != nil || !info.IsDir() {
+				continue
 			}
 			if !hasMeta(segment) {
 				next = append(next, path.Join(dir, segment))
