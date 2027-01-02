@@ -88,11 +88,12 @@ func commitTime(ctx context.Context, entry string, files []string) (time.Time, e
 	if err != nil {
 		return time.Time{}, fmt.Errorf("read the commit time of the manifest: %w", err)
 	}
-	committed := time.Unix(seconds, 0)
-	if committed.After(time.Now().Add(maxClockSkew)) {
-		return time.Time{}, fmt.Errorf("the commit of the manifest is dated in the future, %s: fix the clock and commit again",
-			committed.UTC().Format(time.RFC3339))
+	// The seconds are compared as an integer: time.Unix wraps a value near
+	// MaxInt64 into the past.
+	if seconds > time.Now().Add(maxClockSkew).Unix() {
+		return time.Time{}, fmt.Errorf("the commit of the manifest is dated in the future, %d seconds after 1970: fix the clock and commit again", seconds)
 	}
+	committed := time.Unix(seconds, 0)
 	return committed, nil
 }
 

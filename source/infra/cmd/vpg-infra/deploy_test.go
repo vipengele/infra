@@ -148,6 +148,24 @@ func TestDeployRefusesBeforeItConnects(t *testing.T) {
 		gitCommit(t, filepath.Dir(entry))
 		refused(t, entry, "dated in the future")
 	})
+	t.Run("commit dated past what time.Time holds", func(t *testing.T) {
+		entry, _ := newCloud(t, nil)
+		dir := filepath.Dir(entry)
+		gitCommit(t, dir)
+		run := func(stdin string, args ...string) string {
+			cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+			cmd.Stdin = strings.NewReader(stdin)
+			out, err := cmd.Output()
+			require.NoError(t, err)
+			return strings.TrimSpace(string(out))
+		}
+		// git commit refuses such a date, so the commit object is written as is.
+		commit := "tree " + run("", "rev-parse", "HEAD^{tree}") + "\n" +
+			"author t <t@example.com> 0 +0000\n" +
+			"committer t <t@example.com> 9223372036854775807 +0000\n\nc\n"
+		run("", "update-ref", "HEAD", run(commit, "hash-object", "-t", "commit", "-w", "--literally", "--stdin"))
+		refused(t, entry, "dated in the future")
+	})
 	t.Run("uncommitted change", func(t *testing.T) {
 		entry, _ := newCloud(t, nil)
 		gitCommit(t, filepath.Dir(entry))
