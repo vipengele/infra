@@ -1,4 +1,13 @@
 {
+  "acceptances": [
+    {
+      "fingerprint": "910fe491e936",
+      "head": "e5a14c8d4e2c3b0d11b1eb99b788f7e5377503b1",
+      "pass": 2,
+      "step": "pass",
+      "time": "2027-01-02T13:53:14Z"
+    }
+  ],
   "branch": "claude/awesome-hawking-70vgb3",
   "created": "2027-01-02T13:39:52Z",
   "entries": [
