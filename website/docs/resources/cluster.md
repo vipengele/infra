@@ -25,7 +25,7 @@ default_rate_limit:
 |-------|----------|---------|
 | `name` | yes | The cluster's name. No namespace may take it |
 | `base_domain` | yes | A lower-case domain name with at least one dot |
-| `min_version` | no | The oldest `vpg-infra` version meant to deploy this cluster, as `vX.Y.Z`. `validate` checks the format only |
+| `min_version` | no | The oldest `vpg-infra` version that may deploy this cluster, as `vX.Y.Z`. [`deploy`](../commands/deploy.md) refuses an older one; `validate` checks the format only |
 | `backups.endpoint` | yes | The object store that holds database backups |
 | `backups.bucket` | yes | The bucket in it |
 | `backups.access_key_id` | yes | `vault:KEY`, an entry of the `global` [vault](vault.md) |

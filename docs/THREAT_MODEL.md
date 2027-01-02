@@ -10,8 +10,10 @@ Paths under `internal/` and `cmd/` are in `source/infra/`. ADRs are in
 ## What this is and where it runs
 
 `vpg-infra` is a command-line tool a user runs on their own machine or in their own CI. It creates and
-checks manifests (ADR 0048), manages their vaults, reports its version, prints shell completion and
-replaces itself with a release of this repository. It listens on no network and connects to no cluster.
+checks manifests (ADR 0048), manages their vaults, deploys the cloud manifest, reports its version, prints
+shell completion and replaces itself with a release of this repository. Only `deploy` and `vault key set`
+connect to a cluster, over the user's SSH access. While they run, `ssh` listens on a loopback port that
+tunnels to the cluster's API; otherwise nothing listens.
 `scripts/install.sh` and `action.yml` install it.
 
 ## What we protect
@@ -20,6 +22,7 @@ replaces itself with a release of this repository. It listens on no network and 
 2. The machine or CI job that installs and runs the binary.
 3. The private key of each vault, an age key that decrypts every value of one namespace.
 4. The secret values themselves.
+5. Administrator access to the cluster.
 
 ## Who is trusted
 
@@ -35,7 +38,8 @@ wrote it.
 |---|---|---|
 | This project's own release binaries | `scripts/install.sh`, `internal/selfupdate` | the release's minisign signature, then the checksum |
 | A pull request, a fork or an issue | CI | it runs without stored secrets, as the next section says |
-| A manifest and the files it includes | `internal/manifest`, `internal/resource`, `internal/validate`, the `secret` commands | as the next section says |
+| A manifest and the files it includes | `internal/manifest`, `internal/resource`, `internal/validate`, the `secret` commands, `deploy`, `vault key set` | as the next section says |
+| The node's kubeconfig | `internal/connect` | `ssh` checks the host key, and decoding refuses any field but the expected ones |
 | The minisign download | `action.yml`, `.github/workflows/toleo-ship.yml` | a SHA-256 pinned in this repository |
 
 ## Untrusted manifests
@@ -66,6 +70,22 @@ an attacker.
   absolute path that holds `.git`, so a symlink committed to a checkout cannot redirect a write. Outside a git
   checkout, such as in an unpacked archive, only the manifest's own folder is checked: a symlink above it is
   followed.
+
+## Reaching and changing a cluster
+
+- `ssh` is the system's, so the user's configuration, keys, agent and known hosts apply, except that the
+  host key must already be known and no shared connection is reused. The host is the cluster's name under
+  its `base_domain`, passed after `--`.
+- The node's administrator kubeconfig is read over that session, held in memory, never written to disk and
+  quoted in no error. A kubeconfig that would run a program, read a local file, name a proxy or turn off the
+  check of the server's certificate is refused.
+- `deploy` and `vault key set` act with the manifest as it is on disk and with the user's administrator
+  access: run them only on a reviewed checkout of the cloud manifest.
+- `deploy` runs `git` in the manifest's folder. `git` honours the checkout's own configuration, which can
+  name programs to run.
+- `vault key set` reads the private key from the standard input or a hidden prompt, and stores it in a
+  Secret of the namespace. No message quotes it or an argument that is not valid. It compares the key with
+  the `recipient` only for a vault the cloud manifest holds.
 
 ## Secrets in CI
 

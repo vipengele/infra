@@ -17,7 +17,8 @@ There are two sorts:
 A manifest that declares a cluster, a namespace or a PostgreSQL server, or that declares a `global` vault
 and no service or database, is checked as a cloud manifest. Any other is checked as an infra manifest.
 
-No `vpg-infra` command deploys a manifest. [`validate`](../commands/validate.md) checks it.
+[`validate`](../commands/validate.md) checks a manifest. [`deploy`](../commands/deploy.md) deploys the cloud
+manifest only; no command deploys an infra manifest.
 
 ## Entry file
 

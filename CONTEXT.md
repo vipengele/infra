@@ -47,6 +47,13 @@ _Avoid_: project manifest
 The k3s cluster that a **Cloud manifest** describes.
 _Avoid_: server, environment
 
+**Deploy**:
+Making the **Cluster** match a **Manifest**: applying its objects and removing those it no longer holds.
+_Avoid_: release
+
+**Protected**:
+Kept by a **Deploy** even when it has left the **Manifest**, until a **Deploy** has applied `protect: false`.
+
 **Namespace**:
 A closed place on the **Cluster** with its own limits. The **Cloud manifest** declares it and names the one **Manifest** that may put resources in it and that manifest's repository; one **Manifest** may hold several.
 _Avoid_: project, container

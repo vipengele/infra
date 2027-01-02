@@ -8,8 +8,9 @@ here are in `.agentic-toolkit/definitions/rules/`.
 ## Overview
 
 `vpg-infra` is a command-line tool built from one Go module. Its commands create a manifest, check it and
-manage its vaults (ADR 0048), report the version, update the binary from this repository's releases and
-print shell completion. No command connects to a cluster.
+manage its vaults (ADR 0048), deploy the cloud manifest, store a vault key in the cluster, report the
+version, update the binary from this repository's releases and print shell completion. Only `deploy` and
+`vault key set` connect to a cluster, with the SSH access of the person who runs them.
 
 ## Code map
 
@@ -24,6 +25,15 @@ flowchart LR
   cmd --> resource[internal/resource]
   cmd --> secretstore[internal/secretstore]
   cmd --> yamldoc[internal/yamldoc]
+  cmd --> connect[internal/connect]
+  cmd --> deploy[internal/deploy]
+  cmd --> kube
+  cmd --> namespaces
+  cmd --> postgresql
+  connect --> resource
+  connect --> yamldoc
+  deploy --> kube
+  deploy --> resource
   validate --> manifest
   validate --> resource
   validate --> yamldoc
@@ -47,11 +57,13 @@ flowchart LR
 
 | Where | Purpose | Depends on |
 |---|---|---|
-| `cmd/vpg-infra` | the entry point and its commands | `selfupdate`, `manifest`, `resource`, `validate`, `secretstore`, `yamldoc`, the `go.vipengele.org` CLI and update libraries |
+| `cmd/vpg-infra` | the entry point and its commands; `deploy` also runs `git` on the manifest's checkout | `selfupdate`, `manifest`, `resource`, `validate`, `secretstore`, `yamldoc`, `connect`, `deploy`, `kube`, `namespaces`, `postgresql`, `filippo.io/age`, `k8s.io/client-go`, the `go.vipengele.org` CLI and update libraries |
 | `internal/manifest` | load the entry file and the files it includes, from inside its folder only | `yamldoc` |
 | `internal/resource` | one type per kind of resource, and the checks of each on its own | `manifest`, `yamldoc`, `pathglob`, `secretstore` |
 | `internal/validate` | the checks that span resources, and the difference between a cloud and an infra manifest | `manifest`, `resource`, `yamldoc`, `pathglob`, `granttemplate`, `kube` |
 | `internal/kube` | the contract between the deploy engine and the components: objects, labels, apply order, the caller record | `resource`, `k8s.io/apimachinery` |
+| `internal/connect` | a tunnel to the cluster's API through the system's `ssh`, with the node's kubeconfig held in memory | `resource`, `yamldoc`, `k8s.io/client-go` |
+| `internal/deploy` | the deploy engine: prerequisites, the lock and version record, apply, removal, and storing a vault key | `kube`, `resource`, `k8s.io/client-go`, `k8s.io/apimachinery` |
 | `internal/namespaces` | the component of namespaces: `global` and `vpg-infra` for the cloud manifest | `kube`, `resource`, `validate`, `k8s.io/apimachinery` |
 | `internal/postgresql` | the component of PostgreSQL, which renders nothing | `kube` |
 | `internal/k3stest` | the throwaway cluster of the tests with the build tag `k3s`: `cluster.sh` installs it, the package connects to it | `k8s.io/client-go`, `k8s.io/apimachinery` |
@@ -73,6 +85,8 @@ installer, and `website/` is the user documentation.
   resolves no `env:` or `vault:` value.
 - **Invariant:** `validate`, `init` and the `secret` commands make no network connection, and none reads a
   private key.
+- **Invariant:** the cluster is the only record of what was deployed (ADR 0048). `internal/deploy` removes
+  nothing unless every component rendered and every object applied.
 - **Invariant:** the installer is rendered from the same configuration the CLI updates itself with, so
   both trust one key and name the same assets. (`TestInstallScriptIsWhatInstallscriptRenders`)
 - **Invariant:** the assets the release build publishes are the ones the CLI selects.
@@ -84,8 +98,9 @@ installer, and `website/` is the user documentation.
 
 ## Boundaries
 
-The binary meets the outside at this repository's GitHub releases and at the manifest files it reads, which
-may come from an unmerged pull request. What crosses and who is trusted is in the
+The binary meets the outside at this repository's GitHub releases, at the manifest files it reads, which
+may come from an unmerged pull request, at the system's `git` and `ssh`, and at the cluster it reaches
+through `ssh`. What crosses and who is trusted is in the
 [threat model](THREAT_MODEL.md).
 
 ## Cross-cutting concerns
