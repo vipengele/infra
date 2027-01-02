@@ -36,9 +36,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Nothing that ships reaches a loss; see the dismissal's evidence.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/cmd/vpg-infra/deploy.go:127-128",
@@ -145,9 +146,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Nothing that ships reaches a loss; see the dismissal's evidence.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/internal/namespaces/namespaces.go:24-30",
@@ -196,9 +198,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Nothing that ships reaches a loss; see the dismissal's evidence.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/internal/namespaces/namespaces.go:24-30",
@@ -247,9 +250,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Nothing that ships reaches a loss; see the dismissal's evidence.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/internal/namespaces/namespaces.go:24-30",
@@ -347,9 +351,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Nothing that ships reaches a loss; see the dismissal's evidence.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/internal/namespaces/namespaces.go:20-30",
@@ -671,9 +676,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Nothing that ships reaches a loss; see the dismissal's evidence.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/cmd/vpg-infra/deploy.go:127-128",
@@ -834,9 +840,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Nothing that ships reaches a loss; see the dismissal's evidence.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/cmd/vpg-infra/git.go:105-111",
@@ -893,9 +900,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Nothing that ships reaches a loss; see the dismissal's evidence.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/cmd/vpg-infra/deploy.go:127-128",
@@ -943,9 +951,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Nothing that ships reaches a loss; see the dismissal's evidence.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/cmd/vpg-infra/deploy.go:127-128",
@@ -992,13 +1001,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "dc915186f53072f0471561bfb710f617f9cfa973",
-    "pass": 3,
-    "review_base": null,
-    "started": "2027-01-02T13:59:13Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "827fe1faa3c719466e1dbb6c74d1e19106db9c0f",
   "phase": "pr",
   "steps": [
@@ -1060,6 +1063,27 @@
       "pass": 3,
       "recorded": "2027-01-02T13:59:10Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "342b2721012a",
+        "41551efb7542",
+        "511c67b7f7c0",
+        "560784eab697",
+        "70a227ca021f",
+        "75865ab8045b",
+        "8e07444a9fb4",
+        "c15d0eb44633",
+        "e679246e6c57"
+      ],
+      "head_after": "dc915186f53072f0471561bfb710f617f9cfa973",
+      "head_before": "dc915186f53072f0471561bfb710f617f9cfa973",
+      "pass": 3,
+      "recorded": "2027-01-02T14:00:38Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
