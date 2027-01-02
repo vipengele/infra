@@ -1,0 +1,8 @@
+kind: postgres
+name: main
+namespace: global
+version: 18
+memory: 1Gi
+storage: 20Gi
+backup:
+  keep: 30d

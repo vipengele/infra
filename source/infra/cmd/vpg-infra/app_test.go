@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,9 +12,15 @@ import (
 	"go.vipengele.org/update"
 )
 
-// run executes the App of a release build against buffers and an empty
-// environment.
+// run executes the App of a release build against buffers, an empty standard
+// input and an empty environment.
 func run(t *testing.T, args ...string) (code int, stdout, stderr string) {
+	t.Helper()
+	return runWith(t, "", args...)
+}
+
+// runWith is run with text on the standard input.
+func runWith(t *testing.T, stdin string, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
 	app := newApp(buildInfo{Version: "7.0.0", Commit: "abc123"}, appOptions{
 		Update: func(c *update.Config) {
@@ -22,7 +29,7 @@ func run(t *testing.T, args ...string) (code int, stdout, stderr string) {
 		},
 	})
 	var out, errOut bytes.Buffer
-	code = app.ExecuteArgs(&spec.Env{Stdout: &out, Stderr: &errOut}, args)
+	code = app.ExecuteArgs(&spec.Env{Stdin: strings.NewReader(stdin), Stdout: &out, Stderr: &errOut}, args)
 	return code, out.String(), errOut.String()
 }
 

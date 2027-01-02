@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "cluster",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "name",
+    "base_domain",
+    "backups"
+  ],
+  "properties": {
+    "kind": {
+      "const": "cluster"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z]([-a-z0-9]{0,61}[a-z0-9])?$"
+    },
+    "base_domain": {
+      "type": "string",
+      "pattern": "^([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?\\.)+[a-z]([-a-z0-9]{0,61}[a-z0-9])?$"
+    },
+    "backups": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "endpoint",
+        "bucket",
+        "access_key_id",
+        "secret_access_key"
+      ],
+      "properties": {
+        "endpoint": {
+          "type": "string"
+        },
+        "bucket": {
+          "type": "string"
+        },
+        "access_key_id": {
+          "type": "string",
+          "pattern": "^vault:.*\\S"
+        },
+        "secret_access_key": {
+          "type": "string",
+          "pattern": "^vault:.*\\S"
+        }
+      }
+    },
+    "default_rate_limit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requests_per_second",
+        "burst"
+      ],
+      "properties": {
+        "requests_per_second": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "burst": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "default": {
+        "requests_per_second": 20,
+        "burst": 40
+      }
+    }
+  }
+}

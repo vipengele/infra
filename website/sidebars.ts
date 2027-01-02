@@ -20,7 +20,26 @@ const sidebars: SidebarsConfig = {
       items: [
         'getting-started/intro',
         'getting-started/installation',
+        'getting-started/pull-requests',
       ],
+    },
+    {
+      type: 'category',
+      label: 'Resources',
+      items: [
+        'resources/manifest',
+        'resources/cluster',
+        'resources/namespace',
+        'resources/postgres',
+        'resources/database',
+        'resources/vault',
+        'resources/service',
+      ],
+    },
+    {
+      type: 'category',
+      label: 'Commands',
+      items: ['commands/init', 'commands/validate', 'commands/secret'],
     },
   ],
 };

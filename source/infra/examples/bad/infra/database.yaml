@@ -1,0 +1,5 @@
+# Bad: `server` is not a global/postgres/<name> reference.
+kind: database
+name: orders
+namespace: shop
+server: main

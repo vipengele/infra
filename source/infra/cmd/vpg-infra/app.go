@@ -1,10 +1,14 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"slices"
+	"strings"
 
 	vcli "go.vipengele.org/cli/core"
 	"go.vipengele.org/cli/core/buildinfo"
+	"go.vipengele.org/cli/spec"
 	"go.vipengele.org/infra/v6/internal/selfupdate"
 	"go.vipengele.org/update"
 	"go.vipengele.org/update/updatecmd"
@@ -42,11 +46,39 @@ func (b buildInfo) info() buildinfo.Info {
 	return info
 }
 
+// secretUsageRefusal replaces a usage error of a "secret" command, which can
+// quote an argument.
+const secretUsageRefusal = "secret: the arguments are not valid; see vpg-infra secret --help. " +
+	"A value is read from the standard input, never from an argument"
+
+// renderSecretUsageError returns secretUsageRefusal for every usage error of a
+// "secret" command except a wrong argument count, whose message holds only
+// numbers. An unknown subcommand, or a value parsed as a flag or a flag's value,
+// is quoted by its message. It returns "" for every other error.
+func renderSecretUsageError(err error) string {
+	// The message of a usage error starts with the path of its command and a colon.
+	// Without the colon, the error of another command that starts with a file path, as
+	// in "secret store/vpg-infra.yaml:3: ...", would match.
+	secret := newSecret()
+	msg := err.Error()
+	if !strings.HasPrefix(msg, secret.Name+": ") &&
+		!slices.ContainsFunc(secret.Commands, func(c *spec.Command) bool {
+			return strings.HasPrefix(msg, secret.Name+" "+c.Name+": ")
+		}) {
+		return ""
+	}
+	var count *spec.ArgCountError
+	if errors.As(err, &count) {
+		return ""
+	}
+	return secretUsageRefusal
+}
+
 // newApp returns the App: vpg-infra's identity, build information,
 // standard flags (JSON output and logging among them) and directory layout, the
-// "update" command, and the background update check around every command. The
-// root, its standard flags and the "version" and "completion" commands belong to
-// the App.
+// "update", "init", "secret" and "validate" commands, and the background update
+// check around every command. The root, its standard flags and the "version" and
+// "completion" commands belong to the App.
 func newApp(b buildInfo, opts appOptions) *vcli.App {
 	base := selfupdate.Base(b.Version)
 	if opts.Update != nil {
@@ -68,9 +100,13 @@ func newApp(b buildInfo, opts appOptions) *vcli.App {
 		vcli.WithPathsLayout(selfupdate.PathsLayout),
 		vcli.WithPreRun(checkBefore),
 		vcli.WithPostRun(checkAfter),
+		vcli.WithErrorRenderer(renderSecretUsageError),
 	)
 	for _, cmd := range updatecmd.Commands(base) {
 		app.Add(cmd)
 	}
+	app.Add(newInit())
+	app.Add(newSecret())
+	app.Add(newValidate())
 	return app
 }

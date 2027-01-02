@@ -1,0 +1,9 @@
+# Bad: `version` is neither 17 nor 18.
+kind: postgres
+name: main
+namespace: global
+version: 16
+memory: 1Gi
+storage: 20Gi
+backup:
+  keep: 30d

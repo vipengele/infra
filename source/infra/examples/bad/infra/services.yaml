@@ -1,0 +1,44 @@
+# Bad: a public path of web overlaps one of api, and the two share a domain.
+kind: service
+name: api
+namespace: shop
+port: 8080
+health_path: /healthz
+memory: 256Mi
+cpu: 500m
+environment:
+  LOG_LEVEL: info
+  PAYMENT_API_KEY: vault:PAYMENT_API_KEY
+domains:
+  - shop.example.com
+public_paths:
+  - /v1/**
+internal_paths:
+  - /internal/**
+allowed_services:
+  - shop/service/web
+rate_limits:
+  - path: /v1/**
+    requests_per_second: 20
+    burst: 40
+  # Inside /v1/**, so this limit applies to the path in place of that one.
+  - path: /v1/login
+    requests_per_second: 1
+    burst: 5
+grants:
+  - resource: shop/database/orders
+    permission: rw
+    outputs:
+      DATABASE_URL: "{URL}"
+---
+# Shares a domain with api, and claims /v1/cart, which api's /v1/** covers.
+kind: service
+name: web
+namespace: shop
+port: 3000
+health_path: /healthz
+memory: 128Mi
+domains:
+  - shop.example.com
+public_paths:
+  - /v1/cart

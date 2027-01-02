@@ -1,12 +1,16 @@
 // Package pathglob compiles a restricted absolute-path glob syntax into anchored
-// regexes, and answers whether two globs overlap.
+// regexes, and answers whether two globs overlap or one lies within the other.
 //
 // Syntax (ADR-0034):
 //   - a pattern is an absolute path: `/` followed by `/`-separated segments;
 //   - a segment mixes literal characters ([A-Za-z0-9._-]) and `*` wildcards,
-//     each `*` matching one or more non-`/` characters (`[^/]+`);
+//     each `*` matching one or more characters other than `/` and a line feed
+//     (`[^/\n]+`);
 //   - the final segment may be exactly `**`, matching the parent node itself
-//     and any deeper suffix (`(/.*)?`).
+//     and any deeper suffix without a line feed (`(/.*)?`).
+//
+// No glob matches a path holding a line feed. `.` excludes it, so a `*` that took
+// it would make /a/* match a path that /a/** does not.
 //
 // The package is dependency-free (stdlib only) on purpose, so that any package can
 // consume it without an import cycle.
@@ -123,7 +127,7 @@ func CheckExact(p string) error {
 func (p Pattern) String() string { return p.raw }
 
 // Regex returns the pattern as a fully anchored regex,
-// e.g. /v*/account/** -> ^/v[^/]+/account(/.*)?$.
+// e.g. /v*/account/** -> ^/v[^/\n]+/account(/.*)?$.
 func (p Pattern) Regex() string {
 	var b strings.Builder
 	b.WriteString("^")
@@ -142,12 +146,12 @@ func (p Pattern) Regex() string {
 func (p Pattern) Matches(path string) bool { return p.re.MatchString(path) }
 
 // segmentRegex compiles one segment: literal runs are quoted, each `*` becomes
-// one-or-more non-slash characters (D4).
+// one-or-more characters other than a slash and a line feed (D4).
 func segmentRegex(seg string) string {
 	var b strings.Builder
 	for i, part := range strings.Split(seg, "*") {
 		if i > 0 {
-			b.WriteString("[^/]+")
+			b.WriteString(`[^/\n]+`)
 		}
 		b.WriteString(regexp.QuoteMeta(part))
 	}
@@ -178,6 +182,23 @@ func (p Pattern) Overlaps(o Pattern) bool {
 	default:
 		return o.tail
 	}
+}
+
+// Within reports whether every request path p matches is matched by o.
+//
+// o is matched against the text of p, its `*` standing for itself. No literal of o
+// is a `*`, so only a wildcard of o can take it, and that wildcard takes whatever
+// else the `*` of p can match. A subtree is the exception: its text /a/** reads as
+// one more segment, which /a/* matches, so only another subtree can hold it.
+//
+// A set of globs matches every path of p only when one of them does on its own:
+// the text of p, followed by enough `/` when p is a subtree, is a path that no
+// other glob matches. Testing each member therefore decides the whole set.
+func (p Pattern) Within(o Pattern) bool {
+	if p.tail && !o.tail {
+		return false
+	}
+	return o.Matches(strings.TrimSuffix(p.raw, "/**"))
 }
 
 // segmentsOverlap reports whether two single segments can match a common

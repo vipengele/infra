@@ -1,0 +1,21 @@
+kind: vault
+namespace: global
+# The public key the secrets are encrypted to. The private key is not in these files.
+recipient: age1hjh7ek4uwsprps2xuss4lnhh7z4yu735v7mt3cxupply3efyk9tquv44u3
+secrets:
+  BACKUP_ACCESS_KEY_ID: |
+    -----BEGIN AGE ENCRYPTED FILE-----
+    YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBDRStCYWJlNy9pU1Vxczdm
+    aGdMb1lMYXpwMnlDU01rWitBOXhLamFqa2hrCnZ6WXF1TFFPZWtMcW11cUdXQWpm
+    T3RmVVFOa2IxL2hLUys2MkRuUnl6QWMKLS0tIC9uWjdReXpEMTlPZkFSTnJoVUk0
+    RmYvNDJVNVFlMjFoNlgzT2ZDV0VjcjQKfNe3IlgC/KTNT8cuYFOKh3cfYZG2rDmS
+    8pGhQbfZj3rKIA4lacIZhl99AmhC9zl/JQ==
+    -----END AGE ENCRYPTED FILE-----
+  BACKUP_SECRET_ACCESS_KEY: |
+    -----BEGIN AGE ENCRYPTED FILE-----
+    YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBwZHRGM0wxSi9PM2p4dy85
+    WmhodjZ2dXRwUiszWlc3bHZFVDRTNWFwbEY4CjRKNEN5dVc0TzFwaWJPTkFXQTg1
+    RlBUWGhSODhOM1lsblhPRjVzamJvejAKLS0tIDVyU0tvK09mZ0dFdmxVK1cwNmVQ
+    VzZKQ0VVMWgvdXRiZnNpWGRpQTZpUVkKplkYVYcbhd/4Dqmoa/4R2WIcA4MxW8a9
+    TeZDDcrRu8T92NsvaSJBXDqt3e1HrQEOLA==
+    -----END AGE ENCRYPTED FILE-----

@@ -1,0 +1,4 @@
+kind: database
+name: orders
+namespace: shop
+server: global/postgres/main

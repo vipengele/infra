@@ -1,0 +1,7 @@
+# Bad: the entry is not an age ciphertext.
+kind: vault
+namespace: shop
+# The public key the secrets are encrypted to. The private key is not in these files.
+recipient: age1xtpaeal8hlwyetcr4cc7y8qq8hcjqcyy2pq9jd76ehdnc8t9tghspzwwhs
+secrets:
+  PAYMENT_API_KEY: not-encrypted
