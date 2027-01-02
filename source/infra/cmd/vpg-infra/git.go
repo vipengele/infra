@@ -55,7 +55,7 @@ func commitTime(ctx context.Context, entry string, files []string) (time.Time, e
 	if _, err := git(ctx, real, args...); err != nil {
 		return time.Time{}, fmt.Errorf("a file of the manifest is not committed: %w", err)
 	}
-	out, err := git(ctx, real, "log", "-1", "--format=%ct", "HEAD")
+	out, err := git(ctx, real, "log", "--no-show-signature", "-1", "--format=%ct", "HEAD")
 	if err != nil {
 		return time.Time{}, fmt.Errorf("read the commit of the manifest: %w", err)
 	}

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -57,6 +58,42 @@ func gitCommit(t *testing.T, dir string) {
 		out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
 		require.NoError(t, err, string(out))
 	}
+}
+
+func TestCommitTimeReadsASignedCommit(t *testing.T) {
+	keys := t.TempDir()
+	key := filepath.Join(keys, "key")
+	out, err := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key).CombinedOutput()
+	require.NoError(t, err, string(out))
+	public, err := os.ReadFile(key + ".pub")
+	require.NoError(t, err)
+	signers := filepath.Join(keys, "allowed_signers")
+	require.NoError(t, os.WriteFile(signers, append([]byte("t@example.com "), public...), 0o600))
+
+	dir := t.TempDir()
+	entry := filepath.Join(dir, "v-cluster.yaml")
+	require.NoError(t, os.WriteFile(entry, []byte(cloudCluster), 0o600))
+	t.Setenv("GIT_AUTHOR_DATE", "1000000000 +0000")
+	t.Setenv("GIT_COMMITTER_DATE", "1500000000 +0000")
+	for _, args := range [][]string{
+		{"init", "-q"},
+		{"config", "user.name", "t"},
+		{"config", "user.email", "t@example.com"},
+		{"config", "gpg.format", "ssh"},
+		{"config", "gpg.ssh.program", "ssh-keygen"},
+		{"config", "gpg.ssh.allowedSignersFile", signers},
+		{"config", "user.signingkey", key},
+		{"config", "log.showSignature", "true"},
+		{"add", "-A"},
+		{"commit", "-q", "-S", "-m", "c"},
+	} {
+		out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+		require.NoError(t, err, string(out))
+	}
+
+	got, err := commitTime(context.Background(), entry, nil)
+	require.NoError(t, err)
+	assert.Equal(t, time.Unix(1500000000, 0), got)
 }
 
 // runConnected runs the App with stdin, connecting to clusters through connect.
