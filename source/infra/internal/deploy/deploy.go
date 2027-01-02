@@ -38,6 +38,9 @@ var (
 type Report struct {
 	Removed []kube.Object
 	Kept    []Kept
+	// NewerRelease is the latest release of vpg-infra when it is newer than the one
+	// that deployed, and otherwise empty. It is set on a deploy that fails too.
+	NewerRelease string
 }
 
 // Kept is an object that is not removed because Protected would be lost with it.
@@ -62,13 +65,43 @@ func Render(ctx context.Context, in kube.Input, components []kube.Component) ([]
 	return results, nil
 }
 
-// Deploy applies every object of results, and then removes the other objects of
+// Deploy renders the manifest in.ManifestID and makes the cluster match it. It
+// changes nothing when client is older than the cluster's minimum version or the
+// version that last applied the manifest, when its commit is older than the one
+// last applied, or while another deploy of the manifest runs. The components read
+// c, whatever in.Cluster is.
+//
+// The lock of a deploy that died delays the next one by about a minute.
+func (c *Cluster) Deploy(ctx context.Context, client Client, in kube.Input, components []kube.Component) (report Report, err error) {
+	defer func() { report.NewerRelease = client.newerRelease() }()
+	if err := client.atLeast(client.MinVersion, "the min_version of the cluster"); err != nil {
+		return Report{}, err
+	}
+	l, err := c.lock(ctx, in.ManifestID, client)
+	if err != nil {
+		return Report{}, fmt.Errorf("lock the manifest: %w", err)
+	}
+	ctx, release := l.hold(ctx)
+	defer func() { err = errors.Join(release(), err) }()
+
+	in.Cluster = c
+	results, err := Render(ctx, in, components)
+	if err != nil {
+		return Report{}, err
+	}
+	if err := l.record(ctx, client); err != nil {
+		return Report{}, err
+	}
+	return c.deploy(ctx, in.ManifestID, results)
+}
+
+// deploy applies every object of results, and then removes the other objects of
 // the manifest from the kinds results names. When it fails while removing, the
 // Report holds what was removed until then.
 //
 // A field that results does not set, and that someone added by hand, stays:
 // nothing tells it from a field that a controller added.
-func (c *Cluster) Deploy(ctx context.Context, manifestID string, results []kube.Result) (Report, error) {
+func (c *Cluster) deploy(ctx context.Context, manifestID string, results []kube.Result) (Report, error) {
 	var objects []kube.Object
 	for _, result := range results {
 		objects = append(objects, result.Objects...)

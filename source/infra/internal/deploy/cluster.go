@@ -27,7 +27,8 @@ type Cluster struct {
 	dynamic   dynamic.Interface
 	// kinds holds the kinds found so far. One that is absent is not remembered,
 	// because a deploy may add its definition.
-	kinds map[schema.GroupVersionKind]metav1.APIResource
+	kinds  map[schema.GroupVersionKind]metav1.APIResource
+	timing lockTiming
 }
 
 var _ kube.Reader = (*Cluster)(nil)
@@ -44,7 +45,9 @@ func New(config *rest.Config) (*Cluster, error) {
 	if err != nil {
 		return nil, fmt.Errorf("connect to the cluster: %w", err)
 	}
-	return &Cluster{discovery: d, dynamic: client, kinds: map[schema.GroupVersionKind]metav1.APIResource{}}, nil
+	return &Cluster{
+		discovery: d, dynamic: client, kinds: map[schema.GroupVersionKind]metav1.APIResource{}, timing: defaultLockTiming,
+	}, nil
 }
 
 // Get implements kube.Reader.

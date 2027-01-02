@@ -38,7 +38,7 @@ func TestDeployAppliesInOrderAndRemovesInReverse(t *testing.T) {
 		object(bindingGVK, "", "old"),
 	)
 
-	report, err := cluster.Deploy(t.Context(), manifestID, rendered(
+	report, err := cluster.deploy(t.Context(), manifestID, rendered(
 		object(bindingGVK, "", "new"),
 		object(configMapGVK, "shop", "new"),
 		object(quotaGVK, "shop", "new"),
@@ -76,7 +76,7 @@ func TestDeployAppliesDefinitionsFirstAndWaitsForThem(t *testing.T) {
 		}
 	}
 
-	_, err := cluster.Deploy(t.Context(), manifestID, rendered(
+	_, err := cluster.deploy(t.Context(), manifestID, rendered(
 		object(widgetGVK, "shop", "one"), object(namespaceGVK, "", "shop"), widgets(),
 	))
 	require.NoError(t, err)
@@ -88,7 +88,7 @@ func TestDeployAppliesDefinitionsFirstAndWaitsForThem(t *testing.T) {
 
 	// A definition takes the objects of its kind along, so it goes last.
 	f.writes, f.beforeRead = nil, nil
-	_, err = cluster.Deploy(t.Context(), manifestID, rendered())
+	_, err = cluster.deploy(t.Context(), manifestID, rendered())
 	require.NoError(t, err)
 	assert.Equal(t, []string{
 		"DELETE /apis/example.com/v1/namespaces/shop/widgets/one",
@@ -115,7 +115,7 @@ func TestDeployRemovesNothingAfterAFailure(t *testing.T) {
 			f.put(object(namespaceGVK, "", "old"), object(configMapGVK, "shop", "old"), object(bindingGVK, "", "old"))
 			f.fail[test.request] = http.StatusServiceUnavailable
 
-			report, err := cluster.Deploy(t.Context(), manifestID, rendered(
+			report, err := cluster.deploy(t.Context(), manifestID, rendered(
 				object(configMapGVK, "shop", "new"), object(clusterRoleGVK, "", "new"),
 			))
 			assert.ErrorContains(t, err, test.want)
@@ -135,7 +135,7 @@ func TestDeployStopsAtAFailedRemoval(t *testing.T) {
 	f.put(object(bindingGVK, "", "old"), object(clusterRoleGVK, "", "old"), object(configMapGVK, "shop", "old"))
 	f.fail["DELETE /apis/rbac.authorization.k8s.io/v1/clusterroles/old"] = http.StatusForbidden
 
-	report, err := cluster.Deploy(t.Context(), manifestID, rendered())
+	report, err := cluster.deploy(t.Context(), manifestID, rendered())
 	assert.ErrorContains(t, err, "remove ClusterRole old")
 	assert.Equal(t, []string{"ClusterRoleBinding old"}, described(report.Removed))
 	assert.Contains(t, f.objects, "/api/v1/namespaces/shop/configmaps/old")
@@ -156,7 +156,7 @@ func TestDeployRemovesOnlyWhatTheManifestCreated(t *testing.T) {
 		object(configMapGVK, "web", "kept"),
 	)
 
-	report, err := cluster.Deploy(t.Context(), manifestID, rendered(object(configMapGVK, "shop", "kept")))
+	report, err := cluster.deploy(t.Context(), manifestID, rendered(object(configMapGVK, "shop", "kept")))
 	require.NoError(t, err)
 	assert.Equal(t, []string{"ConfigMap web/kept"}, described(report.Removed))
 	assert.Empty(t, report.Kept)
@@ -166,7 +166,7 @@ func TestDeployRemovesAnObjectOfTwoComponentsOnce(t *testing.T) {
 	f, cluster := newFake(t)
 	f.put(object(configMapGVK, "shop", "old"))
 
-	report, err := cluster.Deploy(t.Context(), manifestID, append(rendered(), rendered()...))
+	report, err := cluster.deploy(t.Context(), manifestID, append(rendered(), rendered()...))
 	require.NoError(t, err)
 	assert.Equal(t, []string{"ConfigMap shop/old"}, described(report.Removed))
 }
@@ -180,7 +180,7 @@ func TestDeployKeepsAnAppliedObjectListedInAnotherVersion(t *testing.T) {
 	results := rendered(object(clusterRoleGVK, "", "reader"))
 	results[0].Kinds = append(results[0].Kinds, beta)
 
-	report, err := cluster.Deploy(t.Context(), manifestID, results)
+	report, err := cluster.deploy(t.Context(), manifestID, results)
 	require.NoError(t, err)
 	assert.Empty(t, report)
 }
@@ -188,7 +188,7 @@ func TestDeployKeepsAnAppliedObjectListedInAnotherVersion(t *testing.T) {
 func TestDeployKeepsAProtectedObjectUntilAppliedWithoutProtection(t *testing.T) {
 	f, cluster := newFake(t)
 	deploy := func(objects ...kube.Object) Report {
-		report, err := cluster.Deploy(t.Context(), manifestID, rendered(objects...))
+		report, err := cluster.deploy(t.Context(), manifestID, rendered(objects...))
 		require.NoError(t, err)
 		return report
 	}
@@ -221,7 +221,7 @@ func TestDeployKeepsTheWholeNamespaceOfAProtectedObject(t *testing.T) {
 		object(namespaceGVK, "", "web"), object(quotaGVK, "web", "limits"),
 	)
 
-	report, err := cluster.Deploy(t.Context(), manifestID, rendered())
+	report, err := cluster.deploy(t.Context(), manifestID, rendered())
 	require.NoError(t, err)
 	assert.Equal(t, []string{"ResourceQuota web/limits", "Namespace web"}, described(report.Removed))
 	assert.Equal(t, map[string]string{
@@ -236,7 +236,7 @@ func TestDeployKeepsTheDefinitionOfAProtectedObject(t *testing.T) {
 	f.kinds["example.com/v1"] = []metav1.APIResource{resourceOf("widgets", "Widget", true)}
 	f.put(widgets(), protect(ofManifest("01BX5ZZKBKACTAV9WEVGEMMVRZ", object(widgetGVK, "shop", "one"))))
 
-	report, err := cluster.Deploy(t.Context(), manifestID, rendered())
+	report, err := cluster.deploy(t.Context(), manifestID, rendered())
 	require.NoError(t, err)
 	assert.Empty(t, report.Removed)
 	assert.Equal(t, map[string]string{"CustomResourceDefinition widgets.example.com": "Widget shop/one"}, reasons(report.Kept))
@@ -251,7 +251,7 @@ func TestDeployDoesNotRemoveAnObjectCreatedSinceTheList(t *testing.T) {
 		}
 	}
 
-	_, err := cluster.Deploy(t.Context(), manifestID, rendered())
+	_, err := cluster.deploy(t.Context(), manifestID, rendered())
 	assert.ErrorContains(t, err, "remove ConfigMap shop/old")
 	assert.Contains(t, f.objects, "/api/v1/namespaces/shop/configmaps/old")
 }
@@ -266,25 +266,25 @@ func TestDeployFailsOnAnObjectBeingDeleted(t *testing.T) {
 	f.put(old)
 
 	// One that the manifest no longer holds is left to finish.
-	report, err := cluster.Deploy(t.Context(), manifestID, rendered())
+	report, err := cluster.deploy(t.Context(), manifestID, rendered())
 	require.NoError(t, err)
 	assert.Empty(t, report)
 	assert.Empty(t, f.writes)
 
 	f.onApply = func(_ string, o kube.Object) { o.SetDeletionTimestamp(&now) }
-	_, err = cluster.Deploy(t.Context(), manifestID, rendered(object(namespaceGVK, "", "old")))
+	_, err = cluster.deploy(t.Context(), manifestID, rendered(object(namespaceGVK, "", "old")))
 	assert.ErrorContains(t, err, "Namespace old: it is being deleted")
 }
 
 func TestDeployRefusesWhatItCouldNotRemoveLater(t *testing.T) {
 	f, cluster := newFake(t)
 
-	_, err := cluster.Deploy(t.Context(), manifestID, rendered(ofManifest("other", object(configMapGVK, "shop", "a"))))
+	_, err := cluster.deploy(t.Context(), manifestID, rendered(ofManifest("other", object(configMapGVK, "shop", "a"))))
 	assert.ErrorContains(t, err, "ConfigMap shop/a does not carry the id of the manifest")
 
 	results := rendered(object(configMapGVK, "shop", "a"))
 	results[0].Kinds = nil
-	_, err = cluster.Deploy(t.Context(), manifestID, results)
+	_, err = cluster.deploy(t.Context(), manifestID, results)
 	assert.ErrorContains(t, err, "ConfigMap shop/a is of a kind that no component manages")
 	assert.Empty(t, f.writes)
 }

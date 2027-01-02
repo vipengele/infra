@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -26,6 +27,8 @@ import (
 // stores an applied object as it is sent, and merges nothing.
 type fakeAPI struct {
 	sync.Mutex
+	config  *rest.Config
+	version int                             // of the object that was last created or updated
 	kinds   map[string][]metav1.APIResource // by group and version
 	objects map[string]kube.Object
 	// writes are the requests that are not reads, as <method> <path>.
@@ -56,6 +59,7 @@ func newFake(t *testing.T) (*fakeAPI, *Cluster) {
 				resourceOf("clusterroles", "ClusterRole", false),
 				resourceOf("clusterrolebindings", "ClusterRoleBinding", false),
 			},
+			"coordination.k8s.io/v1":  {resourceOf("leases", "Lease", true)},
 			"apiextensions.k8s.io/v1": {resourceOf("customresourcedefinitions", "CustomResourceDefinition", false)},
 		},
 		objects: map[string]kube.Object{},
@@ -63,7 +67,8 @@ func newFake(t *testing.T) (*fakeAPI, *Cluster) {
 	}
 	server := httptest.NewServer(f)
 	t.Cleanup(server.Close)
-	cluster, err := New(&rest.Config{Host: server.URL})
+	f.config = &rest.Config{Host: server.URL}
+	cluster, err := New(f.config)
 	require.NoError(t, err)
 	return f, cluster
 }
@@ -82,6 +87,28 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	notFound := metav1.Status{Status: metav1.StatusFailure, Reason: metav1.StatusReasonNotFound, Code: http.StatusNotFound}
 
 	switch r.Method {
+	case http.MethodPost, http.MethodPut:
+		o := &unstructured.Unstructured{}
+		if json.NewDecoder(r.Body).Decode(&o.Object) != nil {
+			answer(w, http.StatusBadRequest, metav1.Status{Status: metav1.StatusFailure})
+			return
+		}
+		at := f.path(o)
+		_, inNamespace := f.objects["/api/v1/namespaces/"+o.GetNamespace()]
+		old, exists := f.objects[at]
+		switch {
+		case o.GetNamespace() != "" && !inNamespace, r.Method == http.MethodPut && !exists:
+			answer(w, http.StatusNotFound, notFound)
+		case r.Method == http.MethodPost && exists:
+			answer(w, http.StatusConflict, metav1.Status{Status: metav1.StatusFailure, Reason: metav1.StatusReasonAlreadyExists, Code: http.StatusConflict})
+		case r.Method == http.MethodPut && old.GetResourceVersion() != o.GetResourceVersion():
+			answer(w, http.StatusConflict, metav1.Status{Status: metav1.StatusFailure, Reason: metav1.StatusReasonConflict, Code: http.StatusConflict})
+		default:
+			f.version++
+			o.SetResourceVersion(strconv.Itoa(f.version))
+			f.objects[at] = o
+			answer(w, http.StatusOK, o)
+		}
 	case http.MethodPatch:
 		o := &unstructured.Unstructured{}
 		if r.Header.Get("Content-Type") != string(types.ApplyPatchType) || r.URL.Query().Get("force") != "true" ||
