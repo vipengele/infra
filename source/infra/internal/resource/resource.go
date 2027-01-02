@@ -188,6 +188,26 @@ func (c *checker) nullBlock(block string, required ...string) {
 	}
 }
 
+// nullItems reports each item of a list field that is written with no value, and
+// whether there is one. Decoding drops such an item, so the indexes of the decoded
+// list are then not those of the source, and a check by index would read or name
+// the wrong item.
+func (c *checker) nullItems(field string) bool {
+	found := false
+	for i := 0; ; i++ {
+		at := []string{field, strconv.Itoa(i)}
+		line, ok := c.src.Doc.LineOf(at...)
+		if !ok {
+			return found
+		}
+		if item, ok := c.src.Doc.At(at...); ok && item.IsNull() {
+			found = true
+			c.failAt(at, "is required")
+			c.undecoded[line] = true
+		}
+	}
+}
+
 // whole reports whether the number at the dotted field, if present, is written as
 // an integer, which decoding into an int does not require: it truncates a float.
 func (c *checker) whole(field string) bool {
@@ -249,6 +269,9 @@ func (c *checker) cpu(value string) {
 }
 
 func (c *checker) domains(domains []string) {
+	if c.nullItems("domains") {
+		return
+	}
 	for i, d := range domains {
 		c.match("domains."+strconv.Itoa(i), d, domainPattern, wantDomain)
 	}

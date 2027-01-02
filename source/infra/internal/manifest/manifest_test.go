@@ -78,6 +78,41 @@ func TestLoadReportsEveryError(t *testing.T) {
 	assert.NotContains(t, err.Error(), "s3cret")
 }
 
+func TestLoadReportsAnIncludeWithNoValue(t *testing.T) {
+	dir := write(t, map[string]string{
+		"vpg-infra.yaml": entry + "  -\n  - a.yaml\n  - [s3cret]\n  - missing.yaml\n  - null\n",
+		"a.yaml":         "kind: vault\n",
+	})
+	file := filepath.Join(dir, "vpg-infra.yaml")
+
+	m, err := Load(file)
+
+	require.Error(t, err)
+	assert.Len(t, m.Resources, 1, "the other items are read")
+	for _, want := range []string{
+		file + ":4: include is empty",
+		file + ":6: decode",
+		file + ":7: include matches nothing",
+		file + ":8: include is empty",
+	} {
+		assert.Contains(t, err.Error(), want)
+	}
+	assert.NotContains(t, err.Error(), "includes nothing")
+	assert.NotContains(t, err.Error(), "s3cret")
+}
+
+func TestLoadRefusesAManifestWithoutIncludes(t *testing.T) {
+	for name, include := range map[string]string{"absent": "", "null": "include:\n", "empty": "include: []\n"} {
+		t.Run(name, func(t *testing.T) {
+			dir := write(t, map[string]string{"vpg-infra.yaml": "kind: manifest\nid: " + id + "\n" + include})
+
+			_, err := Load(filepath.Join(dir, "vpg-infra.yaml"))
+
+			require.ErrorContains(t, err, "the manifest includes nothing")
+		})
+	}
+}
+
 func TestLoadQuotesOnlyPlainFieldNames(t *testing.T) {
 	// Each key also holds the words of a yaml.v3 message that echoes file text.
 	keys := "extra: 1\n"

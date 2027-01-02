@@ -23,6 +23,17 @@ func (c *checker) rateLimit(field string, l RateLimit) {
 	}
 }
 
+func (c *checker) rateLimits(limits []PathRateLimit) {
+	if c.nullItems("rate_limits") {
+		return
+	}
+	for i, l := range limits {
+		at := "rate_limits." + strconv.Itoa(i)
+		c.required(at+".path", l.Path)
+		c.rateLimit(at, l.RateLimit)
+	}
+}
+
 // Cluster is the `kind: cluster` resource.
 type Cluster struct {
 	Source     `yaml:"-"`
@@ -92,8 +103,10 @@ func (r *Namespace) check(c *checker) {
 	if c.required("cpu", r.CPU) {
 		c.cpu(r.CPU)
 	}
-	for i, ref := range r.GlobalResources {
-		c.match("global_resources."+strconv.Itoa(i), ref, globalPattern, "global/<kind>/<name>")
+	if !c.nullItems("global_resources") {
+		for i, ref := range r.GlobalResources {
+			c.match("global_resources."+strconv.Itoa(i), ref, globalPattern, "global/<kind>/<name>")
+		}
 	}
 	c.domains(r.Domains)
 	if r.MaxRateLimit != nil {
@@ -245,17 +258,13 @@ func (r *Service) check(c *checker) {
 		c.cpu(r.CPU)
 	}
 	c.domains(r.Domains)
-	for i, l := range r.RateLimits {
-		at := "rate_limits." + strconv.Itoa(i)
-		c.required(at+".path", l.Path)
-		c.rateLimit(at, l.RateLimit)
+	for _, field := range []string{"public_paths", "internal_paths", "allowed_services"} {
+		c.nullItems(field)
 	}
+	c.rateLimits(r.RateLimits)
 
 	var raw struct {
 		Environment map[string]any `yaml:"environment"`
-		Grants      []struct {
-			Outputs map[string]any `yaml:"outputs"`
-		} `yaml:"grants"`
 	}
 	_ = r.Doc.Decode(&raw) // a decoding error is already reported
 	c.strings(raw.Environment, func(path []string, value string) {
@@ -266,7 +275,13 @@ func (r *Service) check(c *checker) {
 			}
 		}
 	}, "environment")
+	c.grants(r)
+}
 
+func (c *checker) grants(r *Service) {
+	if c.nullItems("grants") {
+		return
+	}
 	for i, g := range r.Grants {
 		at := "grants." + strconv.Itoa(i)
 		c.match(at+".resource", g.Resource, databasePattern, "<namespace>/database/<name>")
@@ -277,6 +292,12 @@ func (r *Service) check(c *checker) {
 			c.fail(at+".outputs", "is required")
 		}
 	}
+	var raw struct {
+		Grants []struct {
+			Outputs map[string]any `yaml:"outputs"`
+		} `yaml:"grants"`
+	}
+	_ = r.Doc.Decode(&raw) // a decoding error is already reported
 	for i, g := range raw.Grants {
 		c.strings(g.Outputs, func([]string, string) {}, "grants", strconv.Itoa(i), "outputs")
 	}

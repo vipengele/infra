@@ -94,8 +94,12 @@ func initVault(inv *spec.Invocation, file, namespace, name string) error {
 		return errors.New("the namespace is not a valid name")
 	}
 
+	// A value typed as -o<value> becomes the name, so no error shows a name that
+	// --output gave.
+	shown := "the new file (--output)"
 	if name == "" {
 		name = "vault-" + namespace + ".yaml"
+		shown = filepath.Join(filepath.Dir(file), name)
 	}
 	name = filepath.Clean(name)
 	root, err := openFolder(file)
@@ -104,13 +108,13 @@ func initVault(inv *spec.Invocation, file, namespace, name string) error {
 	}
 	defer func() { _ = root.Close() }()
 	if err := createFile(root, name, content); err != nil {
-		return err
+		return newFileError(shown, "created", err)
 	}
 
 	// The manifest is loaded with the file in place, because a new manifest has
 	// nothing else to include.
 	path := filepath.Join(filepath.Dir(file), name)
-	err = onlyVault(file, namespace, path)
+	err = onlyVault(file, namespace, path, shown)
 	if err == nil {
 		// A write to a closed pipe on the standard output or error kills the
 		// process with SIGPIPE, which leaves a vault whose key nobody has. With the
@@ -120,14 +124,29 @@ func initVault(inv *spec.Invocation, file, namespace, name string) error {
 		err = inv.Data("%s\n", identity)
 	}
 	if err != nil {
-		return errors.Join(err, root.Remove(name))
+		return errors.Join(err, newFileError(shown, "removed", root.Remove(name)))
 	}
 	inv.Success("created %s", path)
 	return nil
 }
 
-// onlyVault is an error unless path holds the one vault of namespace.
-func onlyVault(file, namespace, path string) error {
+// newFileError describes err, met when the new file could not be created or removed,
+// without the name that err carries. It is nil when err is.
+func newFileError(shown, action string, err error) error {
+	if err == nil {
+		return nil
+	}
+	var pe *fs.PathError
+	if errors.As(err, &pe) {
+		return fmt.Errorf("%s cannot be %s: %w", shown, action, pe.Err)
+	}
+	// The error for a symlink is text that holds the name.
+	return fmt.Errorf("%s cannot be %s", shown, action)
+}
+
+// onlyVault is an error unless path holds the one vault of namespace. The error
+// calls that file shown.
+func onlyVault(file, namespace, path, shown string) error {
 	vaults, err := vaultsOf(file, namespace)
 	if err != nil {
 		return err
@@ -138,7 +157,7 @@ func onlyVault(file, namespace, path string) error {
 		}
 	}
 	if len(vaults) == 0 {
-		return fmt.Errorf("%s does not include %s; add it to include first", file, path)
+		return fmt.Errorf("%s does not include %s; add it to include first", file, shown)
 	}
 	return nil
 }

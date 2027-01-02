@@ -36,12 +36,14 @@ include:
 | `id` | yes | A ULID in upper case. It identifies the manifest wherever its files are kept, so never copy it into another manifest |
 | `include` | yes | File names or globs, relative to the entry file's folder |
 
-The entry file holds the manifest document and nothing else.
+The entry file holds the manifest document and nothing else. An `include` item with no value, such as a `-`
+with nothing after it, is an error.
 
 ## Included files
 
 - A file holds one or more YAML documents separated by `---`. Every document states its `kind`.
 - An unknown kind or an unknown field is an error.
+- Every item of a list has a value: a `-` with nothing after it, or a `null`, is an error.
 - Each `include` line must match at least one file. A glob may match the entry file, which is read once.
 - A path must stay inside the entry file's folder, symlinks included, and name regular files.
 - Each file and folder name that an `include` line names or matches holds only the letters `A` to `Z` in

@@ -140,11 +140,29 @@ func (l *loader) load(name string) {
 	default:
 		l.manifest.ID = doc.ID
 	}
-	if len(doc.Include) == 0 {
+	if !l.includes(entry) {
 		l.fail(l.entry, line("include"), "the manifest includes nothing")
 	}
-	for i, pattern := range doc.Include {
-		l.include(pattern, line("include", strconv.Itoa(i)))
+}
+
+// includes reads the files of every include item of the entry document, and
+// reports whether there is an item. It walks the source because decoding drops a
+// null item, which would hide it and shift the lines of the items after it.
+func (l *loader) includes(entry yamldoc.Document) bool {
+	for i := 0; ; i++ {
+		at := []string{"include", strconv.Itoa(i)}
+		line, ok := entry.LineOf(at...)
+		if !ok {
+			return i > 0
+		}
+		item, ok := entry.At(at...)
+		switch {
+		case !ok: // not a scalar, which DecodeStrict reports
+		case item.IsNull():
+			l.fail(l.entry, line, "include is empty")
+		default:
+			l.include(item.Literal(), line)
+		}
 	}
 }
 

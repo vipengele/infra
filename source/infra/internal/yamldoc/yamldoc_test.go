@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -146,6 +147,16 @@ func TestAtTellsAnIntegerFromOtherLeaves(t *testing.T) {
 		leaf, ok := d.At(key)
 		require.True(t, ok)
 		assert.Equal(t, want, leaf.IsInt(), key)
+	}
+}
+
+func TestAtTellsANullFromOtherLeaves(t *testing.T) {
+	d, err := Parse("n.yaml", []byte("list:\n  -\n  - &n ~\n  - *n\n  - null\n  - ''\n  - 'null'\n  - 0\n"))
+	require.NoError(t, err)
+	for i, want := range []bool{true, true, true, true, false, false, false} {
+		leaf, ok := d.At("list", strconv.Itoa(i))
+		require.True(t, ok)
+		assert.Equal(t, want, leaf.IsNull(), i)
 	}
 }
 

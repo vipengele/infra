@@ -118,6 +118,49 @@ func TestParseTellsANullBlockFromNone(t *testing.T) {
 	}
 }
 
+func TestParseRejectsAListItemWithNoValue(t *testing.T) {
+	for kind, fields := range map[string][]string{
+		KindNamespace: {"global_resources", "domains"},
+		KindService:   {"domains", "public_paths", "internal_paths", "allowed_services", "rate_limits", "grants"},
+	} {
+		for _, field := range fields {
+			t.Run(kind+" "+field, func(t *testing.T) {
+				doc := documents(t)[kind]
+				doc[field] = append(doc[field].([]any), nil)
+
+				_, err := parse(t, marshal(t, kind, doc))
+
+				require.ErrorContains(t, err, field+".1: is required")
+				assert.NotContains(t, err.Error(), "\n", "one problem gives one error")
+			})
+		}
+	}
+}
+
+// Decoding drops the null items, so the items after them have another index in the
+// source than in the decoded list.
+func TestParseNamesNoOtherItemAfterANullOne(t *testing.T) {
+	for name, tc := range map[string]struct {
+		kind, field string
+		value       []any
+	}{
+		"rate limit that is no whole number": {KindService, "rate_limits", []any{nil, map[string]any{"path": "/v1/**", "requests_per_second": 1.9, "burst": 2}}},
+		"grant that is not valid":            {KindService, "grants", []any{nil, documents(t)[KindService]["grants"].([]any)[0], map[string]any{"resource": "s3cret"}}},
+		"domain that is not valid":           {KindService, "domains", []any{nil, "a.example.com", "s3cret"}},
+		"global resource that is not valid":  {KindNamespace, "global_resources", []any{nil, "global/postgres/main", "s3cret"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			doc := documents(t)[tc.kind]
+			doc[tc.field] = tc.value
+
+			_, err := parse(t, marshal(t, tc.kind, doc))
+
+			require.ErrorContains(t, err, tc.field+".0: is required")
+			assert.NotContains(t, err.Error(), "\n", "no valid item is reported in place of another")
+		})
+	}
+}
+
 func TestParseDefaults(t *testing.T) {
 	s, err := parse(t, "kind: cluster\n---\nkind: postgres\nprotect:\n---\nkind: database\n")
 

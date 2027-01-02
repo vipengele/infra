@@ -149,6 +149,56 @@ func TestSecretInitWritesNothingWhenRefused(t *testing.T) {
 	}
 }
 
+func TestSecretInitDoesNotQuoteTheOutput(t *testing.T) {
+	for name, tc := range map[string]struct {
+		arg     string
+		prepare func(t *testing.T, dir string)
+		want    string
+	}{
+		"not included": {"-os3cret", func(*testing.T, string) {}, "does not include the new file (--output); add it to include first"},
+		"already exists": {"-os3cret", func(t *testing.T, dir string) {
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "s3cret"), nil, 0o600))
+		}, "the new file (--output) cannot be created\n  → file exists"},
+		"symlink": {"-os3cret", func(t *testing.T, dir string) {
+			require.NoError(t, os.Symlink("v.yaml", filepath.Join(dir, "s3cret")))
+		}, "the new file (--output) cannot be created\n  → file exists"},
+		"symlinked folder": {"-os3cret/v.yaml", func(t *testing.T, dir string) {
+			require.NoError(t, os.Symlink(".", filepath.Join(dir, "s3cret")))
+		}, "the new file (--output) cannot be created"},
+		"missing folder": {"-os3cret/v.yaml", func(*testing.T, string) {}, "the new file (--output) cannot be created\n  → no such file or directory"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			entry := newManifest(t, map[string]string{"v.yaml": "kind: service\n"})
+			tc.prepare(t, filepath.Dir(entry))
+			before := names(t, filepath.Dir(entry))
+
+			code, stdout, stderr := run(t, "secret", "init", "shop", "-f", entry, tc.arg)
+
+			assert.NotZero(t, code)
+			assert.Empty(t, stdout)
+			assert.Contains(t, stderr, tc.want)
+			assert.NotContains(t, stderr, "s3cret")
+			assert.Equal(t, before, names(t, filepath.Dir(entry)))
+		})
+	}
+}
+
+func TestSecretInitNamesTheDefaultFile(t *testing.T) {
+	entry := newManifest(t, nil)
+	file := filepath.Join(filepath.Dir(entry), "vault-shop.yaml")
+	require.NoError(t, os.WriteFile(entry, []byte("kind: manifest\nid: 01ARZ3NDEKTSV4RRFFQ69G5FAV\ninclude: [o.yaml]\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(filepath.Dir(entry), "o.yaml"), []byte("kind: service\n"), 0o600))
+
+	code, _, stderr := run(t, "secret", "init", "shop", "-f", entry)
+	assert.NotZero(t, code)
+	assert.Contains(t, stderr, "does not include "+file)
+
+	require.NoError(t, os.WriteFile(file, nil, 0o600))
+	code, _, stderr = run(t, "secret", "init", "shop", "-f", entry)
+	assert.NotZero(t, code)
+	assert.Contains(t, stderr, file+" cannot be created\n  → file exists")
+}
+
 func TestSecretLsQuotesANameThatIsNotAWellFormedKey(t *testing.T) {
 	_, recipient, err := secretstore.GenerateIdentity()
 	require.NoError(t, err)

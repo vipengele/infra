@@ -128,6 +128,10 @@ func (s Scalar) Literal() string { return s.raw }
 // IsInt reports whether the leaf is a YAML integer.
 func (s Scalar) IsInt() bool { return s.tag == "!!int" }
 
+// IsNull reports whether the leaf is a YAML null, as a list item with nothing after
+// its dash is. Decoding a list of strings or structs drops such an item.
+func (s Scalar) IsNull() bool { return s.tag == "!!null" }
+
 // Path returns the leaf's dotted path within its document.
 func (s Scalar) Path() string { return s.path }
 
