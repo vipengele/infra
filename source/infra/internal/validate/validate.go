@@ -52,10 +52,24 @@ type checker struct {
 	warnings []string
 }
 
+// Manifest is a manifest as Load reads it.
+type Manifest struct {
+	ID    string
+	Set   resource.Set
+	Cloud bool // whether it is the cloud manifest
+}
+
 // Validate checks the manifest whose entry file is at file. The error joins every
 // problem found, each naming a file and a line. A warning does not make a
 // manifest invalid.
 func Validate(file string) (warnings []string, err error) {
+	_, warnings, err = Load(file)
+	return warnings, err
+}
+
+// Load reads the manifest whose entry file is at file and checks it as Validate
+// does. With an error, the Manifest holds whatever could be read.
+func Load(file string) (loaded Manifest, warnings []string, err error) {
 	m, loadErr := manifest.Load(file)
 	set, parseErr := resource.Parse(m.Resources)
 	c := &checker{file: file, id: m.ID, set: set}
@@ -63,7 +77,8 @@ func Validate(file string) (warnings []string, err error) {
 	if loadErr == nil && len(m.Resources) == 0 {
 		c.errs = append(c.errs, fmt.Errorf("%s:1: the included files declare no resource", c.file))
 	}
-	if c.isCloud() {
+	cloud := IsCloud(set)
+	if cloud {
 		c.cloud()
 	} else {
 		c.infra()
@@ -72,7 +87,7 @@ func Validate(file string) (warnings []string, err error) {
 	c.references()
 	c.services()
 	c.vaults()
-	return c.warnings, errors.Join(loadErr, parseErr, errors.Join(c.errs...))
+	return Manifest{ID: m.ID, Set: set, Cloud: cloud}, c.warnings, errors.Join(loadErr, parseErr, errors.Join(c.errs...))
 }
 
 // ref is <namespace>/<kind>/<name>, leaving out what is absent or malformed.
@@ -97,8 +112,8 @@ func (c *checker) fail(src resource.Source, id, message string, path ...string) 
 	c.errs = append(c.errs, fmt.Errorf("%s:%d: %s: %s: %s", src.File, src.LineOf(path...), id, strings.Join(shown, "."), message))
 }
 
-func (c *checker) isCloud() bool {
-	s := c.set
+// IsCloud reports whether s is what the cloud manifest declares.
+func IsCloud(s resource.Set) bool {
 	if len(s.Clusters)+len(s.Namespaces)+len(s.Postgres) > 0 {
 		return true
 	}

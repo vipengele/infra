@@ -236,3 +236,25 @@ func TestAProblemIsReportedOnce(t *testing.T) {
 		})
 	}
 }
+
+func TestLoad(t *testing.T) {
+	entry := func(documents ...string) string {
+		dir := t.TempDir()
+		file := filepath.Join(dir, "vpg-infra.yaml")
+		require.NoError(t, os.WriteFile(file, []byte("kind: manifest\nid: "+cloudID+"\ninclude: [r.yaml]\n"), 0o600))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "r.yaml"), []byte(strings.Join(documents, "---\n")), 0o600))
+		return file
+	}
+
+	m, warnings, err := Load(entry(cluster, vault(t, "global", "ID", "SECRET", "UNUSED")))
+	require.NoError(t, err)
+	assert.Len(t, warnings, 1)
+	assert.Equal(t, cloudID, m.ID)
+	assert.True(t, m.Cloud)
+	assert.Len(t, m.Set.Clusters, 1)
+
+	m, _, err = Load(entry(service("api", "default", "")))
+	require.ErrorContains(t, err, "the namespace is reserved")
+	assert.False(t, m.Cloud)
+	assert.Len(t, m.Set.Services, 1)
+}
