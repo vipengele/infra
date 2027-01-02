@@ -1,0 +1,7 @@
+{
+  "infra": {
+    "covered": 1567,
+    "total": 1620,
+    "producer": "go 1.27.5"
+  }
+}
