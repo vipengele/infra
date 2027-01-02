@@ -47,6 +47,9 @@ A one-line notice after a command says when a newer release exists. The check ru
 only on a terminal, and never in CI or on a development build. Set `VPG_INFRA_NO_UPDATE_CHECK` to any
 value to turn it off.
 
+`vpg-infra deploy` also asks for the latest release, on every run and also in CI, and warns when a newer
+one exists. `VPG_INFRA_NO_UPDATE_CHECK` does not turn that off.
+
 ## GitHub Actions
 
 For CI use, add the install action to your workflow:
