@@ -31,7 +31,7 @@ func TestBadExamplesFailAtTheirLine(t *testing.T) {
 	}{
 		{"manifest", "cloud", "vpg-infra.yaml", "vpg-infra.yaml:12: include matches nothing"},
 		{"cluster", "cloud", "cluster.yaml", "cluster.yaml:4: cluster/main: base_domain: "},
-		{"namespace", "cloud", "namespaces.yaml", "namespaces.yaml:7: namespace/shop: memory: "},
+		{"namespace", "cloud", "namespaces.yaml", "namespaces.yaml:12: namespace/shop: memory: "},
 		{"postgres", "cloud", "postgres.yaml", "postgres.yaml:5: global/postgres/main: version: "},
 		{"database", "infra", "database.yaml", "database.yaml:5: shop/database/orders: server: "},
 		{"vault", "infra", "vault-shop.yaml", "vault-shop.yaml:7: shop/vault: secrets.PAYMENT_API_KEY: "},

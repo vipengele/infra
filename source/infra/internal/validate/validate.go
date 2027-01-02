@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"go.vipengele.org/infra/v6/internal/granttemplate"
+	"go.vipengele.org/infra/v6/internal/kube"
 	"go.vipengele.org/infra/v6/internal/manifest"
 	"go.vipengele.org/infra/v6/internal/pathglob"
 	"go.vipengele.org/infra/v6/internal/resource"
@@ -25,7 +26,7 @@ import (
 
 // reservedNamespaces are the names no namespace may take, beside kube-* and the
 // cluster's name.
-var reservedNamespaces = []string{resource.GlobalNamespace, "mgmt", "default", "traefik", "cert-manager", "linkerd", "cnpg-system"}
+var reservedNamespaces = []string{resource.GlobalNamespace, kube.Namespace, "mgmt", "default", "traefik", "cert-manager", "linkerd", "cnpg-system"}
 
 // reservedEnvPrefix starts the environment variables vpg-infra sets itself.
 const reservedEnvPrefix = "VPG_INFRA_"
@@ -143,6 +144,7 @@ func (c *checker) cloud() {
 			c.fail(r.Source, id, "is the cloud manifest's own id", "manifest")
 		}
 	}
+	c.repositories()
 	for _, r := range s.Services {
 		c.fail(r.Source, ref(r.Namespace, resource.KindService, r.Name), "the cloud manifest holds no service", "kind")
 	}
@@ -152,6 +154,30 @@ func (c *checker) cloud() {
 	for _, r := range s.Vaults {
 		if r.Namespace != "" && r.Namespace != resource.GlobalNamespace {
 			c.fail(r.Source, ref(r.Namespace, resource.KindVault, ""), "the cloud manifest holds the vault of global only", "namespace")
+		}
+	}
+}
+
+// repositories checks that the namespaces of one manifest id name one repository,
+// and that a repository serves one manifest id.
+func (c *checker) repositories() {
+	byManifest := map[string]resource.Namespace{}
+	byRepository := map[string]resource.Namespace{} // keyed in lower case
+	for _, r := range c.set.Namespaces {
+		if r.Manifest == "" || !resource.RepositoryPattern.MatchString(r.Repository) {
+			continue // already reported
+		}
+		id := ref("", resource.KindNamespace, r.Name)
+		repository := strings.ToLower(r.Repository)
+		if first, ok := byManifest[r.Manifest]; !ok {
+			byManifest[r.Manifest] = r
+		} else if !strings.EqualFold(first.Repository, r.Repository) {
+			c.fail(r.Source, id, fmt.Sprintf("the manifest id names another repository at %s:%d", first.File, first.LineOf("repository")), "repository")
+		}
+		if first, ok := byRepository[repository]; !ok {
+			byRepository[repository] = r
+		} else if first.Manifest != r.Manifest {
+			c.fail(r.Source, id, fmt.Sprintf("the repository serves another manifest id at %s:%d", first.File, first.LineOf("manifest")), "repository")
 		}
 	}
 }
