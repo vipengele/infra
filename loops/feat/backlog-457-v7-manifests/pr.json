@@ -2698,16 +2698,837 @@
       "path": "source/infra/internal/resource/resource.go",
       "reason": "",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-loosened",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:99",
+        "docs/THREAT_MODEL.md:83",
+        "docs/THREAT_MODEL.md:100"
+      ],
+      "finding": {
+        "category": "security:threat-model-loosened",
+        "failure_scenario": "A pull request author replaces `recipient` in vault-shop.yaml with their own age key. An operator checks out the branch and runs `vpg-infra secret set shop PAYMENT_API_KEY --quiet`, or does not compare the printed key. secret.go encrypts the value to v.Recipient from the checkout. Once the result is pushed, the author decrypts the secret, which the base threat model said a committer could not do.\n\nHave the owner explicitly confirm the widened risk. If it is not acceptable, let the operator pin the expected recipient from outside the checkout, for example with a flag or an environment variable that `secret set` compares.\n\n<sub>reported by unified \u00b7 2 instances agreed</sub>",
+        "fingerprint": "9cfa3d0c7fd6",
+        "issue": "The change widens an accepted risk, which review-notes/threat-model.md requires the owner to confirm. The base row accepts that a committer can replace a secret, \"though not read one\". The new row also accepts that whoever replaces a vault's `recipient` can read every value set from then on. That is a confidentiality loss to someone who holds only commit access. The only control is that the operator reviews the recipient or reads the key the command prints, and `--quiet` hides that line.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "7035b1856b6eff879944edf5c9511953902c4d6a",
+        "roots": [
+          5119986880
+        ],
+        "severity": "AMBER",
+        "start_line": 99
+      },
+      "fingerprint": "9cfa3d0c7fd6",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": "vipengele/infra#464",
+      "line": 99,
+      "loses": "nothing new: the owner deferred it",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "epfyhhcsu4ki",
+        "url": "https://github.com/vipengele/infra/pull/461#discussion_r5119945933"
+      },
+      "pass": 6,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": "docs/THREAT_MODEL.md:99",
+      "reason": "the owner answered agtk: defer on the question",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:99",
+        "docs/THREAT_MODEL.md:83",
+        "docs/THREAT_MODEL.md:100"
+      ],
+      "finding": {
+        "category": "security:threat-model",
+        "failure_scenario": "A committer, or the author of a branch a maintainer has checked out, replaces `recipient` in vault-shop.yaml with their own age key. The maintainer runs `vpg-infra secret set shop KEY --quiet`, or overlooks the key line on stderr. findVault only checks that the recipient is a valid age key, and the value is encrypted to the attacker's key. Once it is pushed, the attacker decrypts it.\n\nHave the owner confirm the wider risk and its condition.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "d61d500c88bd",
+        "issue": "This edit widens an accepted risk. The base accepts that anyone who can commit can replace a secret, `though not read one`. The new text accepts that whoever changes a vault's `recipient` can read every value set from then on. review-notes/threat-model.md requires the owner to confirm a newly accepted risk. The party is a committer to the consumer repository, who already has write access to the vault file. What the risk adds is reading future plaintext.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "07ea7c3cfd1245f86b8cb01e77ca8fc7d4c68dbe",
+        "roots": [
+          5119742334
+        ],
+        "severity": "AMBER",
+        "start_line": 99
+      },
+      "fingerprint": "d61d500c88bd",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": "vipengele/infra#464",
+      "line": 99,
+      "loses": "nothing new: the owner deferred it",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "my2ct73edpzj",
+        "url": "https://github.com/vipengele/infra/pull/461#discussion_r5119945981"
+      },
+      "pass": 6,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": "docs/THREAT_MODEL.md:99",
+      "reason": "the owner answered agtk: defer on the question",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:99",
+        "docs/THREAT_MODEL.md:83",
+        "docs/THREAT_MODEL.md:100"
+      ],
+      "finding": {
+        "category": "security:threat-model",
+        "failure_scenario": "Someone holds administrator rights on the cluster, or root on its node, but not a vault's private key. Once a manifest's secrets are on the cluster they read every value of every namespace. Under the new row a later review treats this as settled, although the owner's merged threat model had not accepted it.\n\nHave the owner confirm this row.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "4c503ebfcb66",
+        "issue": "This edit adds an accepted risk that the base document does not have: cluster administrators and root on a node can read every namespace's secrets. review-notes/threat-model.md makes a newly accepted risk a finding for the owner to confirm. The party already holds administrator or root access on the cluster, so they gain nothing beyond it. ADR 0048 states the same consequence, and no command in this change deploys a secret.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "07ea7c3cfd1245f86b8cb01e77ca8fc7d4c68dbe",
+        "roots": [
+          5119742344
+        ],
+        "severity": "AMBER",
+        "start_line": 100
+      },
+      "fingerprint": "4c503ebfcb66",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": "vipengele/infra#464",
+      "line": 100,
+      "loses": "nothing new: the owner deferred it",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "dj4v3ngbz3ld",
+        "url": "https://github.com/vipengele/infra/pull/461#discussion_r5119946030"
+      },
+      "pass": 6,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": "docs/THREAT_MODEL.md:99",
+      "reason": "the owner answered agtk: defer on the question",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:accepted-risk-widened",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:99",
+        "docs/THREAT_MODEL.md:83",
+        "docs/THREAT_MODEL.md:100"
+      ],
+      "finding": {
+        "category": "security:accepted-risk-widened",
+        "failure_scenario": "A contributor's pull request replaces `recipient:` in vault-shop.yaml with their own valid age1 key, and it is merged unnoticed or an operator checks the branch out. The operator runs `vpg-infra secret set shop PAYMENT_API_KEY < key.txt` (entry point: newSecretSet in source/infra/cmd/vpg-infra/secret.go). findVault only checks that the key is well formed. With piped input the value is read and encrypted straight after the informational line, with no chance to stop. The operator commits the vault, and the contributor decrypts the live credential with their own private key. `validate` passes throughout.\n\nHave the owner confirm the widened risk. Otherwise narrow it with state from outside the checkout: for example, let `secret set` take the expected recipient from the operator (a flag or user-level config) and refuse a mismatch.\n\n<sub>reported by security</sub>",
+        "fingerprint": "de8f0f45ccb9",
+        "issue": "The change rewrites an accepted risk to cover more than the owner accepted. The base document accepts that a committer 'can replace a secret, though not read one'. The new row also accepts that whoever swaps a vault's `recipient` can read every value set afterwards. `secret set` (secret.go:170-175) makes this reachable. It encrypts to whatever key the checkout holds and prints that key on stderr, but asks for no confirmation and has nothing to compare it with. `--quiet` hides the line. Someone who can commit, but could not read secrets, can now read them, so the owner has to confirm this loosening explicitly.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "ee899258305fd5d059200fa8abe90768cfc70421",
+        "roots": [
+          5119912461
+        ],
+        "severity": "RED",
+        "start_line": 99
+      },
+      "fingerprint": "de8f0f45ccb9",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": "vipengele/infra#463",
+      "line": 99,
+      "loses": "nothing new: the owner deferred it",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "2katwqg4z2v2",
+        "url": "https://github.com/vipengele/infra/pull/461#discussion_r5119946102"
+      },
+      "pass": 6,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": "docs/THREAT_MODEL.md:99",
+      "reason": "the owner answered agtk: defer on the question",
+      "risk": null,
+      "severity": "RED",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:99",
+        "docs/THREAT_MODEL.md:83",
+        "docs/THREAT_MODEL.md:100"
+      ],
+      "finding": {
+        "category": "security:threat-model",
+        "failure_scenario": "A user runs `vpg-infra secret init shop` in a CI step or under a recorded terminal session. initVault calls inv.Data with the identity unconditionally, so the AGE-SECRET-KEY is kept in the job log. Anyone with read access to the log can decrypt every value later stored in that namespace's vault.\n\nHave the owner confirm the exception.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "0320e5ffdc14",
+        "issue": "For the owner to confirm: this line loosens the logging rule. The base says credentials are never logged, with no exception. The change adds one for the vault private key that `secret init` writes to standard output. The only safeguard is the instruction not to run it in CI, and the command does not check where its output goes. The person running it already holds the key, but a captured log exposes it to everyone who can read that log. review-notes/threat-model.md names a loosened logging rule as a finding.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "ee899258305fd5d059200fa8abe90768cfc70421",
+        "roots": [
+          5119912464
+        ],
+        "severity": "AMBER",
+        "start_line": 83
+      },
+      "fingerprint": "0320e5ffdc14",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": "vipengele/infra#464",
+      "line": 83,
+      "loses": "nothing new: the owner deferred it",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "l4hsxpktlw25",
+        "url": "https://github.com/vipengele/infra/pull/461#discussion_r5119946159"
+      },
+      "pass": 6,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": "docs/THREAT_MODEL.md:99",
+      "reason": "the owner answered agtk: defer on the question",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:99",
+        "docs/THREAT_MODEL.md:83",
+        "docs/THREAT_MODEL.md:100"
+      ],
+      "finding": {
+        "category": "security:threat-model",
+        "failure_scenario": "Someone who can commit to a branch of a consumer repository replaces `recipient` in vault-shop.yaml with their own age public key. A maintainer checks out that branch and runs `vpg-infra secret set --quiet shop PAYMENT_API_KEY`, or does not notice the changed key. secret.go encrypts the value to v.Recipient from the checkout, and once it is pushed the committer decrypts it with their own private key.\n\nHave the owner confirm the wider acceptance explicitly. If it is not acceptable, close the gap where it starts, for example by always showing the recipient even with `--quiet`.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "2862f4cf9039",
+        "issue": "For the owner to confirm: this edit widens an accepted risk. The base document accepts that a committer can replace a secret, \"though not read one\". The new row also accepts that whoever changes a vault's `recipient` can read every value set from then on. review-notes/threat-model.md says a newly accepted risk is a finding that names what it loosens. The access the writer already holds is commit access to the consumer repository. The gain, reading later secret values, is new compared with the base. The only mitigation is that the person running the command compares a printed key, and `--quiet` hides that line.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "ee899258305fd5d059200fa8abe90768cfc70421",
+        "roots": [
+          5119912468
+        ],
+        "severity": "AMBER",
+        "start_line": 99
+      },
+      "fingerprint": "2862f4cf9039",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": "vipengele/infra#464",
+      "line": 99,
+      "loses": "nothing new: the owner deferred it",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "vc6fowviaasu",
+        "url": "https://github.com/vipengele/infra/pull/461#discussion_r5119946217"
+      },
+      "pass": 6,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": "docs/THREAT_MODEL.md:99",
+      "reason": "the owner answered agtk: defer on the question",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:99",
+        "docs/THREAT_MODEL.md:83",
+        "docs/THREAT_MODEL.md:100"
+      ],
+      "finding": {
+        "category": "security:threat-model",
+        "failure_scenario": "A person given cluster administrator rights to operate one namespace reads the secrets of every other namespace. With this row merged, a later review treats that as settled and does not file it.\n\nHave the owner confirm that the risk and its condition are accepted.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "f00f30382459",
+        "issue": "For the owner to confirm: this row adds a newly accepted risk that the base threat model does not have, namely that cluster administrators and root on the node can read every secret a manifest puts on the cluster. review-notes/threat-model.md says a newly accepted risk is a finding. The access the reader already holds is administrator rights on the cluster or root on its node. ADR 0048 states the same consequence, so this asks for confirmation and is not a claim of a code defect.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "ee899258305fd5d059200fa8abe90768cfc70421",
+        "roots": [
+          5119912474
+        ],
+        "severity": "AMBER",
+        "start_line": 100
+      },
+      "fingerprint": "f00f30382459",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": "vipengele/infra#464",
+      "line": 100,
+      "loses": "nothing new: the owner deferred it",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "ariifcy5h75h",
+        "url": "https://github.com/vipengele/infra/pull/461#discussion_r5119946265"
+      },
+      "pass": 6,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": "docs/THREAT_MODEL.md:99",
+      "reason": "the owner answered agtk: defer on the question",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:accepted-risk-added",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:99",
+        "docs/THREAT_MODEL.md:83",
+        "docs/THREAT_MODEL.md:100"
+      ],
+      "finding": {
+        "category": "security:accepted-risk-added",
+        "failure_scenario": "A person is given administrator rights on the cluster to operate one namespace. They read the secrets of every other namespace on it, although each vault has its own private key held by someone else. A later review that reports this is closed as an accepted risk because of this row.\n\nHave the owner confirm the row, including its condition that every cluster administrator is trusted with every vault's contents.\n\n<sub>reported by security</sub>",
+        "fingerprint": "e51eb5a59456",
+        "issue": "The change adds a new accepted risk to the threat model: cluster administrators, and root on the node, can read every namespace's secrets. ADR 0048 already states this as a consequence, but the base threat model does not list it as accepted. Once it is listed, later findings about it are settled without review. The reader already holds cluster-admin or node root, so the gap gives them nothing beyond that access. The owner should confirm it is worth accepting here.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "ee899258305fd5d059200fa8abe90768cfc70421",
+        "roots": [
+          5119912481
+        ],
+        "severity": "AMBER",
+        "start_line": 100
+      },
+      "fingerprint": "e51eb5a59456",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": "vipengele/infra#464",
+      "line": 100,
+      "loses": "nothing new: the owner deferred it",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "3xiyfhplpxws",
+        "url": "https://github.com/vipengele/infra/pull/461#discussion_r5119946301"
+      },
+      "pass": 6,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": "docs/THREAT_MODEL.md:99",
+      "reason": "the owner answered agtk: defer on the question",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "7035b1856b6eff879944edf5c9511953902c4d6a",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/validate.go:26"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "A manifest lives in a folder such as `secret store/`. The user runs `vpg-infra validate -f \"secret store/vpg-infra.yaml\"` on an invalid manifest. validate.Validate returns `secret store/r.yaml:4: shop/service/api: port: ...`, which has the prefix `secret `. It is not an ArgCountError, so the user sees only `secret: the arguments are not valid; see vpg-infra secret --help...`. None of the reported problems is shown, although the command run was `validate` and its arguments were valid.\n\nGate on the library's usage-error type or exit code (the tests already expect code 2) before looking at the command path, so that errors returned by Run are never rewritten.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "91b5a9eed95c",
+        "issue": "The app-wide error renderer recognises a usage error of the `secret` command only by the text prefix `secret ` or `secret: `. Every error from manifest loading and validation starts with the user's file path, so an ordinary error whose path starts with `secret ` is replaced by the `secret` usage refusal. All the real diagnostics are lost. Medium confidence because I could not read the CLI library to confirm that the renderer also receives errors returned by Run. The function's own comment says it returns \"\" for every other error, which suggests it does.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/app.go",
+        "reviewed_head": "ee899258305fd5d059200fa8abe90768cfc70421",
+        "roots": [
+          5119912485
+        ],
+        "severity": "AMBER",
+        "start_line": 61
+      },
+      "fingerprint": "91b5a9eed95c",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "lands_on": {
+        "commit": "21c0724e408b24de80ca8473358eaa128edeb809",
+        "fingerprints": [
+          "e87842683d1a",
+          "ea773944a5b8"
+        ]
+      },
+      "line": 61,
+      "loses": "validate's diagnostics are hidden",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 6,
+      "path": "source/infra/cmd/vpg-infra/app.go",
+      "reachable_by": "source/infra/cmd/vpg-infra/validate.go:26",
+      "reason": "fixed as the owner directed",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "the secret store folder case in validate_test.go",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:secret-exposure",
+      "commit": "7035b1856b6eff879944edf5c9511953902c4d6a",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/secret.go:456"
+      ],
+      "finding": {
+        "category": "security:secret-exposure",
+        "failure_scenario": "An operator on a slow SSH link runs `vpg-infra secret set shop TLS_KEY 2>set.log` and pastes a PEM private key at the hidden prompt (entry point: readHidden, then askRaw). The paste-mark request goes to set.log, so no markers arrive. `-----BEGIN PRIVATE KEY-----\\r` ends the line and the link stalls for more than 100 ms. The `quiet` timer fires with `more` false, so readLine returns the header line as the value and it is encrypted and stored. The base64 key lines then reach the shell prompt, where they are echoed and executed as commands.\n\nWrite the paste-mark sequences to the terminal being read instead of stderr, or refuse the prompt and ask for piped input when stderr is not a terminal. Also refuse a first line that starts with `-----BEGIN`, since it can never be a complete one-line value.\n\n<sub>reported by security</sub>",
+        "fingerprint": "82b1885a8ae1",
+        "issue": "When the terminal does not mark pastes, a pasted multi-line secret that pauses for more than 100 ms after its first line is accepted as complete. The command stores the first line, restores the terminal and exits. The remaining lines of the secret then arrive at the user's shell, which echoes them, runs them and may save them in its history. The bracketed-paste request is written to stderr (secret.go:456), so redirecting stderr disables the protection even on a terminal that supports it. website/docs/commands/secret.md documents the behaviour, but the command reports success and gives no warning. The user who pastes already holds the secret. The harm is that it silently lands on screen and in the shell history, so the question is whether that is worth closing here.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/secret.go",
+        "reviewed_head": "ee899258305fd5d059200fa8abe90768cfc70421",
+        "roots": [
+          5119912490
+        ],
+        "severity": "AMBER",
+        "start_line": 561
+      },
+      "fingerprint": "82b1885a8ae1",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "data",
+      "issue": null,
+      "lands_on": {
+        "commit": "4a04bb800fb2273b1a9952d3a39ed016c8c386d8",
+        "fingerprints": [
+          "e06dbfe73e3c",
+          "141fceac10a5",
+          "66a6b7bbd8e7",
+          "59e97c8d6f5c"
+        ]
+      },
+      "line": 561,
+      "loses": "a secret is replaced by its first line",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 6,
+      "path": "source/infra/cmd/vpg-infra/secret.go",
+      "reachable_by": "source/infra/cmd/vpg-infra/secret.go:456",
+      "reason": "fixed as the owner directed",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "secret_linux_test.go",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-loosened",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "website/docs/commands/secret.md:34-36",
+        "website/docs/getting-started/pull-requests.md:23",
+        "source/infra/cmd/vpg-infra/secret.go:119-120"
+      ],
+      "finding": {
+        "category": "security:threat-model-loosened",
+        "failure_scenario": "An operator runs `vpg-infra secret init shop` in a CI job or a recorded terminal session. initVault in cmd/vpg-infra/secret.go writes the AGE-SECRET-KEY to stdout without checking the destination, and the log keeps it. Anyone who can read that log can decrypt every value later stored in the vault.\n\nHave the owner confirm the exception to the logging rule.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "2b1648dfd63d",
+        "issue": "The change adds an exception to the output rule \"Never logged: credentials\", which review-notes/threat-model.md requires the owner to confirm. `secret init` prints a vault's private key to the standard output. The only protection against it reaching a log is the instruction never to run it in CI; the command does not check where its output goes. The person running it already holds the key it creates, so the gap is whether anyone else can read the output.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "7035b1856b6eff879944edf5c9511953902c4d6a",
+        "roots": [
+          5119986878
+        ],
+        "severity": "AMBER",
+        "start_line": 83
+      },
+      "fingerprint": "2b1648dfd63d",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 83,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "no workflow, script or action runs secret init; its page says to keep the key out of CI logs",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 6,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "printing the new key once is the command's purpose",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-loosened",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:100"
+      ],
+      "finding": {
+        "category": "security:threat-model-loosened",
+        "failure_scenario": "A person is given administrator rights on the cluster to operate one namespace. They read the secrets of every other namespace. Under the base threat model this was not an accepted risk; with this row a later review treats it as settled.\n\nHave the owner confirm the new accepted risk.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "fb38f04f8293",
+        "issue": "The change adds a newly accepted risk, which review-notes/threat-model.md requires the owner to confirm: cluster administrators and root on the node can read every secret a manifest puts there. Those parties already hold full control of the cluster, so they gain nothing beyond that access. ADR 0048 already records the same consequence. The question is only whether the owner accepts it in the threat model.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "7035b1856b6eff879944edf5c9511953902c4d6a",
+        "roots": [
+          5119986882
+        ],
+        "severity": "AMBER",
+        "start_line": 100
+      },
+      "fingerprint": "fb38f04f8293",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 100,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 6,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "the cluster-administrator risk the owner accepted; that row has not changed",
+      "risk": null,
+      "same_as": "0e37cba5cffa",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:symlink-check-bypass",
+      "commit": null,
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/files.go:98-106"
+      ],
+      "finding": {
+        "category": "security:symlink-check-bypass",
+        "failure_scenario": "The user does `cd ~/link`, where ~/link is a symlink to /data/repo, so $PWD is ~/link. /data/repo is a checkout of an unreviewed branch containing the symlink `up -> /data/other-repo`. They run `vpg-infra secret rm shop KEY -f \"$(git rev-parse --show-toplevel)/up/infra/vpg-infra.yaml\"`, and git prints the physical path /data/repo. openFolder calls checkAbsolute. The last folder `infra` is not itself a symlink, and Rel(\"/home/u/link\", \"/data/repo/up/infra\") is not local, so noSymlink never runs. os.OpenRoot follows `up`, and the vault in /data/other-repo/infra is rewritten. With a physical $PWD the same command is refused. The input is the --file flag (cmd/vpg-infra/validate.go fileFlag), and the symlink comes from the checkout.\n\nResolve the working directory with filepath.EvalSymlinks and compare dir against both the logical and the resolved form, running noSymlink from whichever contains it. Add a test that sets PWD to a symlinked path.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "9f8a8c906b9d",
+        "issue": "checkAbsolute decides whether an absolute --file path lies below the working directory by comparing it textually with os.Getwd(). On Unix, Getwd returns $PWD when that names the current directory, so it can be a path that goes through a symlink. If the user passes the physical path, filepath.Rel yields a `../..` path, IsLocal is false, and only the last folder is checked. A symlink committed in the checkout between the working directory and the manifest folder is then followed for writing. This breaks the THREAT_MODEL.md statement that the commands write \"not through a symlink\" and the documented promise that an absolute path below the current directory is checked from there down. Whoever writes the checkout (a pull request author) can redirect `init`, `secret set`, `secret rm` and `secret init` to a folder outside it that the user can write.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/files.go",
+        "reviewed_head": "7035b1856b6eff879944edf5c9511953902c4d6a",
+        "roots": [
+          5119986883
+        ],
+        "severity": "AMBER",
+        "start_line": 105
+      },
+      "fingerprint": "9f8a8c906b9d",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "ee899258305fd5d059200fa8abe90768cfc70421",
+        "fingerprints": [
+          "f1ee77dbcb8d",
+          "7e18bca0cd6a",
+          "57de893ad6fc",
+          "1a61eb5ad858"
+        ]
+      },
+      "line": 105,
+      "loses": "a symlinked parent redirects a write when the working directory was entered through a symlink",
+      "needs": [
+        {
+          "condition": "$PWD is not the physical path",
+          "line": "source/infra/cmd/vpg-infra/files.go:98"
+        },
+        {
+          "condition": "--file is the physical absolute path",
+          "line": "source/infra/cmd/vpg-infra/files.go:103"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "asked",
+      "pass": 6,
+      "path": "source/infra/cmd/vpg-infra/files.go",
+      "reachable_by": "website/docs/commands/secret.md:20",
+      "reason": "a redesign of the symlink check did not close it",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:symlink-following",
+      "commit": null,
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/files.go:98-106"
+      ],
+      "finding": {
+        "category": "security:symlink-following",
+        "failure_scenario": "A pull request commits `deploy` as a symlink to `../other-project`, a sibling checkout on the maintainer's machine that has an `infra/` folder. From their home directory the maintainer runs `vpg-infra secret rm shop KEY -f /home/u/repo/deploy/infra/vpg-infra.yaml`. The `--file` value enters at source/infra/cmd/vpg-infra/validate.go:13. `notSymlink` passes because `infra` is a real folder. `filepath.Rel` gives `repo/deploy/infra` when cwd is /home/u, which is caught, but from any other cwd such as /tmp it gives a `..` path, so checkAbsolute returns nil. os.OpenRoot follows `deploy`, and the command rewrites the vault of the other project and reports success under the reviewed repository's path. `init` and `secret init` create files there in the same way.\n\nFor an absolute path outside the working directory, walk the parents with the existing `notSymlink` and refuse a symlink at or below the enclosing checkout root, the nearest ancestor holding `.git`. System links such as /tmp above it stay allowed. Otherwise, state the exception in docs/THREAT_MODEL.md for the owner to accept.\n\n<sub>reported by security</sub>",
+        "fingerprint": "400f575b6217",
+        "issue": "For an absolute `--file` outside the working directory, only the last folder is checked for being a symlink, and any symlinked parent is followed silently. A symlink committed in an untrusted checkout therefore redirects the writes of `init`, `secret init`, `secret set` and `secret rm` out of that checkout. The threat model this change adds says without qualification that the commands write 'only inside the manifest's folder and not through a symlink'. That is untrue here, and only the website states the exception. The committer gains control over where files are created or changed on the user's machine, though not over the content, and no secret is exposed.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/files.go",
+        "reviewed_head": "7035b1856b6eff879944edf5c9511953902c4d6a",
+        "roots": [
+          5119986884
+        ],
+        "severity": "AMBER",
+        "start_line": 106
+      },
+      "fingerprint": "400f575b6217",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "ee899258305fd5d059200fa8abe90768cfc70421",
+        "fingerprints": [
+          "f1ee77dbcb8d",
+          "7e18bca0cd6a",
+          "57de893ad6fc",
+          "1a61eb5ad858"
+        ]
+      },
+      "line": 106,
+      "loses": "a symlinked parent redirects a write for an absolute path outside the working directory",
+      "needs": [
+        {
+          "condition": "the symlink's target holds a usable folder",
+          "line": "source/infra/cmd/vpg-infra/files.go:89"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "asked",
+      "pass": 6,
+      "path": "source/infra/cmd/vpg-infra/files.go",
+      "reachable_by": "website/docs/commands/secret.md:20",
+      "reason": "a redesign of the symlink check did not close it",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/internal/validate/validate.go:253-273"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "A cloud manifest declares namespace `shop` (manifest A) and namespace `blog` (manifest B), both with `domains: [shop.example.com]`. `vpg-infra validate` (cmd/vpg-infra/validate.go) reports it valid, because cloud() checks only the name and the manifest id. Manifests A and B each declare a service on shop.example.com with `public_paths: [/v1/**]`, and each passes alone because the overlap check in services() compares services of one manifest only. All three manifests pass, yet a request to /v1/x has two destinations.\n\nReport a domain already claimed by another namespace in cloud(). If sharing is intended, state in namespace.md that overlaps across namespaces are not checked.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "e31127de514d",
+        "issue": "The cloud manifest check does not notice two namespaces that list the same domain. services() enforces that services sharing a domain have disjoint public paths because \"a request must have one destination\", but it sees only one manifest. Two namespaces owned by different manifests can both claim a domain, and nothing reports the conflict although the cloud manifest holds both claims. Whether sharing a domain across namespaces is intended is not stated. The \"What is not compared\" section of website/docs/resources/namespace.md does not mention it either.",
+        "origin": "introduced",
+        "path": "source/infra/internal/validate/validate.go",
+        "reviewed_head": "7035b1856b6eff879944edf5c9511953902c4d6a",
+        "roots": [
+          5119986886
+        ],
+        "severity": "AMBER",
+        "start_line": 130
+      },
+      "fingerprint": "e31127de514d",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 130,
+      "loses": "two manifests sharing a domain pass with overlapping paths, against the documented rule",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 6,
+      "path": "source/infra/internal/validate/validate.go",
+      "reachable_by": "website/docs/resources/service.md:77",
+      "reason": "the documented rule was wider than the check",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none: documentation",
+      "tracked": null
     }
   ],
   "max": 7,
-  "open": {
-    "head": "4a760cde38ea646e2214c963e94591554f4ad1ae",
-    "pass": 6,
-    "review_base": "ee899258305fd5d059200fa8abe90768cfc70421",
-    "started": "2027-01-02T01:25:00Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "2083bcbc182c85bb91eb84c8283c35fecd19d68e",
   "phase": "pr",
   "questions": [
@@ -3023,6 +3844,38 @@
         "f00f30382459"
       ],
       "warnings": []
+    },
+    {
+      "commits": [
+        "7035b1856b6eff879944edf5c9511953902c4d6a",
+        "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc"
+      ],
+      "fingerprints": [
+        "0320e5ffdc14",
+        "2862f4cf9039",
+        "2b1648dfd63d",
+        "400f575b6217",
+        "4c503ebfcb66",
+        "82b1885a8ae1",
+        "91b5a9eed95c",
+        "9cfa3d0c7fd6",
+        "9f8a8c906b9d",
+        "d61d500c88bd",
+        "de8f0f45ccb9",
+        "e31127de514d",
+        "e51eb5a59456",
+        "f00f30382459",
+        "fb38f04f8293"
+      ],
+      "head_after": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
+      "head_before": "4a760cde38ea646e2214c963e94591554f4ad1ae",
+      "pass": 6,
+      "recorded": "2027-01-02T01:38:34Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": [
+        "e31127de514d: fixed by 294fc44bf2c6, which touches none of source/infra/internal/validate/validate.go"
+      ]
     }
   ],
   "unreliable": null,
