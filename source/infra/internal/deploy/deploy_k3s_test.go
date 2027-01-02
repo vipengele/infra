@@ -63,7 +63,7 @@ func TestK3sDeployAppliesAndRemoves(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, report)
 	for _, o := range []kube.Object{namespace, role, widget, first, second, widgets()} {
-		assert.False(t, gone(t, cluster, o), describe(o))
+		assert.False(t, gone(t, cluster, o), Describe(o))
 	}
 
 	report, err = cluster.deploy(t.Context(), manifestID, rendered(namespace, first))
@@ -74,7 +74,7 @@ func TestK3sDeployAppliesAndRemoves(t *testing.T) {
 	}, described(report.Removed))
 	assert.Empty(t, report.Kept)
 	for _, o := range []kube.Object{role, widget, second, widgets()} {
-		assert.True(t, gone(t, cluster, o), describe(o))
+		assert.True(t, gone(t, cluster, o), Describe(o))
 	}
 	assert.False(t, gone(t, cluster, first))
 }

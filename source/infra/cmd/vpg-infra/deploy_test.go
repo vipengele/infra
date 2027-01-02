@@ -1,0 +1,156 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.vipengele.org/update"
+	"k8s.io/client-go/rest"
+
+	"go.vipengele.org/infra/v6/internal/resource"
+	"go.vipengele.org/infra/v6/internal/secretstore"
+)
+
+const cloudCluster = `kind: cluster
+name: main
+base_domain: example.com
+backups:
+  endpoint: https://s3.example.com
+  bucket: example-backups
+  access_key_id: vault:A
+  secret_access_key: vault:A
+`
+
+// newCloud writes a cloud manifest whose global vault has the recipient returned
+// with the entry file and the private key.
+func newCloud(t *testing.T, more map[string]string) (entry, identity string) {
+	t.Helper()
+	identity, recipient, err := secretstore.GenerateIdentity()
+	require.NoError(t, err)
+	armored, err := secretstore.Encrypt([]byte("v"), recipient)
+	require.NoError(t, err)
+	vault := "kind: vault\nnamespace: global\nrecipient: " + recipient + "\nsecrets:\n  A: |\n"
+	for _, line := range strings.Split(strings.TrimSpace(armored), "\n") {
+		vault += "    " + line + "\n"
+	}
+	files := map[string]string{"vault-global.yaml": vault, "v-cluster.yaml": cloudCluster}
+	for name, content := range more {
+		files[name] = content
+	}
+	return newManifest(t, files), identity
+}
+
+func gitCommit(t *testing.T, dir string) {
+	t.Helper()
+	for _, args := range [][]string{
+		{"init", "-q"},
+		{"add", "-A"},
+		{"-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "c"},
+	} {
+		out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+		require.NoError(t, err, string(out))
+	}
+}
+
+// runConnected runs the App with stdin, connecting to clusters through connect.
+func runConnected(t *testing.T, connect connectFunc, source update.Source, stdin string, args ...string) (int, string, string) {
+	t.Helper()
+	return runApp(t, appOptions{
+		Connect: connect,
+		Update: func(c *update.Config) {
+			c.StateDir = t.TempDir()
+			c.IsTerminal = func() bool { return false }
+			c.Source = source
+		},
+	}, stdin, args...)
+}
+
+// noConnection fails the test when a command reaches for a cluster.
+func noConnection(t *testing.T) connectFunc {
+	return func(context.Context, resource.Cluster) (*rest.Config, func(), error) {
+		t.Error("the command connected to the cluster")
+		return nil, nil, errors.New("no connection")
+	}
+}
+
+func TestDeployRefusesBeforeItConnects(t *testing.T) {
+	refused := func(t *testing.T, entry, want string) {
+		t.Helper()
+		code, _, stderr := runConnected(t, noConnection(t), nil, "", "deploy", "-f", entry)
+		assert.NotZero(t, code)
+		assert.Contains(t, stderr, want)
+	}
+	change := func(t *testing.T, entry, name, content string) {
+		t.Helper()
+		require.NoError(t, os.WriteFile(filepath.Join(filepath.Dir(entry), name), []byte(content), 0o600))
+	}
+
+	t.Run("invalid manifest", func(t *testing.T) {
+		entry := newManifest(t, map[string]string{"v.yaml": "kind: nothing\n"})
+		refused(t, entry, "unknown kind")
+	})
+	t.Run("infra manifest", func(t *testing.T) {
+		entry := newManifest(t, map[string]string{"v.yaml": "kind: database\nname: orders\nnamespace: shop\nserver: global/postgres/main\n"})
+		refused(t, entry, "not yet supported")
+	})
+	t.Run("no git checkout", func(t *testing.T) {
+		entry, _ := newCloud(t, nil)
+		refused(t, entry, "not in a git checkout")
+	})
+	t.Run("uncommitted change", func(t *testing.T) {
+		entry, _ := newCloud(t, nil)
+		gitCommit(t, filepath.Dir(entry))
+		change(t, entry, "v-cluster.yaml", cloudCluster+"# changed\n")
+		refused(t, entry, "uncommitted or untracked")
+	})
+	t.Run("untracked file", func(t *testing.T) {
+		entry, _ := newCloud(t, nil)
+		gitCommit(t, filepath.Dir(entry))
+		change(t, entry, "new.txt", "x")
+		refused(t, entry, "new.txt")
+	})
+	t.Run("deleted file", func(t *testing.T) {
+		entry, _ := newCloud(t, map[string]string{"v-gone.yaml": ""})
+		gitCommit(t, filepath.Dir(entry))
+		require.NoError(t, os.Remove(filepath.Join(filepath.Dir(entry), "v-gone.yaml")))
+		refused(t, entry, "v-gone.yaml")
+	})
+	t.Run("ignored file", func(t *testing.T) {
+		entry, _ := newCloud(t, map[string]string{".gitignore": "v-cluster.yaml\n"})
+		gitCommit(t, filepath.Dir(entry))
+		refused(t, entry, "a file of the manifest is not committed")
+	})
+}
+
+func TestVaultKeySetRefusesWithoutShowingTheKey(t *testing.T) {
+	entry, _ := newCloud(t, nil)
+	other, _, err := secretstore.GenerateIdentity()
+	require.NoError(t, err)
+
+	for name, tc := range map[string]struct {
+		stdin, want string
+		args        []string
+	}{
+		"another vault's key": {other, "not the one of the vault's recipient", []string{"global"}},
+		"not a key":           {"AGE-SECRET-KEY-1NOPE", "does not hold a vault key", []string{"global"}},
+		"unknown namespace":   {other, "declares no such namespace", []string{"AGE-SECRET-KEY-1NOPE"}},
+		"key as a flag":       {"", vaultUsageRefusal, []string{"global", "--AGE-SECRET-KEY-1NOPE"}},
+		"key as the file":     {other, "cannot be opened", []string{"global", "-fAGE-SECRET-KEY-1NOPE"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			args := append([]string{"vault", "key", "set", "-f", entry}, tc.args...)
+			code, stdout, stderr := runConnected(t, noConnection(t), nil, tc.stdin, args...)
+			assert.NotZero(t, code)
+			assert.Contains(t, stderr, tc.want)
+			assert.NotContains(t, stdout+stderr, "AGE-SECRET-KEY-1NOPE")
+			assert.NotContains(t, stdout+stderr, other)
+		})
+	}
+}

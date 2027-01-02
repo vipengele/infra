@@ -174,7 +174,7 @@ func (c *Cluster) lock(ctx context.Context, manifestID string, client Client) (*
 			return l, nil
 		case absent && apierrors.IsNotFound(err):
 			// The first deploy of the cloud manifest applies this namespace only later.
-			if err := c.createNamespace(ctx); err != nil {
+			if err := c.createNamespace(ctx, kube.Namespace); err != nil {
 				return nil, err
 			}
 		case !apierrors.IsConflict(err) && !apierrors.IsAlreadyExists(err):
@@ -183,17 +183,17 @@ func (c *Cluster) lock(ctx context.Context, manifestID string, client Client) (*
 	}
 }
 
-func (c *Cluster) createNamespace(ctx context.Context) error {
+func (c *Cluster) createNamespace(ctx context.Context, name string) error {
 	namespaces, err := c.resource(namespaceKind.WithVersion("v1"), "")
 	if err != nil {
 		return err
 	}
 	o := &unstructured.Unstructured{}
 	o.SetGroupVersionKind(namespaceKind.WithVersion("v1"))
-	o.SetName(kube.Namespace)
+	o.SetName(name)
 	_, err = namespaces.Create(ctx, o, metav1.CreateOptions{FieldManager: fieldManager})
 	if err != nil && !apierrors.IsAlreadyExists(err) {
-		return fmt.Errorf("create the namespace %s: %w", kube.Namespace, err)
+		return fmt.Errorf("create the namespace %s: %w", name, err)
 	}
 	return nil
 }

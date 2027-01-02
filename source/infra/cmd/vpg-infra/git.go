@@ -1,0 +1,79 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// commitTime returns the committer time of HEAD of the git checkout that holds
+// the manifest at entry, whose included files are files. That time must describe
+// what is deployed, so it refuses a manifest's folder with uncommitted or
+// untracked changes, and a file that git does not track, as an ignored one. The
+// whole folder counts, because a deleted file leaves no name among files.
+func commitTime(ctx context.Context, entry string, files []string) (time.Time, error) {
+	dir, err := filepath.Abs(filepath.Dir(entry))
+	if err != nil {
+		return time.Time{}, err
+	}
+	// git knows a file by where it is, not by the symlinks that lead there.
+	real, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if out, err := git(ctx, real, "rev-parse", "--is-inside-work-tree"); err != nil || out != "true\n" {
+		return time.Time{}, errors.Join(errors.New("the manifest is not in a git checkout: deploy from one, which tells which commit is deployed"), err)
+	}
+	changed, err := git(ctx, real, "status", "--porcelain", "--untracked-files=all", "--", ".")
+	if err != nil {
+		return time.Time{}, err
+	}
+	if changed != "" {
+		return time.Time{}, fmt.Errorf("the manifest's folder has uncommitted or untracked files; commit them first:\n%s", strings.TrimSuffix(changed, "\n"))
+	}
+	args := []string{"ls-files", "--error-unmatch", "--"}
+	for _, f := range append([]string{entry}, files...) {
+		name, err := filepath.Rel(filepath.Dir(entry), f)
+		if err != nil {
+			return time.Time{}, err
+		}
+		target, err := filepath.EvalSymlinks(filepath.Join(real, name))
+		if err != nil {
+			return time.Time{}, err
+		}
+		if name, err = filepath.Rel(real, target); err != nil {
+			return time.Time{}, err
+		}
+		args = append(args, name)
+	}
+	if _, err := git(ctx, real, args...); err != nil {
+		return time.Time{}, fmt.Errorf("a file of the manifest is not committed: %w", err)
+	}
+	out, err := git(ctx, real, "log", "-1", "--format=%ct", "HEAD")
+	if err != nil {
+		return time.Time{}, fmt.Errorf("read the commit of the manifest: %w", err)
+	}
+	seconds, err := strconv.ParseInt(strings.TrimSpace(out), 10, 64)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("read the commit time of the manifest: %w", err)
+	}
+	return time.Unix(seconds, 0), nil
+}
+
+// git runs git in dir and returns its output. It writes nothing to the checkout.
+func git(ctx context.Context, dir string, args ...string) (string, error) {
+	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir, "--no-optional-locks", "--literal-pathspecs"}, args...)...)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return "", fmt.Errorf("git %s: %w: %s", args[0], err, strings.TrimSpace(stderr.String()))
+	}
+	return string(out), nil
+}

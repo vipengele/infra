@@ -29,6 +29,8 @@ type appOptions struct {
 	// so it reaches both "vpg-infra update" and the background check.
 	// Tests set its seams: HTTPClient, StateDir, Now, IsTerminal and Getenv.
 	Update func(*update.Config)
+	// Connect, when set, replaces the SSH connection to a cluster.
+	Connect connectFunc
 }
 
 // info is the build information "vpg-infra version" prints: the running
@@ -46,37 +48,49 @@ func (b buildInfo) info() buildinfo.Info {
 	return info
 }
 
-// secretUsageRefusal replaces a usage error of a "secret" command, which can
-// quote an argument.
-const secretUsageRefusal = "secret: the arguments are not valid; see vpg-infra secret --help. " +
-	"A value is read from the standard input, never from an argument"
+// The refusals below replace a usage error of a command that handles a secret,
+// which can quote an argument.
+const (
+	secretUsageRefusal = "secret: the arguments are not valid; see vpg-infra secret --help. " +
+		"A value is read from the standard input, never from an argument"
+	vaultUsageRefusal = "vault: the arguments are not valid; see vpg-infra vault --help. " +
+		"A key is read from the standard input, never from an argument"
+)
 
-// renderSecretUsageError returns secretUsageRefusal for every usage error of a
-// "secret" command except a wrong argument count, whose message holds only
-// numbers. An unknown subcommand, or a value parsed as a flag or a flag's value,
-// is quoted by its message. It returns "" for every other error.
+// renderSecretUsageError returns the refusal of "secret" or "vault" for every
+// usage error of their commands except a wrong argument count, whose message holds
+// only numbers. An unknown subcommand, or a value parsed as a flag or a flag's
+// value, is quoted by its message. It returns "" for every other error.
 func renderSecretUsageError(err error) string {
-	// The message of a usage error starts with the path of its command and a colon.
-	// Without the colon, the error of another command that starts with a file path, as
-	// in "secret store/vpg-infra.yaml:3: ...", would match.
-	secret := newSecret()
-	msg := err.Error()
-	if !strings.HasPrefix(msg, secret.Name+": ") &&
-		!slices.ContainsFunc(secret.Commands, func(c *spec.Command) bool {
-			return strings.HasPrefix(msg, secret.Name+" "+c.Name+": ")
-		}) {
+	var refusal string
+	switch msg := err.Error(); {
+	case usageErrorOf(msg, "", newSecret()):
+		refusal = secretUsageRefusal
+	case usageErrorOf(msg, "", newVault(nil)):
+		refusal = vaultUsageRefusal
+	default:
 		return ""
 	}
 	var count *spec.ArgCountError
 	if errors.As(err, &count) {
 		return ""
 	}
-	return secretUsageRefusal
+	return refusal
+}
+
+// usageErrorOf reports whether msg is of a usage error of c or of a command below
+// it. Such a message starts with the path of its command and a colon. Without the
+// colon, the error of another command that starts with a file path, as in "secret
+// store/vpg-infra.yaml:3: ...", would match.
+func usageErrorOf(msg, parent string, c *spec.Command) bool {
+	path := parent + c.Name
+	return strings.HasPrefix(msg, path+": ") ||
+		slices.ContainsFunc(c.Commands, func(sub *spec.Command) bool { return usageErrorOf(msg, path+" ", sub) })
 }
 
 // newApp returns the App: vpg-infra's identity, build information,
 // standard flags (JSON output and logging among them) and directory layout, the
-// "update", "init", "secret" and "validate" commands, and the background update
+// "update", "init", "secret", "validate", "deploy" and "vault" commands, and the background update
 // check around every command. The root, its standard flags and the "version" and
 // "completion" commands belong to the App.
 func newApp(b buildInfo, opts appOptions) *vcli.App {
@@ -108,5 +122,10 @@ func newApp(b buildInfo, opts appOptions) *vcli.App {
 	app.Add(newInit())
 	app.Add(newSecret())
 	app.Add(newValidate())
+	if opts.Connect == nil {
+		opts.Connect = connectSSH
+	}
+	app.Add(newDeploy(base, opts.Connect))
+	app.Add(newVault(opts.Connect))
 	return app
 }

@@ -310,7 +310,7 @@ func rendered(objects ...kube.Object) []kube.Result {
 func described(objects []kube.Object) []string {
 	var out []string
 	for _, o := range objects {
-		out = append(out, describe(o))
+		out = append(out, Describe(o))
 	}
 	return out
 }
@@ -319,7 +319,7 @@ func described(objects []kube.Object) []string {
 func reasons(kept []Kept) map[string]string {
 	out := map[string]string{}
 	for _, k := range kept {
-		out[describe(k.Object)] = describe(k.Protected)
+		out[Describe(k.Object)] = Describe(k.Protected)
 	}
 	return out
 }

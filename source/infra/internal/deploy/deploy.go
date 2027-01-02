@@ -138,10 +138,10 @@ func check(manifestID string, results []kube.Result) error {
 	for _, result := range results {
 		for _, o := range result.Objects {
 			if o.GetLabels()[kube.LabelManifest] != manifestID {
-				return fmt.Errorf("%s does not carry the id of the manifest", describe(o))
+				return fmt.Errorf("%s does not carry the id of the manifest", Describe(o))
 			}
 			if !kinds[o.GroupVersionKind()] {
-				return fmt.Errorf("%s is of a kind that no component manages", describe(o))
+				return fmt.Errorf("%s is of a kind that no component manages", Describe(o))
 			}
 		}
 	}
@@ -156,15 +156,15 @@ func (c *Cluster) apply(ctx context.Context, objects []kube.Object) (map[key]boo
 		for _, o := range objects {
 			client, err := c.resource(o.GroupVersionKind(), o.GetNamespace())
 			if err != nil {
-				return fmt.Errorf("apply %s: %w", describe(o), err)
+				return fmt.Errorf("apply %s: %w", Describe(o), err)
 			}
 			// Force takes back a field that was changed by hand.
 			got, err := client.Apply(ctx, o.GetName(), o, metav1.ApplyOptions{FieldManager: fieldManager, Force: true})
 			if err != nil {
-				return fmt.Errorf("apply %s: %w", describe(o), err)
+				return fmt.Errorf("apply %s: %w", Describe(o), err)
 			}
 			if got.GetDeletionTimestamp() != nil {
-				return fmt.Errorf("apply %s: it is being deleted: deploy again once it is gone", describe(o))
+				return fmt.Errorf("apply %s: it is being deleted: deploy again once it is gone", Describe(o))
 			}
 			applied[keyOf(got)] = true
 		}
@@ -177,7 +177,7 @@ func (c *Cluster) apply(ctx context.Context, objects []kube.Object) (map[key]boo
 	}
 	for _, o := range definitions {
 		if err := c.awaitDefinition(ctx, o); err != nil {
-			return nil, fmt.Errorf("wait for %s: %w", describe(o), err)
+			return nil, fmt.Errorf("wait for %s: %w", Describe(o), err)
 		}
 	}
 	kube.SortForApply(rest)
@@ -291,7 +291,7 @@ func (c *Cluster) protected(ctx context.Context, o kube.Object) (kube.Object, er
 func (c *Cluster) remove(ctx context.Context, o kube.Object) error {
 	client, err := c.resource(o.GroupVersionKind(), o.GetNamespace())
 	if err != nil {
-		return fmt.Errorf("remove %s: %w", describe(o), err)
+		return fmt.Errorf("remove %s: %w", Describe(o), err)
 	}
 	// An object of the same name created since is not the one that was examined.
 	uid, background := o.GetUID(), metav1.DeletePropagationBackground
@@ -300,7 +300,7 @@ func (c *Cluster) remove(ctx context.Context, o kube.Object) error {
 		PropagationPolicy: &background,
 	})
 	if err != nil && !apierrors.IsNotFound(err) {
-		return fmt.Errorf("remove %s: %w", describe(o), err)
+		return fmt.Errorf("remove %s: %w", Describe(o), err)
 	}
 	return nil
 }
@@ -347,6 +347,7 @@ func keyOf(o kube.Object) key {
 	return key{o.GroupVersionKind().GroupKind(), o.GetNamespace(), o.GetName()}
 }
 
-func describe(o kube.Object) string {
+// Describe names an object as its kind, namespace and name.
+func Describe(o kube.Object) string {
 	return o.GetKind() + " " + strings.TrimPrefix(o.GetNamespace()+"/"+o.GetName(), "/")
 }

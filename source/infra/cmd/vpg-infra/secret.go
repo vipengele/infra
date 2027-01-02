@@ -283,14 +283,8 @@ type vault struct{ resource.Vault }
 
 // vaultsOf returns the vault documents of namespace in the manifest at file.
 func vaultsOf(file, namespace string) ([]manifest.Resource, error) {
-	// A value typed as -f<value> becomes the path, and the errors of manifest.Load
-	// show it.
-	if _, err := os.Stat(file); err != nil {
-		var pe *fs.PathError
-		if errors.As(err, &pe) {
-			err = pe.Err
-		}
-		return nil, fmt.Errorf("the manifest's entry file (--file) cannot be opened: %w", err)
+	if err := statEntry(file); err != nil {
+		return nil, err
 	}
 	m, err := manifest.Load(file)
 	if err != nil {
@@ -300,6 +294,20 @@ func vaultsOf(file, namespace string) ([]manifest.Resource, error) {
 		at, ok := r.Doc.At("namespace")
 		return r.Kind != resource.KindVault || !ok || at.Literal() != namespace
 	}), nil
+}
+
+// statEntry is an error, which does not show file, when file cannot be opened. A
+// value typed as -f<value> becomes the path, and the errors of manifest.Load show
+// it.
+func statEntry(file string) error {
+	if _, err := os.Stat(file); err != nil {
+		var pe *fs.PathError
+		if errors.As(err, &pe) {
+			err = pe.Err
+		}
+		return fmt.Errorf("the manifest's entry file (--file) cannot be opened: %w", err)
+	}
+	return nil
 }
 
 func findVault(file, namespace string) (vault, error) {
