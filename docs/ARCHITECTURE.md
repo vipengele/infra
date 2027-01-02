@@ -52,7 +52,7 @@ flowchart LR
 | `internal/resource` | one type per kind of resource, and the checks of each on its own | `manifest`, `yamldoc`, `pathglob`, `secretstore` |
 | `internal/validate` | the checks that span resources, and the difference between a cloud and an infra manifest | `manifest`, `resource`, `yamldoc`, `pathglob`, `granttemplate`, `kube` |
 | `internal/kube` | the contract between the deploy engine and the components: objects, labels, apply order, the caller record | `resource`, `k8s.io/apimachinery` |
-| `internal/namespaces` | the component of namespaces: `global` and `vpg-infra` for the cloud manifest | `kube`, `resource`, `validate`, `k8s.io/apimachinery` |
+| `internal/namespaces` | the component of namespaces. For the cloud manifest: `global`, `vpg-infra` and each declared namespace, with its quota, its container defaults, the network policies and the admission policies. It reads the addresses of the cluster's nodes | `kube`, `resource`, `validate`, `k8s.io/apimachinery` |
 | `internal/postgresql` | the component of PostgreSQL, which renders nothing | `kube` |
 | `internal/k3stest` | the throwaway cluster of the tests with the build tag `k3s`: `cluster.sh` installs it, the package connects to it | `k8s.io/client-go`, `k8s.io/apimachinery` |
 | `schemas` | JSON schemas that describe the resource documents to editors; `validate` does not read them | nothing |
@@ -81,6 +81,29 @@ installer, and `website/` is the user documentation.
   (`TestBaseLooksUpReleasesWithoutAToken`)
 - **Invariant:** the secrets a tool consumes for itself live in the store's reserved namespace, never
   under a service. (rule `reserved-secrets-live-outside-service-namespace`)
+- **Invariant:** the network of a declared namespace is closed in both directions, and no address a node
+  reports is open to it, once k3s has applied
+  a pod's policies, except on ports 30000 to 32767, which k3s always admits
+  ([threat model](THREAT_MODEL.md#the-cluster)). (`TestNamespacesAreIsolated`, with the build tag `k3s`)
+- **Invariant:** an admission policy that cannot be evaluated refuses the request.
+
+## What the cluster must have
+
+The objects `internal/namespaces` renders confine a namespace only on a cluster set up as follows. What they
+refuse is in the [threat model](THREAT_MODEL.md#the-cluster).
+
+| Requirement | Without it |
+|---|---|
+| Traefik in the namespace `traefik`, Linkerd in `linkerd`, CloudNativePG in `cnpg-system` | the network policies refuse their traffic |
+| cert-manager running as the service account `cert-manager` of the namespace `cert-manager` | the admission policies refuse the TLS secrets and challenge routes it writes |
+| Linkerd installed with its CNI plugin | the `restricted` level refuses the init container of a meshed pod |
+| Traefik with `providers.kubernetesCRD.safeNaming: true` | the `<namespace>-<name>` names of two namespaces can collide |
+| A ClusterIssuer named `letsencrypt`, whose HTTP-01 solver, if it has one, sets `serviceType: ClusterIP`; a DNS-01 solver needs no Service | no certificate is issued: the policies refuse the `NodePort` Service a solver creates by default |
+| The database pods of `global` outside the mesh | a meshed pod is reached on the port of its proxy, which the network policies refuse |
+| Each node reporting its public IP address | the pods of a declared namespace can reach the node at that address |
+| On each node, an always-on firewall rule, set by server setup and not by this tool, that stops pods reaching the cloud metadata service (169.254.0.0/16), the processes of the nodes that pods have no reason to call, and private addresses outside the cluster's own pod and service ranges, except those a system pod needs, such as the DNS resolver that cluster DNS forwards to. The rule cannot tell pods apart, so each exception applies to every pod | a new pod reaches them before its network policies apply |
+| Permission to list nodes for whoever deploys the cloud manifest | the namespaces cannot be rendered |
+| No PriorityClass with `globalDefault: true` | the API server gives every pod that class, and the priority-class policy refuses every pod of the declared namespaces |
 
 ## Boundaries
 
