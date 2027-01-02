@@ -46,6 +46,7 @@ func TestSetEntry(t *testing.T) {
 		"replace beside a shallow comment":  {"s:\n  K: |\n      old\n    # c\n  B: x\n", "s:\n  K: |\n" + "      -----BEGIN-----\n      ab+/=\n      -----END-----\n" + "    # c\n  B: x\n"},
 		"replace with an indent digit":      {"s:\n  K: |1-\n     old\n   old\n  B: x\n", "s:\n  K: |\n   -----BEGIN-----\n   ab+/=\n   -----END-----\n  B: x\n"},
 		"replace with a hash in the text":   {"s:\n  K: |\n    # not a comment\n  B: x\n", "s:\n  K: |\n" + body + "  B: x\n"},
+		"replace an empty block scalar":     {"s:\n  K: |\n  B: x\n", "s:\n  K: |\n" + body + "  B: x\n"},
 		"replace in braces":                 {"s: {A: 1, K: 'a, ''}', B: 2} # c\n", "s: {A: 1, K: " + flow + ", B: 2} # c\n"},
 
 		"add last":                           {"s:\n  # a\n  A: |\n    x\n  # foot\n\nend: 1\n", "s:\n  # a\n  A: |\n    x\n  K: |\n" + body + "  # foot\n\nend: 1\n"},
@@ -56,6 +57,7 @@ func TestSetEntry(t *testing.T) {
 		"add to nothing":                     {"s: # c\n# d\nend: 1\n", "s: # c\n  K: |\n" + body + "# d\nend: 1\n"},
 		"add to nothing at the end":          {"s:", "s:\n  K: |\n" + body},
 		"add to null":                        {"s: ~\n", "s:\n  K: |\n" + body},
+		"add after an empty first line":      {"\ns:\n  A: x\n", "\ns:\n  A: x\n  K: |\n" + body},
 		"add in braces":                      {"s: {A: 1}\n", "s: {K: " + flow + ", A: 1}\n"},
 		"add to empty braces in braces":      {"{a: 1, s: {}}\n", "{a: 1, s: {K: " + flow + "}}\n"},
 		"add to null in braces":              {"{a: 1, s: }\n", "{a: 1, s: {K: " + flow + "}}\n"},
@@ -84,6 +86,7 @@ func TestRemoveEntry(t *testing.T) {
 		"only":                   {"s: # c\n  # k\n  K: |\n    x\nend: 1\n", "s: {} # c\n  # k\nend: 1\n"},
 		"only, quoted names":     {"\"s\" :\n  'K': x\n", "\"s\" : {}\n"},
 		"in braces":              {"s: {A: 1, K: 'x', B: 2}\n", "s: {A: 1, B: 2}\n"},
+		"first in braces":        {"s: {K: 'x' , A: 1}\n", "s: {A: 1}\n"},
 		"last in braces":         {"s: {A: 1, K: \"x\" }\n", "s: {A: 1 }\n"},
 		"only in braces":         {"s: {K: x}\n", "s: {}\n"},
 	} {
@@ -183,10 +186,30 @@ func TestEditsAreRefused(t *testing.T) {
 	assert.ErrorContains(t, err, "no such entry")
 	_, err = edit(t, "s:\n  A: x\n", "K", "no newline")
 	assert.Error(t, err, "a literal block would add a newline to the value")
+	_, err = edit(t, "s:\n  A: x\n", "K", "s3cret\x01\n")
+	require.ErrorIs(t, err, errForm, "a literal block cannot hold a control character")
+	assert.NotContains(t, err.Error(), "s3cret")
 }
 
 func TestSetEntryQuotesANameYAMLReadsAsSomethingElse(t *testing.T) {
 	out, err := edit(t, "s: {}\n", "null", "x\n")
 	require.NoError(t, err)
 	assert.Equal(t, "s:\n  \"null\": |\n    x\n", out)
+}
+
+func TestRemovalsAreRefused(t *testing.T) {
+	for name, src := range map[string]string{
+		"anchored entry":   "s:\n  A: &a s3cret\n  K: x\n",
+		"nested mapping":   "s:\n  K:\n    a: s3cret\n",
+		"list in braces":   "s: {A: 1, K: [s3cret]}\n",
+		"explicit key":     "s:\n  ? K\n  : s3cret\n",
+		"plain over lines": "s:\n  K: s3cret\n    s3cret\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			out, err := edit(t, src, "K", "")
+			require.ErrorIs(t, err, errForm)
+			assert.Empty(t, out)
+			assert.NotContains(t, err.Error(), "s3cret")
+		})
+	}
 }

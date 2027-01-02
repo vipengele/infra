@@ -20,6 +20,7 @@ func TestValidateExitCodeAndErrors(t *testing.T) {
 
 	code, _, stderr := run(t, "validate", "-f", entry)
 	require.Zero(t, code, stderr)
+	assert.Contains(t, stderr, "the manifest is valid")
 
 	write("r.yaml", "kind: database\nname: orders\nnamespace: global\nserver: nope\n")
 

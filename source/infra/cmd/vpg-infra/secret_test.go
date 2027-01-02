@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"testing/synctest"
 	"time"
 
@@ -60,6 +61,8 @@ func TestInitThenSecretsRoundTrip(t *testing.T) {
 
 	code, _, stderr := run(t, "init", "-f", entry)
 	require.Zero(t, code, stderr)
+	assert.Contains(t, stderr, "created "+entry)
+	assert.Contains(t, stderr, "valid once there is one that declares a resource")
 	code, _, stderr = run(t, "init", "-f", entry)
 	assert.NotZero(t, code, "a second init does not overwrite")
 	assert.Contains(t, stderr, "exists")
@@ -68,7 +71,9 @@ func TestInitThenSecretsRoundTrip(t *testing.T) {
 	require.Zero(t, code, stderr)
 	assert.Regexp(t, `^AGE-SECRET-KEY-1[0-9A-Z]+\n$`, identity, "the key is all there is on stdout")
 	assert.NotContains(t, stderr, "AGE-SECRET-KEY")
+	assert.Contains(t, stderr, "it is shown once")
 	file := filepath.Join(dir, "vault-shop.yaml")
+	assert.Contains(t, stderr, "created "+file)
 	assert.NotContains(t, read(t, file), "AGE-SECRET-KEY")
 
 	m, err := manifest.Load(entry)
@@ -117,14 +122,16 @@ func TestSecretInitWritesNothingWhenRefused(t *testing.T) {
 	require.NoError(t, err)
 	existing := "kind: vault\nnamespace: shop\nrecipient: " + recipient + "\nsecrets: {}\n"
 	for name, args := range map[string][]string{
-		"the namespace has a vault": {"shop", "-o", "v2.yaml"},
-		"the file exists":           {"other", "-o", "v.yaml"},
-		"the file is a symlink":     {"other", "-o", "vlink.yaml"},
-		"the file is not included":  {"other", "-o", "other.yaml"},
-		"the file is outside":       {"other", "-o", "../v9.yaml"},
-		"the namespace is no name":  {"Other"},
-		"the namespace is YAML":     {"other # x"},
-		"the namespace is a path":   {"../other"},
+		"the namespace has a vault":   {"shop", "-o", "v2.yaml"},
+		"the file exists":             {"other", "-o", "v.yaml"},
+		"the file is a symlink":       {"other", "-o", "vlink.yaml"},
+		"the file is not included":    {"other", "-o", "other.yaml"},
+		"the file is outside":         {"other", "-o", "../v9.yaml"},
+		"the namespace is no name":    {"Other"},
+		"the namespace is YAML":       {"other # x"},
+		"the namespace is a mapping":  {"other: x"},
+		"the namespace is a document": {"other\n---\nkind: x"},
+		"the namespace is a path":     {"../other"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			entry := newManifest(t, map[string]string{"v.yaml": existing})
@@ -258,6 +265,7 @@ func TestSecretSetRefusals(t *testing.T) {
 		"value as file flag":       {good, "", []string{"shop", "A", "-fs3cret"}, "entry file (--file) cannot be opened"},
 		"value as file path":       {good, "", []string{"shop", "A", "-fs3cret/x"}, "entry file (--file) cannot be opened"},
 		"empty value":              {good, "\n", []string{"shop", "A"}, "the value is empty"},
+		"unknown field":            {good + "extra: s3cret\n", "s3cret", []string{"shop", "A"}, "line 6: field extra not found"},
 		"anchor":                   {strings.Replace(good, "x", "&a x", 1), "s3cret", []string{"shop", "A"}, "anchor"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -568,6 +576,8 @@ func TestReadLine(t *testing.T) {
 		"almost a marker":            {"\x1b[20\x1b[202~\r", "\x1b[20\x1b[202~", ""},
 		"Escape before a paste":      {"\x1b\x1b[200~s3cret\x1b[201~\r", "\x1bs3cret", ""},
 		"Escape after the line":      {"s3cret\r\x1b", "", "pipe it"},
+		"arrow key after the line":   {"s3cret\r\x1b[D", "", "pipe it"},
+		"two Escapes after the line": {"s3cret\r\x1b\x1b[201~", "", "pipe it"},
 	} {
 		for split, chunks := range map[string][]string{
 			"in one read":  {tc.typed},
@@ -673,4 +683,105 @@ func TestCheckPromptedRefusesAControlCharacter(t *testing.T) {
 	value, err := checkPrompted([]byte("a\tb é"))
 	require.NoError(t, err)
 	assert.Equal(t, "a\tb é", string(value))
+}
+
+func TestSecretInitRemovesTheVaultWhenTheManifestDoesNotLoad(t *testing.T) {
+	entry := newManifest(t, map[string]string{"v.yaml": "s3cret\n"})
+
+	code, stdout, stderr := run(t, "secret", "init", "shop", "-f", entry)
+
+	assert.NotZero(t, code)
+	assert.Empty(t, stdout, "no key is shown for a vault that is not there")
+	assert.Contains(t, stderr, "v.yaml:1: document has no kind")
+	assert.Equal(t, []string{"v.yaml", "vpg-infra.yaml"}, names(t, filepath.Dir(entry)))
+}
+
+func TestSecretRm(t *testing.T) {
+	_, recipient, err := secretstore.GenerateIdentity()
+	require.NoError(t, err)
+	head := "kind: vault\nnamespace: shop\nrecipient: " + recipient + "\nsecrets:\n"
+	for name, tc := range map[string]struct {
+		entries, namespace, key string
+		want, left              string
+		refused                 bool
+	}{
+		"well-formed key":  {"  A: x\n  B: y\n", "shop", "A", "removed A from ", "  B: y\n", false},
+		"other key":        {"  \"A\\rB\": x\n  B: y\n", "shop", "A\rB", `removed "A\rB" from `, "  B: y\n", false},
+		"no vault":         {"  A: x\n", "other", "A", "no vault for this namespace", "  A: x\n", true},
+		"entry with a tag": {"  A: !!str s3cret\n", "shop", "A", "edit the file by hand", "  A: !!str s3cret\n", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			entry := newManifest(t, map[string]string{"v.yaml": head + tc.entries})
+
+			code, _, stderr := run(t, "secret", "rm", tc.namespace, tc.key, "-f", entry)
+
+			assert.Equal(t, tc.refused, code != 0, stderr)
+			assert.Contains(t, stderr, tc.want)
+			assert.NotContains(t, stderr, "s3cret")
+			assert.Equal(t, head+tc.left, read(t, filepath.Join(filepath.Dir(entry), "v.yaml")))
+		})
+	}
+}
+
+func TestSecretLsFailsWithoutAVault(t *testing.T) {
+	code, stdout, stderr := run(t, "secret", "ls", "shop", "-f", newManifest(t, map[string]string{"v.yaml": "kind: database\n"}))
+
+	assert.NotZero(t, code)
+	assert.Empty(t, stdout)
+	assert.Contains(t, stderr, "no vault for this namespace")
+}
+
+// closedWriter refuses every write.
+type closedWriter struct{}
+
+func (closedWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+
+func TestSecretLsReportsAnOutputItCannotWrite(t *testing.T) {
+	_, recipient, err := secretstore.GenerateIdentity()
+	require.NoError(t, err)
+	entry := newManifest(t, map[string]string{"v.yaml": "kind: vault\nnamespace: shop\nrecipient: " + recipient + "\nsecrets: {A: x}\n"})
+	inv := spec.NewInvocation(&spec.Env{Stdout: closedWriter{}}, []string{"shop"}, map[string]any{"file": entry})
+
+	assert.ErrorIs(t, newSecretLs().Run(t.Context(), inv), io.ErrClosedPipe)
+}
+
+func TestReadValueReportsAnInputItCannotRead(t *testing.T) {
+	stdin := io.MultiReader(strings.NewReader("part"), iotest.ErrReader(io.ErrUnexpectedEOF))
+
+	value, err := readValue(t.Context(), &spec.Invocation{Env: &spec.Env{Stdin: stdin}}, "")
+
+	assert.ErrorIs(t, err, io.ErrUnexpectedEOF)
+	assert.Nil(t, value)
+}
+
+func TestReadValueDoesNotAskWhereItCannotHideTheAnswer(t *testing.T) {
+	file, err := os.Open(newManifest(t, nil)) // a file has no terminal mode to change
+	require.NoError(t, err)
+	defer func() { _ = file.Close() }()
+	for name, stdin := range map[string]io.Reader{"no file": strings.NewReader("s3cret\n"), "no terminal": file} {
+		t.Run(name, func(t *testing.T) {
+			var stderr strings.Builder
+			env := &spec.Env{Stdin: stdin, Stderr: &stderr, Terminal: func(spec.Stream) bool { return true }}
+
+			value, err := readValue(t.Context(), &spec.Invocation{Env: env}, "Value: ")
+
+			assert.Error(t, err)
+			assert.Nil(t, value)
+			assert.NotContains(t, stderr.String(), "Value: ")
+		})
+	}
+}
+
+func TestReplaceFileKeepsAFileWhoseTemporaryNameIsTooLong(t *testing.T) {
+	dir := t.TempDir()
+	root, err := os.OpenRoot(dir)
+	require.NoError(t, err)
+	defer func() { _ = root.Close() }()
+	name := strings.Repeat("a", 255) // the longest name a folder holds
+	require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte("old"), 0o600))
+
+	assert.Error(t, replaceFile(root, name, []byte("old"), []byte("new")))
+
+	assert.Equal(t, "old", read(t, filepath.Join(dir, name)))
+	assert.Equal(t, []string{name}, names(t, dir))
 }

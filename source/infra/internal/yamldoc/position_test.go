@@ -3,6 +3,7 @@ package yamldoc
 import (
 	"context"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -51,8 +52,9 @@ func TestParseAllPlacesDocumentsAndFields(t *testing.T) {
 		assert.Equal(t, tc.line, line, tc.path)
 	}
 	for _, path := range [][]string{{"name"}, {"routes", "2"}, {"routes", "-1"}, {"kind", "x"}} {
-		_, ok := docs[1].LineOf(path...)
+		line, ok := docs[1].LineOf(path...)
 		assert.False(t, ok, path)
+		assert.Zero(t, line, path)
 	}
 }
 
@@ -81,9 +83,18 @@ func TestReadAllTellsAbsentFromEmpty(t *testing.T) {
 	_, err := ReadAll(filepath.Join(t.TempDir(), "nope.yaml"))
 	require.ErrorIs(t, err, fs.ErrNotExist)
 
-	docs, err := ParseAll("m.yaml", []byte("# nothing\n"))
+	file := filepath.Join(t.TempDir(), "m.yaml")
+	require.NoError(t, os.WriteFile(file, []byte("# nothing\n"), 0o600))
+	docs, err := ReadAll(file)
 	require.NoError(t, err)
 	assert.Empty(t, docs)
+
+	require.NoError(t, os.WriteFile(file, []byte("a: 1\n---\nb: 2\n"), 0o600))
+	docs, err = ReadAll(file)
+	require.NoError(t, err)
+	require.Len(t, docs, 2)
+	assert.Equal(t, file, docs[1].Path())
+	assert.Equal(t, 3, docs[1].Line())
 }
 
 func TestErrorsNeverQuoteValues(t *testing.T) {
@@ -136,5 +147,23 @@ func TestErrorsNeverQuoteValues(t *testing.T) {
 				assert.NotContains(t, err.Error(), "hunter2")
 			}
 		})
+	}
+}
+
+func TestAnEmptyFileHasNoLines(t *testing.T) {
+	d, err := Parse("m.yaml", nil)
+	require.NoError(t, err)
+	assert.Zero(t, d.Line())
+	_, ok := d.LineOf("a")
+	assert.False(t, ok)
+}
+
+func TestLineOfPrefersTheEarlierMergeSource(t *testing.T) {
+	d, err := Parse("m.yaml", []byte("a: &a\n  x: 1\nb: &b\n  x: 2\n  y: 3\nc:\n  <<: [*a, *b]\n"))
+	require.NoError(t, err)
+	for field, want := range map[string]int{"x": 2, "y": 5} {
+		line, ok := d.LineOf("c", field)
+		assert.True(t, ok, field)
+		assert.Equal(t, want, line, field)
 	}
 }

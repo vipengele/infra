@@ -1,6 +1,7 @@
 package manifest
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -122,6 +123,7 @@ func TestLoadDoesNotQuoteAnIncludeItCannotStat(t *testing.T) {
 
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), file+":4: ")
+			assert.NotContains(t, err.Error(), "include matches nothing", "the reason is given")
 			assert.NotContains(t, err.Error(), "s3cret")
 		})
 	}
@@ -259,4 +261,59 @@ func TestLoadRefusesNamesThatAreNotPlain(t *testing.T) {
 			require.EqualError(t, err, file+":4: include matches a name holding characters other than letters, digits, '.', '_' and '-'")
 		})
 	}
+}
+
+func TestLoadRefusesAnEntryFileItCannotUse(t *testing.T) {
+	for title, test := range map[string]struct{ content, want string }{
+		"no document":        {"# nothing\n", ":1: the entry file holds no manifest document"},
+		"two manifests":      {entry + "  - a.yaml\n---\n" + entry + "  - a.yaml\n", ":6: second manifest document"},
+		"no id":              {"# c\nkind: manifest\ninclude: [a.yaml]\n", ":2: the manifest has no id"},
+		"no include":         {"kind: manifest\nid: " + id + "\n", ":1: the manifest includes nothing"},
+		"malformed glob":     {entry + "  - 's3cret[.yaml'\n", ":4: include is not a valid glob"},
+		"glob of one folder": {entry + "  - 's*'\n", ":4: include matches nothing"},
+	} {
+		t.Run(title, func(t *testing.T) {
+			dir := write(t, map[string]string{"vpg-infra.yaml": test.content, "a.yaml": "kind: vault\n", "sub/b.yaml": "kind: vault\n"})
+			file := filepath.Join(dir, "vpg-infra.yaml")
+
+			_, err := Load(file)
+
+			require.EqualError(t, err, file+test.want)
+		})
+	}
+}
+
+func TestLoadReportsAFolderThatDoesNotExist(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "gone", "vpg-infra.yaml")
+
+	m, err := Load(file)
+
+	require.ErrorIs(t, err, fs.ErrNotExist)
+	assert.ErrorContains(t, err, file+":1: ")
+	assert.Empty(t, m)
+}
+
+func TestLoadGlobSkipsAFolder(t *testing.T) {
+	dir := write(t, map[string]string{"vpg-infra.yaml": entry + "  - 's*'\n", "s.yaml": "kind: vault\n", "sub/b.yaml": "kind: service\n"})
+
+	m, err := Load(filepath.Join(dir, "vpg-infra.yaml"))
+
+	require.NoError(t, err)
+	require.Len(t, m.Resources, 1)
+	assert.Equal(t, "vault", m.Resources[0].Kind)
+}
+
+func TestLoadKeepsTheDocumentsBesideOneThatDoesNotDecode(t *testing.T) {
+	dir := write(t, map[string]string{
+		"vpg-infra.yaml": entry + "  - a.yaml\n",
+		"a.yaml":         "kind: vault\n---\nkind: service\nport: !!int s3cret\n---\nkind: database\n",
+	})
+
+	m, err := Load(filepath.Join(dir, "vpg-infra.yaml"))
+
+	require.ErrorContains(t, err, filepath.Join(dir, "a.yaml")+":3: decode")
+	assert.NotContains(t, err.Error(), "s3cret")
+	require.Len(t, m.Resources, 2)
+	assert.Equal(t, "vault", m.Resources[0].Kind)
+	assert.Equal(t, "database", m.Resources[1].Kind)
 }

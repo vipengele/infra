@@ -17,6 +17,7 @@ import (
 
 	"go.vipengele.org/infra/v6/internal/manifest"
 	"go.vipengele.org/infra/v6/internal/secretstore"
+	"go.vipengele.org/infra/v6/internal/yamldoc"
 )
 
 // documents returns one valid document of each kind, using every field.
@@ -343,4 +344,62 @@ func TestParseDoesNotQuoteKeysThatCouldForgeLogLines(t *testing.T) {
 		assert.Contains(t, err.Error(), want)
 	}
 	assert.NotContains(t, err.Error(), "forged")
+}
+
+func TestParseRejectsAMalformedField(t *testing.T) {
+	backups := func(id string) map[string]any {
+		return map[string]any{"endpoint": "e", "bucket": "b", "access_key_id": id, "secret_access_key": "vault:SECRET"}
+	}
+	for name, tc := range map[string]struct {
+		kind, field string
+		value       any
+		want        string
+	}{
+		"backup key that is no reference": {KindCluster, "backups", backups("s3cret"), "backups.access_key_id: want vault:KEY"},
+		"backup key of another scheme":    {KindCluster, "backups", backups("env:s3cret"), "backups.access_key_id: want vault:KEY"},
+		"backup key without a name":       {KindCluster, "backups", backups("vault:"), "backups.access_key_id: want vault:KEY"},
+		"database server outside global":  {KindPostgres, "namespace", "s3cret", "namespace: a database server belongs to the global namespace"},
+		"zero cpu":                        {KindNamespace, "cpu", "0", "cpu: want a number above zero"},
+		"zero millicores":                 {KindNamespace, "cpu", "0m", "cpu: want a number above zero"},
+		"cpu of a service":                {KindService, "cpu", "0m", "cpu: want a number above zero"},
+		"domain of a service":             {KindService, "domains", []any{"a.example.com", "s3cret"}, "domains.1: want a lower-case domain name"},
+		"domain of a namespace":           {KindNamespace, "domains", []any{"s3cret"}, "domains.0: want a lower-case domain name"},
+		"port zero":                       {KindService, "port", 0, "port: want a port from 1 to 65535"},
+		"port too high":                   {KindService, "port", 65536, "port: want a port from 1 to 65535"},
+		"cpu that is no number":           {KindNamespace, "cpu", "s3cret", "cpu: want a number above zero"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			doc := documents(t)[tc.kind]
+			doc[tc.field] = tc.value
+
+			_, err := parse(t, marshal(t, tc.kind, doc))
+
+			require.ErrorContains(t, err, tc.want)
+			assert.NotContains(t, err.Error(), "\n", "one problem gives one error")
+			assert.NotContains(t, strings.ReplaceAll(err.Error(), "s3cret/postgres/main", ""), "s3cret")
+		})
+	}
+}
+
+func TestParseAcceptsTheLowestAndHighestPort(t *testing.T) {
+	for _, port := range []int{1, 65535} {
+		doc := documents(t)[KindService]
+		doc["port"] = port
+
+		s, err := parse(t, marshal(t, KindService, doc))
+
+		require.NoError(t, err)
+		assert.Equal(t, port, s.Services[0].Port)
+	}
+}
+
+// The YAML reader names no line for some errors.
+func TestParseReportsAnErrorWithoutALineOnTheDocument(t *testing.T) {
+	docs, err := yamldoc.ParseAll("r.yaml", []byte("# c\nkind: database\nname: !!int s3cret\n"))
+	require.NoError(t, err)
+
+	_, err = Parse([]manifest.Resource{{Kind: KindDatabase, File: "r.yaml", Line: docs[0].Line(), Doc: docs[0]}})
+
+	require.ErrorContains(t, err, "r.yaml:2: database: decode r.yaml: ")
+	assert.NotContains(t, err.Error(), "s3cret")
 }

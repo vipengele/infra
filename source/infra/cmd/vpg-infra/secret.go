@@ -507,77 +507,112 @@ const (
 // end however long that takes. A break there ends the line as a typed one does, so a
 // paste that ends in one needs no Enter.
 func readLine(ctx context.Context, input <-chan chunk) ([]byte, error) {
-	var value []byte
-	var ended, more, pasting bool
-	var last byte
-	var mark string            // the start of a paste marker, held until the rest arrives
+	var line promptedLine
 	var quiet <-chan time.Time // nil, which never fires, until the line ends outside a paste
 	for {
 		var c chunk
 		select {
 		case c = <-input:
 		case <-quiet:
-			if more || mark != "" {
+			if line.more || line.mark != "" {
 				return nil, errors.New("a value of more than one line cannot be typed or pasted here; pipe it instead")
 			}
-			return value, nil
+			return line.value, nil
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		}
 		for _, b := range c.data {
-			if next := mark + string(rune(b)); strings.HasPrefix(pasteStart, next) || strings.HasPrefix(pasteEnd, next) {
-				mark = next
-				if mark == pasteStart || mark == pasteEnd {
-					pasting, mark = mark == pasteStart, ""
-				}
-				continue
+			if err := line.add(b); err != nil {
+				return nil, err
 			}
-			if mark != "" {
-				// Another sequence, which is input like any other.
-				if ended {
-					more = true
-				} else {
-					value = append(value, mark...)
-				}
-				mark = ""
-				if b == keyEscape {
-					mark = string(rune(b))
-					continue
-				}
-			}
-			switch {
-			case b == keyCtrlC:
-				return nil, errInterrupt
-			case ended:
-				// Only the "\n" of a "\r\n" belongs to the break that ended the line.
-				more = more || last != '\r' || b != '\n'
-			case b == '\r' || b == '\n':
-				ended = true
-			case pasting:
-				// An editing key in a paste is content, which checkPrompted refuses.
-				value = append(value, b)
-			case b == keyBackspace || b == keyDelete:
-				_, size := utf8.DecodeLastRune(value)
-				value = value[:len(value)-size]
-			case b == keyCtrlU:
-				value = nil
-			case b == keyCtrlD:
-				if len(value) == 0 {
-					return nil, io.EOF
-				}
-			default:
-				value = append(value, b)
-			}
-			last = b
 		}
 		if c.err != nil {
 			return nil, c.err
 		}
 		quiet = nil
-		if ended && !pasting {
+		if line.ended && !line.pasting {
 			quiet = time.After(pasteWait)
 		}
 	}
+}
+
+// promptedLine is the line readLine has read so far.
+type promptedLine struct {
+	value   []byte
+	ended   bool   // a break ended the line
+	more    bool   // input followed that break
+	pasting bool   // between pasteStart and pasteEnd
+	last    byte   // the last byte that is not part of a paste marker
+	mark    string // the start of a paste marker, held until the rest arrives
+}
+
+// add takes the next byte of the input.
+func (l *promptedLine) add(b byte) error {
+	if l.hold(b) {
+		return nil
+	}
+	last := l.last
+	l.last = b
+	switch {
+	case b == keyCtrlC:
+		return errInterrupt
+	case l.ended:
+		// Only the "\n" of a "\r\n" belongs to the break that ended the line.
+		l.more = l.more || last != '\r' || b != '\n'
+	case b == '\r' || b == '\n':
+		l.ended = true
+	case l.pasting:
+		// An editing key in a paste is content, which checkPrompted refuses.
+		l.value = append(l.value, b)
+	default:
+		return l.edit(b)
+	}
+	return nil
+}
+
+// hold reports whether b is part of what may be a paste marker, and applies the
+// marker once it is whole. When b shows that the bytes held are another sequence, it
+// releases them as input like any other.
+func (l *promptedLine) hold(b byte) bool {
+	if next := l.mark + string(rune(b)); strings.HasPrefix(pasteStart, next) || strings.HasPrefix(pasteEnd, next) {
+		l.mark = next
+		if next == pasteStart || next == pasteEnd {
+			l.pasting, l.mark = next == pasteStart, ""
+		}
+		return true
+	}
+	if l.mark == "" {
+		return false
+	}
+	if l.ended {
+		l.more = true
+	} else {
+		l.value = append(l.value, l.mark...)
+	}
+	l.mark = ""
+	if b == keyEscape {
+		l.mark = string(rune(b))
+		return true
+	}
+	return false
+}
+
+// edit applies a typed byte to a line that has not ended.
+func (l *promptedLine) edit(b byte) error {
+	switch b {
+	case keyBackspace, keyDelete:
+		_, size := utf8.DecodeLastRune(l.value)
+		l.value = l.value[:len(l.value)-size]
+	case keyCtrlU:
+		l.value = nil
+	case keyCtrlD:
+		if len(l.value) == 0 {
+			return io.EOF
+		}
+	default:
+		l.value = append(l.value, b)
+	}
+	return nil
 }
 
 // checkPrompted refuses an answer that the terminal may have cut, and one with a

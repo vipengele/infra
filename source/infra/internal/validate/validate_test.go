@@ -98,8 +98,10 @@ func TestRules(t *testing.T) {
 		{"database in a cloud manifest", []string{cluster, global, database}, "holds no database"},
 		{"namespace vault in a cloud manifest", []string{cluster, global, vault(t, "shop")}, "vault of global only"},
 		{"global vault in an infra manifest", []string{database, global}, "global belongs to the cloud manifest"},
+		{"global vault beside a service and a database", []string{database, service("api", "shop", ""), global}, "global belongs to the cloud manifest"},
 		{"service in global", []string{service("api", "global", "")}, "global belongs to the cloud manifest"},
 		{"reserved namespace", []string{cluster, global, namespace("kube-public", infraID, "")}, "name: the name is reserved"},
+		{"reserved namespace without a global vault", []string{cluster, namespace("kube-public", infraID, "")}, "name: the name is reserved"},
 		{"namespace named like the cluster", []string{cluster, global, namespace("main", infraID, "")}, "the name is reserved"},
 		{"service in a reserved namespace", []string{service("api", "default", "")}, "the namespace is reserved"},
 		{"namespace owned by the cloud manifest", []string{cluster, namespace("shop", cloudID, ""), global}, "r.yaml:8: namespace/shop: manifest: is the cloud manifest's own id"},
@@ -143,6 +145,7 @@ func TestServiceRules(t *testing.T) {
 		{"path that is no glob", "public_paths: [/a, '/hunter2 x']\n", "public_paths.1: want an absolute path"},
 		{"internal path that is no glob", "internal_paths: ['/**']\nallowed_services: [shop/service/api]\n", "internal_paths.0: want an absolute path"},
 		{"internal path that is public", "public_paths: [/a, /v*/**]\ninternal_paths: [/v1/hunter2]\nallowed_services: [shop/service/api]\n", "internal_paths.0: overlaps public_paths.1"},
+		{"internal path that is the first public one", "public_paths: [/v1/**, /a]\ninternal_paths: [/v1/hunter2]\nallowed_services: [shop/service/api]\n", "internal_paths.0: overlaps public_paths.0"},
 		{"limit that is no glob", "public_paths: [/a]\n" + limits("/a/"), "rate_limits.0.path: want an absolute path"},
 		{"limit without public paths", limits("/a"), "rate_limits.0.path: is not inside one of public_paths"},
 		{"limit wider than a public path", "public_paths: [/v1, /v1/*]\n" + limits("/v1/*", "/v1/**"), "rate_limits.1.path: is not inside one of public_paths"},
@@ -205,4 +208,31 @@ func TestEveryStageIsReported(t *testing.T) {
 	assert.Contains(t, err.Error(), "unknown kind")
 	assert.Contains(t, err.Error(), "unknown field extra")
 	assert.Contains(t, err.Error(), "global belongs to the cloud manifest")
+}
+
+func TestAProblemIsReportedOnce(t *testing.T) {
+	for name, tc := range map[string]struct {
+		documents []string
+		want      string
+	}{
+		"malformed grant": {
+			[]string{database, service("api", "shop", "grants: [{resource: orders, permission: ro, outputs: {U: '{URL}'}}]\n")},
+			"grants.0.resource: want <namespace>/database/<name>",
+		},
+		"malformed public path beside a limit": {
+			[]string{service("api", "shop", "public_paths: ['/a b']\nrate_limits: [{path: /v1, requests_per_second: 1, burst: 1}]\n")},
+			"public_paths.0: want an absolute path",
+		},
+		"vault without secrets": {
+			[]string{strings.TrimSuffix(vault(t, "shop"), "secrets: {}\n"), service("api", "shop", "environment: {A: 'vault:KEY'}\n")},
+			"shop/vault: secrets: ",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := validate(t, tc.documents...)
+
+			require.ErrorContains(t, err, tc.want)
+			assert.NotContains(t, err.Error(), "\n")
+		})
+	}
 }
