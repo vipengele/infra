@@ -63,7 +63,7 @@ flowchart LR
 | `internal/validate` | the checks that span resources, and the difference between a cloud and an infra manifest | `manifest`, `resource`, `yamldoc`, `pathglob`, `granttemplate`, `kube` |
 | `internal/kube` | the contract between the deploy engine and the components: objects, labels, apply order, the caller record | `resource`, `k8s.io/apimachinery` |
 | `internal/connect` | a tunnel to the cluster's API through the system's `ssh`, with the node's kubeconfig held in memory | `resource`, `yamldoc`, `k8s.io/client-go` |
-| `internal/deploy` | the deploy engine: prerequisites, the lock and version record, apply, removal, and storing a vault key | `kube`, `resource`, `k8s.io/client-go`, `k8s.io/apimachinery` |
+| `internal/deploy` | the deploy engine: prerequisites, the lock and version record, apply, removal, and storing a vault key | `kube`, `resource`, `k8s.io/client-go`, `k8s.io/apimachinery`, `filippo.io/age`, `golang.org/x/mod` |
 | `internal/namespaces` | the component of namespaces: `global` and `vpg-infra` for the cloud manifest | `kube`, `resource`, `validate`, `k8s.io/apimachinery` |
 | `internal/postgresql` | the component of PostgreSQL, which renders nothing | `kube` |
 | `internal/k3stest` | the throwaway cluster of the tests with the build tag `k3s`: `cluster.sh` installs it, the package connects to it | `k8s.io/client-go`, `k8s.io/apimachinery` |
