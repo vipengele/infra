@@ -30,7 +30,7 @@ max_rate_limit:
 | `cpu` | yes | The CPU limit of the namespace |
 | `global_resources` | no | The shared services the namespace may use, as `global/<kind>/<name>`. Each is declared in the cloud manifest |
 | `domains` | no | The domain names of the namespace |
-| `max_rate_limit` | no | The highest rate limit of the namespace: `requests_per_second` and `burst` |
+| `max_rate_limit` | no | The highest rate limit of the namespace: `requests_per_second` and `burst`. When the key is present, the block needs both fields |
 
 ## Reserved names
 

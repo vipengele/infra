@@ -16,6 +16,9 @@ private key or a network.
 
 Each takes `-f`, `--file`, the manifest's entry file (default `vpg-infra.yaml`).
 
+`init`, `set` and `rm` do not write through a symlink: they refuse a vault file or a manifest folder that is
+one. In a relative `--file` path this covers every folder of the path, in an absolute one only the last.
+
 ## init
 
 ```bash

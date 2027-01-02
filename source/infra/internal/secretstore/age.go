@@ -10,6 +10,7 @@ package secretstore
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -85,6 +86,30 @@ func Decrypt(armored, identity string) ([]byte, error) {
 		return nil, fmt.Errorf("read decrypted secret: %w", err)
 	}
 	return plaintext, nil
+}
+
+// CheckCiphertext checks, without the key, that s is an armored age file: armor
+// alone is any base64, which includes an encoded plaintext. A wrong header MAC or
+// a damaged payload passes, as only the key's holder can detect either. The error
+// may quote s.
+func CheckCiphertext(s string) error {
+	// An identity that opens nothing makes age parse the whole header and then
+	// report that no stanza matches it.
+	id, err := age.GenerateX25519Identity() //nolint:staticcheck // SA1019: X25519 recipients, see GenerateIdentity
+	if err != nil {
+		return fmt.Errorf("generate age identity: %w", err)
+	}
+	r := armor.NewReader(strings.NewReader(s))
+	_, err = age.Decrypt(r, id)
+	var noMatch *age.NoIdentityMatchError
+	if !errors.As(err, &noMatch) {
+		return fmt.Errorf("parse age file: %w", err)
+	}
+	// Decrypt stops after the header, and damaged armor shows only when read.
+	if _, err := io.Copy(io.Discard, r); err != nil {
+		return fmt.Errorf("read armor: %w", err)
+	}
+	return nil
 }
 
 // IdentityFromEnv reads the age master identity from IdentityEnvVar, with an

@@ -1,9 +1,11 @@
 package secretstore_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
+	"filippo.io/age/armor"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -90,4 +92,25 @@ func TestIdentityFromEnv(t *testing.T) {
 	t.Setenv(secretstore.IdentityEnvVar, "")
 	_, err = secretstore.IdentityFromEnv()
 	require.ErrorContains(t, err, secretstore.IdentityEnvVar)
+}
+
+func TestCheckCiphertext(t *testing.T) {
+	_, recipient, err := secretstore.GenerateIdentity()
+	require.NoError(t, err)
+	entry, err := secretstore.Encrypt([]byte("v"), recipient)
+	require.NoError(t, err)
+	require.NoError(t, secretstore.CheckCiphertext(entry))
+
+	// Line 0 is the armor header, so line 2 is the second line of base64.
+	lines := strings.Split(entry, "\n")
+	assert.Error(t, secretstore.CheckCiphertext(strings.Join(slices.Delete(lines, 2, 3), "\n")), "broken recipient stanza")
+
+	var block strings.Builder
+	w := armor.NewWriter(&block)
+	_, err = w.Write([]byte("age-encryption.org/v1\narbitrary text\n"))
+	require.NoError(t, err)
+	require.NoError(t, w.Close())
+	assert.Error(t, secretstore.CheckCiphertext(block.String()), "version line and no header")
+
+	assert.Error(t, secretstore.CheckCiphertext(strings.Replace(entry, "-----END", "!\n-----END", 1)), "damaged armor tail")
 }

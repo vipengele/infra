@@ -28,4 +28,4 @@ default_rate_limit:
 | `backups.bucket` | yes | The bucket in it |
 | `backups.access_key_id` | yes | `vault:KEY`, an entry of the `global` [vault](vault.md) |
 | `backups.secret_access_key` | yes | `vault:KEY`, an entry of the `global` vault |
-| `default_rate_limit` | no | `requests_per_second` and `burst`, both whole numbers above zero. Default: 20 and 40 |
+| `default_rate_limit` | no | `requests_per_second` and `burst`, both whole numbers above zero. Default: 20 and 40. When the key is present, the block needs both fields |

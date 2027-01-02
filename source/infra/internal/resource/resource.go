@@ -176,6 +176,18 @@ func (c *checker) match(field, value string, pattern *regexp.Regexp, want string
 	}
 }
 
+// nullBlock reports each required field of an optional block whose key is written
+// with no value. Such a block decodes as an absent one, and would be silently
+// defaulted or skipped.
+func (c *checker) nullBlock(block string, required ...string) {
+	if _, ok := c.src.Doc.LineOf(block); !ok {
+		return
+	}
+	for _, field := range required {
+		c.fail(block+"."+field, "is required")
+	}
+}
+
 // strings checks that every value of the mapping at path is written as a string,
 // which decoding into a string does not: it takes a number or a boolean too.
 func (c *checker) strings(values map[string]any, check func(path []string, value string), path ...string) {

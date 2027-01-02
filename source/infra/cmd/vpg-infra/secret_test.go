@@ -296,6 +296,45 @@ func TestReadValueRefusesPipedInputAfterAnInterrupt(t *testing.T) {
 	assert.Nil(t, value)
 }
 
+func TestReadValueStopsAtAnInterruptWhileThePipeIsOpen(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	r, w := io.Pipe()
+	defer func() { _ = w.Close() }()
+	inv := &spec.Invocation{Env: &spec.Env{Stdin: r}}
+	type result struct {
+		value []byte
+		err   error
+	}
+	done := make(chan result, 1)
+	go func() {
+		value, err := readValue(ctx, inv, "")
+		done <- result{value, err}
+	}()
+	_, err := w.Write([]byte("part")) // returns once the value is being read
+	require.NoError(t, err)
+
+	cancel()
+
+	select {
+	case got := <-done:
+		assert.ErrorIs(t, got.err, context.Canceled)
+		assert.Nil(t, got.value)
+	case <-time.After(5 * time.Second):
+		t.Fatal("readValue still waits for the pipe")
+	}
+}
+
+func TestReadValueKeepsALongPipedValueWhole(t *testing.T) {
+	want := strings.Repeat("0123456789\n", 1000)
+	inv := &spec.Invocation{Env: &spec.Env{Stdin: strings.NewReader(want + "\n")}}
+
+	value, err := readValue(context.Background(), inv, "")
+
+	require.NoError(t, err)
+	assert.Equal(t, want, string(value))
+}
+
 // cancelAfterEOF cancels a context shortly after its input has ended.
 type cancelAfterEOF struct {
 	io.Reader
@@ -359,6 +398,74 @@ func TestCheckPromptedRefusesALineTheTerminalMayHaveCut(t *testing.T) {
 	value, err = checkPrompted(append(short, 's'))
 	assert.ErrorContains(t, err, "pipe it")
 	assert.Nil(t, value)
+}
+
+func TestWritesRefuseASymlinkedManifestFolder(t *testing.T) {
+	_, recipient, err := secretstore.GenerateIdentity()
+	require.NoError(t, err)
+	content := "kind: vault\nnamespace: shop\nrecipient: " + recipient + "\nsecrets:\n  A: x\n"
+	for name, args := range map[string][]string{
+		"secret set":  {"secret", "set", "shop", "A"},
+		"secret rm":   {"secret", "rm", "shop", "A"},
+		"secret init": {"secret", "init", "other"},
+		"init":        {"init"},
+	} {
+		for kind, tc := range map[string]struct{ folder, link string }{
+			"relative":            {"link", "link"},
+			"relative parent":     {"up/sub", "up"},
+			"relative with ..":    {"../work/link", "../work/link"},
+			"absolute, last part": {"ABS/link", "ABS/link"},
+		} {
+			t.Run(name+" "+kind, func(t *testing.T) {
+				base := t.TempDir()
+				work, target := filepath.Join(base, "work"), filepath.Join(base, "target", "sub")
+				require.NoError(t, os.Mkdir(work, 0o700))
+				require.NoError(t, os.MkdirAll(target, 0o700))
+				require.NoError(t, os.Symlink(target, filepath.Join(work, "link")))
+				require.NoError(t, os.Symlink(filepath.Dir(target), filepath.Join(work, "up")))
+				want := []string{}
+				if name != "init" {
+					require.NoError(t, os.WriteFile(filepath.Join(target, "vpg-infra.yaml"),
+						[]byte("kind: manifest\nid: 01ARZ3NDEKTSV4RRFFQ69G5FAV\ninclude: ['v*.yaml']\n"), 0o600))
+					require.NoError(t, os.WriteFile(filepath.Join(target, "v.yaml"), []byte(content), 0o600))
+					want = []string{"v.yaml", "vpg-infra.yaml"}
+				}
+				t.Chdir(work)
+				folder := strings.Replace(tc.folder, "ABS", work, 1)
+				link := strings.Replace(tc.link, "ABS", work, 1)
+
+				code, stdout, stderr := runWith(t, "s3cret", append(args, "-f", folder+"/vpg-infra.yaml")...)
+
+				assert.NotZero(t, code)
+				assert.Empty(t, stdout)
+				assert.Contains(t, stderr, link+" is a symlink, which is not written through")
+				assert.ElementsMatch(t, want, names(t, target))
+				if name != "init" {
+					assert.Equal(t, content, read(t, filepath.Join(target, "v.yaml")))
+				}
+			})
+		}
+	}
+}
+
+func TestOpenFolderAcceptsAFolderThatIsNoSymlink(t *testing.T) {
+	base := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(base, "real", "sub"), 0o700))
+	require.NoError(t, os.Symlink("real", filepath.Join(base, "link")))
+	t.Chdir(filepath.Join(base, "real", "sub"))
+
+	for _, file := range []string{
+		"m.yaml",
+		"../m.yaml",
+		"../../real/sub/m.yaml",
+		"../sub/../m.yaml",
+		"/m.yaml",
+		filepath.Join(base, "link", "sub", "m.yaml"), // a symlink above the last folder
+	} {
+		root, err := openFolder(file)
+		require.NoError(t, err, file)
+		assert.NoError(t, root.Close())
+	}
 }
 
 func TestReplaceFile(t *testing.T) {

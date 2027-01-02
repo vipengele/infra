@@ -96,7 +96,7 @@ func initVault(inv *spec.Invocation, file, namespace, name string) error {
 		name = "vault-" + namespace + ".yaml"
 	}
 	name = filepath.Clean(name)
-	root, err := os.OpenRoot(filepath.Dir(file))
+	root, err := openFolder(file)
 	if err != nil {
 		return err
 	}
@@ -308,12 +308,11 @@ func findVault(file, namespace string) (vault, error) {
 // replace writes content over the vault's file, which is in the folder of the
 // manifest at file.
 func (v vault) replace(file string, content []byte) error {
-	dir := filepath.Dir(file)
-	name, err := filepath.Rel(dir, v.File)
+	name, err := filepath.Rel(filepath.Dir(file), v.File)
 	if err != nil {
 		return err
 	}
-	root, err := os.OpenRoot(dir)
+	root, err := openFolder(file)
 	if err != nil {
 		return err
 	}
@@ -329,16 +328,7 @@ func readValue(ctx context.Context, inv *spec.Invocation, question string) ([]by
 	if inv.Env.IsTerminal(spec.Stdin) {
 		value, err = readHidden(ctx, inv, question)
 	} else {
-		value, err = io.ReadAll(inv.Env.Stdin)
-		// An interrupt cancels ctx without failing the read, and one that ends the
-		// program writing to the pipe leaves part of the value. The cancellation is
-		// asynchronous and can follow the end of the input, so it is waited for. An
-		// interrupt that takes longer than the wait is missed.
-		select {
-		case <-ctx.Done():
-		case <-time.After(interruptWait):
-		}
-		err = errors.Join(ctx.Err(), err)
+		value, err = readPiped(ctx, readChunks(inv.Env.Stdin))
 		// A "\r" with no "\n" after it is part of the value.
 		if v, ok := bytes.CutSuffix(value, []byte("\n")); ok {
 			value = bytes.TrimSuffix(v, []byte("\r"))
@@ -351,6 +341,63 @@ func readValue(ctx context.Context, inv *spec.Invocation, question string) ([]by
 		return nil, errors.New("the value is empty")
 	}
 	return value, nil
+}
+
+// chunk is the result of one read of the standard input.
+type chunk struct {
+	data []byte
+	err  error
+}
+
+// readChunks reads r until an error, io.EOF included, so that a caller can stop
+// waiting for input when its context is canceled. The last read or send stays
+// blocked when the caller stops first, and ends with the process.
+func readChunks(r io.Reader) <-chan chunk {
+	input := make(chan chunk)
+	go func() {
+		for {
+			buf := make([]byte, 256)
+			n, err := r.Read(buf)
+			input <- chunk{buf[:n], err}
+			if err != nil {
+				return
+			}
+		}
+	}()
+	return input
+}
+
+// readPiped returns everything that input holds up to its end.
+func readPiped(ctx context.Context, input <-chan chunk) ([]byte, error) {
+	var value []byte
+	for {
+		var c chunk
+		select {
+		case c = <-input:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+		value = append(value, c.data...)
+		if c.err == nil {
+			continue
+		}
+		// An interrupt that ends the program writing to the pipe leaves part of the
+		// value. The cancellation is asynchronous and can follow the end of the
+		// input, so it is waited for. An interrupt that takes longer than the wait is
+		// missed.
+		select {
+		case <-ctx.Done():
+		case <-time.After(interruptWait):
+		}
+		err := ctx.Err()
+		if !errors.Is(c.err, io.EOF) {
+			err = errors.Join(err, c.err)
+		}
+		if err != nil {
+			return nil, err
+		}
+		return value, nil
+	}
 }
 
 // errInterrupt reports a Ctrl-C that arrived as a byte. A terminal in raw mode
@@ -402,26 +449,9 @@ func askRaw(ctx context.Context, stdin terminalInput, out io.Writer, question st
 	defer func() { err = errors.Join(err, term.Restore(fd, state)) }()
 	_, _ = fmt.Fprint(out, question)
 
-	// The last read or send stays blocked when readLine returns first. It does not
-	// touch the state of the terminal, and it ends with the process.
-	input := make(chan chunk)
-	go func() {
-		for {
-			buf := make([]byte, 256)
-			n, err := stdin.Read(buf)
-			input <- chunk{buf[:n], err}
-			if err != nil {
-				return
-			}
-		}
-	}()
-	return readLine(ctx, input)
-}
-
-// chunk is the result of one read of the terminal.
-type chunk struct {
-	data []byte
-	err  error
+	// A read still blocked when readLine returns does not touch the state of the
+	// terminal.
+	return readLine(ctx, readChunks(stdin))
 }
 
 // The bytes a terminal in raw mode sends for the keys that edit or end a line.

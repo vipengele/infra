@@ -1,12 +1,7 @@
 package resource
 
 import (
-	"bytes"
-	"io"
 	"strconv"
-	"strings"
-
-	"filippo.io/age/armor"
 
 	"go.vipengele.org/infra/v6/internal/pathglob"
 	"go.vipengele.org/infra/v6/internal/secretstore"
@@ -67,6 +62,7 @@ func (r *Cluster) check(c *checker) {
 		}
 	}
 	if r.DefaultRateLimit == nil {
+		c.nullBlock("default_rate_limit", "requests_per_second", "burst")
 		r.DefaultRateLimit = &RateLimit{RequestsPerSecond: 20, Burst: 40}
 		return
 	}
@@ -102,6 +98,8 @@ func (r *Namespace) check(c *checker) {
 	c.domains(r.Domains)
 	if r.MaxRateLimit != nil {
 		c.rateLimit("max_rate_limit", *r.MaxRateLimit)
+	} else {
+		c.nullBlock("max_rate_limit", "requests_per_second", "burst")
 	}
 }
 
@@ -137,9 +135,8 @@ func (r *Postgres) check(c *checker) {
 	c.quantity("storage", r.Storage)
 	if r.Backup != nil {
 		c.match("backup.keep", r.Backup.Keep, keepPattern, "a number of days such as 30d")
-	} else if _, ok := r.Doc.LineOf("backup"); ok {
-		// A null backup decodes as none, and would pass as a server without backups.
-		c.fail("backup.keep", "is required")
+	} else {
+		c.nullBlock("backup", "keep")
 	}
 }
 
@@ -192,11 +189,10 @@ func (r *Vault) check(c *checker) {
 	}, "secrets")
 }
 
-// armored reports whether s is an armor block that holds an age file. Armor
-// alone is any base64, which includes an encoded plaintext.
+// armored reports whether s is an armor block that holds an age file.
 func armored(s string) bool {
-	b, err := io.ReadAll(armor.NewReader(strings.NewReader(s)))
-	return err == nil && bytes.HasPrefix(b, []byte("age-encryption.org/v1\n"))
+	// The error is dropped: it may quote the value.
+	return secretstore.CheckCiphertext(s) == nil
 }
 
 // Service is the `kind: service` resource.

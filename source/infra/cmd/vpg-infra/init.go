@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"encoding/binary"
 	"fmt"
-	"os"
 	"path/filepath"
 	"time"
 
@@ -36,7 +35,7 @@ func newInit() *spec.Command {
 		Annotations: map[string]string{spec.SkipUpdateCheck: ""},
 		Run: func(_ context.Context, inv *spec.Invocation) error {
 			path := file.Get(inv)
-			root, err := os.OpenRoot(filepath.Dir(path))
+			root, err := openFolder(path)
 			if err != nil {
 				return err
 			}

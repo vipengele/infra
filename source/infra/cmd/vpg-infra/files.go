@@ -13,7 +13,7 @@ import (
 // createFile writes a new file, and is an error when name exists, as a symlink
 // too. name is relative to root and cannot leave it.
 func createFile(root *os.Root, name string, content []byte) error {
-	if err := noSymlink(root, filepath.Dir(name)); err != nil {
+	if err := noSymlink(root.Lstat, filepath.Dir(name)); err != nil {
 		return err
 	}
 	return writeNew(root, name, content, 0o644)
@@ -27,7 +27,7 @@ func createFile(root *os.Root, name string, content []byte) error {
 // writer can create it, so no other replaceFile runs between the compare and the
 // rename, which releases it.
 func replaceFile(root *os.Root, name string, before, after []byte) error {
-	if err := noSymlink(root, name); err != nil {
+	if err := noSymlink(root.Lstat, name); err != nil {
 		return err
 	}
 	info, err := root.Stat(name)
@@ -72,18 +72,46 @@ func writeNew(root *os.Root, name string, content []byte, mode fs.FileMode) erro
 	return nil
 }
 
-// noSymlink is an error when name, or a folder on the way to it, is a symlink.
-func noSymlink(root *os.Root, name string) error {
+// openFolder opens the folder of the manifest at file for writing. It refuses a
+// symlink anywhere in a relative path, which a checkout can contain. Of an absolute
+// path it checks the last folder only, because a system can have symlinks above it,
+// such as /tmp on macOS.
+func openFolder(file string) (*os.Root, error) {
+	dir := filepath.Dir(file)
+	check := noSymlink
+	if filepath.IsAbs(dir) {
+		check = notSymlink
+	}
+	if err := check(os.Lstat, dir); err != nil {
+		return nil, err
+	}
+	return os.OpenRoot(dir)
+}
+
+// lstatFunc is os.Lstat or the Lstat of an os.Root.
+type lstatFunc func(name string) (fs.FileInfo, error)
+
+// noSymlink is an error when the relative path name, or a folder on the way to
+// it, is a symlink.
+func noSymlink(lstat lstatFunc, name string) error {
 	at := ""
 	for segment := range strings.SplitSeq(filepath.Clean(name), string(filepath.Separator)) {
 		at = filepath.Join(at, segment)
-		info, err := root.Lstat(at)
-		if err != nil {
+		if err := notSymlink(lstat, at); err != nil {
 			return err
 		}
-		if info.Mode()&fs.ModeSymlink != 0 {
-			return fmt.Errorf("%s is a symlink, which is not written through", at)
-		}
+	}
+	return nil
+}
+
+// notSymlink is an error when name itself is a symlink.
+func notSymlink(lstat lstatFunc, name string) error {
+	info, err := lstat(name)
+	if err != nil {
+		return err
+	}
+	if info.Mode()&fs.ModeSymlink != 0 {
+		return fmt.Errorf("%s is a symlink, which is not written through", name)
 	}
 	return nil
 }

@@ -17,6 +17,9 @@ vpg-infra init -f infra/vpg-infra.yaml
 
 The folder must exist. An existing file is never overwritten.
 
+A folder that is a symlink is refused. In a relative path this covers every folder of the path, in an absolute
+one only the last.
+
 The new file includes `"*.yaml"`: every file ending in `.yaml` beside it. Give the manifest its own folder,
 or narrow `include`, so that no other YAML file is read as a resource. The manifest is valid once one of the
 included files declares a resource.

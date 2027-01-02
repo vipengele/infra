@@ -33,9 +33,10 @@ A value `vault:KEY` reads the entry `KEY` of the vault of the resource's own nam
 `environment`, and in the backup keys of the cluster, which read the `global` vault. A service receives
 only the entries it names. A value two namespaces need is stored in both vaults.
 
-`validate` checks that every `vault:KEY` has an entry and that every entry is a well-formed age block, and
-warns about an entry nothing reads. It does not decrypt, so it cannot tell whether an entry was encrypted
-to the `recipient`.
+`validate` checks that every `vault:KEY` has an entry and that every entry is an armored age file with a
+well-formed header, and warns about an entry nothing reads. It does not have the private key, so it cannot
+tell whether an entry was encrypted to the `recipient`, and it cannot detect a wrong header MAC or a damaged
+payload.
 
 ## Who can read it
 

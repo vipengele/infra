@@ -84,17 +84,36 @@ func TestParse(t *testing.T) {
 	assert.Positive(t, s.Services[0].LineOf("grants", "0", "permission"))
 }
 
-func TestParseTellsANullBackupFromNone(t *testing.T) {
-	doc := documents(t)[KindPostgres]
-	doc["backup"] = nil
-	_, err := parse(t, marshal(t, KindPostgres, doc))
-	require.ErrorContains(t, err, "backup.keep")
-	assert.Contains(t, err.Error(), "is required")
+func TestParseTellsANullBlockFromNone(t *testing.T) {
+	for _, tc := range []struct {
+		kind, block string
+		required    []string
+		assertNone  func(*testing.T, Set)
+	}{
+		{KindPostgres, "backup", []string{"keep"}, func(t *testing.T, s Set) {
+			assert.Nil(t, s.Postgres[0].Backup)
+		}},
+		{KindCluster, "default_rate_limit", []string{"requests_per_second", "burst"}, func(t *testing.T, s Set) {
+			assert.Equal(t, RateLimit{RequestsPerSecond: 20, Burst: 40}, *s.Clusters[0].DefaultRateLimit)
+		}},
+		{KindNamespace, "max_rate_limit", []string{"requests_per_second", "burst"}, func(t *testing.T, s Set) {
+			assert.Nil(t, s.Namespaces[0].MaxRateLimit)
+		}},
+	} {
+		t.Run(tc.block, func(t *testing.T) {
+			doc := documents(t)[tc.kind]
+			doc[tc.block] = nil
+			_, err := parse(t, marshal(t, tc.kind, doc))
+			for _, field := range tc.required {
+				require.ErrorContains(t, err, tc.block+"."+field+": is required")
+			}
 
-	delete(doc, "backup")
-	s, err := parse(t, marshal(t, KindPostgres, doc))
-	require.NoError(t, err)
-	assert.Nil(t, s.Postgres[0].Backup)
+			delete(doc, tc.block)
+			s, err := parse(t, marshal(t, tc.kind, doc))
+			require.NoError(t, err)
+			tc.assertNone(t, s)
+		})
+	}
 }
 
 func TestParseDefaults(t *testing.T) {
