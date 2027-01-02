@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -250,10 +251,10 @@ func TestSecretSetRefusals(t *testing.T) {
 		"no recipient":             {vault(""), "s3cret", []string{"shop", "A"}, "v.yaml:3: recipient: want"},
 		"malformed key":            {good, "", []string{"shop", "A=s3cret"}, "KEY is not valid"},
 		"value as argument":        {good, "", []string{"shop", "A", "s3cret"}, "exactly 2"},
-		"value as shorthand flags": {good, "", []string{"shop", "A", "-s3cret"}, secretFlagRefusal},
-		"value as long flag":       {good, "", []string{"shop", "A", "--s3cret"}, secretFlagRefusal},
-		"value as bad syntax":      {good, "", []string{"shop", "A", "-----BEGIN s3cret"}, secretFlagRefusal},
-		"value as flag value":      {good, "", []string{"shop", "A", "--json=s3cret"}, secretFlagRefusal},
+		"value as shorthand flags": {good, "", []string{"shop", "A", "-s3cret"}, secretUsageRefusal},
+		"value as long flag":       {good, "", []string{"shop", "A", "--s3cret"}, secretUsageRefusal},
+		"value as bad syntax":      {good, "", []string{"shop", "A", "-----BEGIN s3cret"}, secretUsageRefusal},
+		"value as flag value":      {good, "", []string{"shop", "A", "--json=s3cret"}, secretUsageRefusal},
 		"value as file flag":       {good, "", []string{"shop", "A", "-fs3cret"}, "entry file (--file) cannot be opened"},
 		"value as file path":       {good, "", []string{"shop", "A", "-fs3cret/x"}, "entry file (--file) cannot be opened"},
 		"empty value":              {good, "\n", []string{"shop", "A"}, "the value is empty"},
@@ -265,7 +266,7 @@ func TestSecretSetRefusals(t *testing.T) {
 			code, stdout, stderr := runWith(t, tc.stdin, append([]string{"secret", "set", "-f", entry}, tc.args...)...)
 
 			assert.NotZero(t, code)
-			if tc.want == secretFlagRefusal {
+			if tc.want == secretUsageRefusal {
 				assert.Equal(t, 2, code)
 			}
 			assert.Contains(t, stderr, tc.want)
@@ -278,11 +279,20 @@ func TestSecretSetRefusals(t *testing.T) {
 }
 
 func TestSecretRefusesAnUnknownFlagWithoutQuotingIt(t *testing.T) {
-	code, stdout, stderr := runWith(t, "", "secret", "--s3cret")
+	for name, args := range map[string][]string{
+		"unknown flag":       {"secret", "--s3cret"},
+		"unknown subcommand": {"secret", "s3cret"},
+		"log level":          {"secret", "set", "shop", "A", "--log-level=s3cret"},
+		"log format":         {"secret", "set", "shop", "A", "--log-format=s3cret"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			code, stdout, stderr := runWith(t, "", args...)
 
-	assert.Equal(t, 2, code)
-	assert.Contains(t, stderr, secretFlagRefusal)
-	assert.NotContains(t, stdout+stderr, "s3cret")
+			assert.Equal(t, 2, code)
+			assert.Contains(t, stderr, secretUsageRefusal)
+			assert.NotContains(t, stdout+stderr, "s3cret")
+		})
+	}
 }
 
 func TestReadValueRefusesPipedInputAfterAnInterrupt(t *testing.T) {
@@ -415,6 +425,7 @@ func TestWritesRefuseASymlinkedManifestFolder(t *testing.T) {
 			"relative parent":     {"up/sub", "up"},
 			"relative with ..":    {"../work/link", "../work/link"},
 			"absolute, last part": {"ABS/link", "ABS/link"},
+			"absolute parent":     {"ABS/up/sub", "up"},
 		} {
 			t.Run(name+" "+kind, func(t *testing.T) {
 				base := t.TempDir()
@@ -543,6 +554,20 @@ func TestReadLine(t *testing.T) {
 		"Ctrl-C after the line":      {"s3cret\r\x03", "", errInterrupt.Error()},
 		"Ctrl-D on an empty line":    {"\x04", "", io.EOF.Error()},
 		"Ctrl-D within a line":       {"s3c\x04ret\r", "s3cret", ""},
+		"paste, then Enter":          {"\x1b[200~s3cret\x1b[201~\r", "s3cret", ""},
+		"paste with a break":         {"\x1b[200~s3cret\n\x1b[201~", "s3cret", ""},
+		"paste with a CRLF":          {"\x1b[200~s3cret\r\n\x1b[201~", "s3cret", ""},
+		"paste within a typed line":  {"s3\x1b[200~cr\x1b[201~et\r", "s3cret", ""},
+		"paste with two breaks":      {"\x1b[200~s3cret\n\n\x1b[201~", "", "pipe it"},
+		"paste of two lines":         {"\x1b[200~-----BEGIN\ns3cret\x1b[201~", "", "pipe it"},
+		"input after a paste's line": {"\x1b[200~s3cret\n\x1b[201~\r", "", "pipe it"},
+		"paste after the line":       {"-----BEGIN\r\x1b[200~s3cret\x1b[201~", "", "pipe it"},
+		"Ctrl-C in a paste":          {"\x1b[200~s3cret\n\x03", "", errInterrupt.Error()},
+		"editing keys in a paste":    {"\x1b[200~\x04a\b\x15\x7f\x1b[201~\r", "\x04a\b\x15\x7f", ""},
+		"arrow key":                  {"s3\x1b[Dcret\r", "s3\x1b[Dcret", ""},
+		"almost a marker":            {"\x1b[20\x1b[202~\r", "\x1b[20\x1b[202~", ""},
+		"Escape before a paste":      {"\x1b\x1b[200~s3cret\x1b[201~\r", "\x1bs3cret", ""},
+		"Escape after the line":      {"s3cret\r\x1b", "", "pipe it"},
 	} {
 		for split, chunks := range map[string][]string{
 			"in one read":  {tc.typed},
@@ -565,6 +590,54 @@ func TestReadLine(t *testing.T) {
 			})
 		}
 	}
+}
+
+func TestReadLineWaitsForTheEndOfAMarkedPaste(t *testing.T) {
+	for name, tc := range map[string]struct {
+		chunks    []string
+		want, err string
+	}{
+		"second line":             {[]string{"\x1b[200~-----BEGIN\n", "s3cret\n", "\x1b[201~"}, "", "pipe it"},
+		"end marker":              {[]string{"\x1b[200~s3cret\n", "\x1b[201~"}, "s3cret", ""},
+		"half of the end marker":  {[]string{"\x1b[200~s3cret\n\x1b[2", "01~"}, "s3cret", ""},
+		"paste right after Enter": {[]string{"-----BEGIN\r\x1b[200~", "s3cret", "\x1b[201~"}, "", "pipe it"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				input := make(chan chunk, len(tc.chunks))
+				go func() {
+					for _, c := range tc.chunks {
+						input <- chunk{data: []byte(c)}
+						time.Sleep(100 * pasteWait)
+					}
+				}()
+
+				value, err := readLine(t.Context(), input)
+
+				synctest.Wait()
+				assert.Equal(t, tc.want, string(value))
+				if tc.err != "" {
+					assert.ErrorContains(t, err, tc.err)
+				} else {
+					assert.NoError(t, err)
+				}
+				time.Sleep(1000 * pasteWait)
+				assert.Empty(t, input, "input left for the shell")
+			})
+		})
+	}
+}
+
+func TestReadLineStopsInAMarkedPaste(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), 100*pasteWait)
+		defer cancel()
+
+		value, err := readLine(ctx, feed("\x1b[200~s3cret\n"))
+
+		assert.ErrorIs(t, err, context.DeadlineExceeded)
+		assert.Nil(t, value)
+	})
 }
 
 // bytewise splits s into strings of one byte.
@@ -591,7 +664,7 @@ func TestReadLineEndsWithoutAValue(t *testing.T) {
 }
 
 func TestCheckPromptedRefusesAControlCharacter(t *testing.T) {
-	for _, typed := range []string{"s3cret\x1a", "s3\x1b[Dcret", "\x00"} {
+	for _, typed := range []string{"s3cret\x1a", "s3\x1b[Dcret", "\x00", "s3\x7fcret"} {
 		value, err := checkPrompted([]byte(typed))
 		assert.ErrorContains(t, err, "control character")
 		assert.Nil(t, value)

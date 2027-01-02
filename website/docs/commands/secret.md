@@ -17,7 +17,8 @@ private key or a network.
 Each takes `-f`, `--file`, the manifest's entry file (default `vpg-infra.yaml`).
 
 `init`, `set` and `rm` do not write through a symlink: they refuse a vault file or a manifest folder that is
-one. In a relative `--file` path this covers every folder of the path, in an absolute one only the last.
+one. In a relative `--file` path this covers every folder of the path. An absolute path below the current
+directory is checked from there down, any other only in its last folder.
 
 ## init
 
@@ -51,6 +52,15 @@ refuses:
 - one of more than one line, whether or not a paste of it ends in a newline;
 - one of 1000 bytes or more, because a terminal can drop part of a long line;
 - one with a control character other than a tab, which a key such as an arrow or Ctrl-Z sends.
+
+A pasted line that ends in a newline is submitted as if you had pressed Enter; without one, press Enter
+yourself. The command asks the terminal to mark where a paste starts and ends (bracketed paste), and waits
+for the end of a marked paste however slowly it arrives. If the end never arrives, press Ctrl-C.
+
+Without the marks, because the terminal does not support them or the standard error is redirected, a paste
+counts as finished once nothing arrives for 100 ms after its first line. If a slow connection pauses a paste
+of more lines for longer than that, the first line is stored and the rest goes to your shell. Pipe the value
+there.
 
 A Ctrl-C that cuts a piped value short stops the write, but one the command learns of more than 100 ms after
 the input ends is missed, so set the secret again after interrupting.

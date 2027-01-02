@@ -4,7 +4,6 @@ go 1.27.5
 
 require (
 	filippo.io/age v1.4.0
-	github.com/spf13/pflag v1.1.0
 	github.com/stretchr/testify v1.12.1
 	go.vipengele.org/cli/core v0.10.0
 	go.vipengele.org/cli/spec v0.4.5
@@ -19,6 +18,7 @@ require (
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/kr/pretty v0.3.1 // indirect
 	github.com/spf13/cobra v1.10.2 // indirect
+	github.com/spf13/pflag v1.1.0 // indirect
 	go.vipengele.org/cli/state v0.1.4 // indirect
 	go.vipengele.org/commons v0.8.0 // indirect
 	go.vipengele.org/config v0.2.4 // indirect

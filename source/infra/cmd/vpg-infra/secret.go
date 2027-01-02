@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 	"unicode/utf8"
@@ -41,7 +42,8 @@ const maxPromptedValue = 1000
 const interruptWait = 100 * time.Millisecond
 
 // pasteWait is how long the prompt waits, once the line has ended, for more input of
-// the same paste.
+// the same paste. It decides only for input that the terminal does not mark as
+// pasted: the rest of an unmarked paste that pauses for longer is missed.
 const pasteWait = 100 * time.Millisecond
 
 // newSecret returns the "secret" command and its subcommands. They work on the
@@ -439,15 +441,19 @@ type terminalInput interface {
 }
 
 // askRaw prints question and reads the answer with the terminal in raw mode from
-// before the question until it returns, so that nothing typed or pasted is shown.
+// before the question until it returns, so that nothing typed or pasted is shown. It
+// has the terminal mark pastes for that time; one that cannot ignores the request.
 func askRaw(ctx context.Context, stdin terminalInput, out io.Writer, question string) (value []byte, err error) {
 	fd := int(stdin.Fd())
 	state, err := term.MakeRaw(fd)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { err = errors.Join(err, term.Restore(fd, state)) }()
-	_, _ = fmt.Fprint(out, question)
+	defer func() {
+		_, _ = fmt.Fprint(out, pasteMarksOff)
+		err = errors.Join(err, term.Restore(fd, state))
+	}()
+	_, _ = fmt.Fprint(out, pasteMarksOn+question)
 
 	// A read still blocked when readLine returns does not touch the state of the
 	// terminal.
@@ -460,7 +466,17 @@ const (
 	keyCtrlD     = 0x04
 	keyBackspace = '\b'
 	keyCtrlU     = 0x15
+	keyEscape    = 0x1b
 	keyDelete    = 0x7f
+)
+
+// The sequences of bracketed paste: the two that turn it on and off, and the two
+// that the terminal then sends around a paste.
+const (
+	pasteMarksOn  = "\x1b[?2004h"
+	pasteMarksOff = "\x1b[?2004l"
+	pasteStart    = "\x1b[200~"
+	pasteEnd      = "\x1b[201~"
 )
 
 // readLine returns the line that input, the bytes of a terminal in raw mode, holds
@@ -468,17 +484,22 @@ const (
 // follows the break, because storing the first line of a pasted key would lose the
 // rest. It then discards the input until none arrives for pasteWait, so that the
 // shell does not run it.
+//
+// Between pasteStart and pasteEnd, which are not part of the value, it waits for the
+// end however long that takes. A break there ends the line as a typed one does, so a
+// paste that ends in one needs no Enter.
 func readLine(ctx context.Context, input <-chan chunk) ([]byte, error) {
 	var value []byte
-	var ended, more bool
+	var ended, more, pasting bool
 	var last byte
-	var quiet <-chan time.Time // nil, which never fires, until the line ends
+	var mark string            // the start of a paste marker, held until the rest arrives
+	var quiet <-chan time.Time // nil, which never fires, until the line ends outside a paste
 	for {
 		var c chunk
 		select {
 		case c = <-input:
 		case <-quiet:
-			if more {
+			if more || mark != "" {
 				return nil, errors.New("a value of more than one line cannot be typed or pasted here; pipe it instead")
 			}
 			return value, nil
@@ -486,6 +507,26 @@ func readLine(ctx context.Context, input <-chan chunk) ([]byte, error) {
 			return nil, ctx.Err()
 		}
 		for _, b := range c.data {
+			if next := mark + string(rune(b)); strings.HasPrefix(pasteStart, next) || strings.HasPrefix(pasteEnd, next) {
+				mark = next
+				if mark == pasteStart || mark == pasteEnd {
+					pasting, mark = mark == pasteStart, ""
+				}
+				continue
+			}
+			if mark != "" {
+				// Another sequence, which is input like any other.
+				if ended {
+					more = true
+				} else {
+					value = append(value, mark...)
+				}
+				mark = ""
+				if b == keyEscape {
+					mark = string(rune(b))
+					continue
+				}
+			}
 			switch {
 			case b == keyCtrlC:
 				return nil, errInterrupt
@@ -494,6 +535,9 @@ func readLine(ctx context.Context, input <-chan chunk) ([]byte, error) {
 				more = more || last != '\r' || b != '\n'
 			case b == '\r' || b == '\n':
 				ended = true
+			case pasting:
+				// An editing key in a paste is content, which checkPrompted refuses.
+				value = append(value, b)
 			case b == keyBackspace || b == keyDelete:
 				_, size := utf8.DecodeLastRune(value)
 				value = value[:len(value)-size]
@@ -511,7 +555,8 @@ func readLine(ctx context.Context, input <-chan chunk) ([]byte, error) {
 		if c.err != nil {
 			return nil, c.err
 		}
-		if ended {
+		quiet = nil
+		if ended && !pasting {
 			quiet = time.After(pasteWait)
 		}
 	}
@@ -524,7 +569,7 @@ func checkPrompted(value []byte) ([]byte, error) {
 	if len(value) >= maxPromptedValue {
 		return nil, fmt.Errorf("a value of %d bytes or more cannot be typed or pasted here; pipe it instead", maxPromptedValue)
 	}
-	if slices.ContainsFunc(value, func(b byte) bool { return b < ' ' && b != '\t' }) {
+	if slices.ContainsFunc(value, func(b byte) bool { return b < ' ' && b != '\t' || b == keyDelete }) {
 		return nil, errors.New("a value with a control character, such as an arrow key sends, cannot be typed or pasted here; pipe it instead")
 	}
 	return value, nil

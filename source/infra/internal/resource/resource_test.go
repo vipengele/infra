@@ -2,6 +2,7 @@ package resource
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -191,17 +192,49 @@ func TestParseRejectsArmorThatIsNotAnAgeFile(t *testing.T) {
 }
 
 type schema struct {
+	Type       any                `json:"type"` // a name, or a list of names
+	Const      any                `json:"const"`
+	Enum       []any              `json:"enum"`
 	Properties map[string]*schema `json:"properties"`
 	Items      *schema            `json:"items"`
 	Required   []string           `json:"required"`
+	// AdditionalProperties is a boolean or a schema.
+	AdditionalProperties json.RawMessage `json:"additionalProperties"`
 }
 
-// assertProperties checks that s and the type name the same fields.
+// assertType checks that s allows the JSON type that kind is written as. A
+// const or an enum states its values instead of a type.
+func assertType(t *testing.T, kind reflect.Kind, s *schema, at string) {
+	t.Helper()
+	if s.Const != nil || s.Enum != nil {
+		return
+	}
+	want, ok := map[reflect.Kind]string{
+		reflect.Int: "integer", reflect.Bool: "boolean", reflect.String: "string",
+		reflect.Slice: "array", reflect.Struct: "object", reflect.Map: "object",
+	}[kind]
+	require.True(t, ok, "%s: no JSON type for %s", at, kind)
+	if list, ok := s.Type.([]any); ok {
+		assert.Contains(t, list, want, at)
+	} else {
+		assert.Equal(t, want, s.Type, at)
+	}
+}
+
+// assertProperties checks that s and the type name the same fields, with the
+// same types.
 func assertProperties(t *testing.T, typ reflect.Type, s *schema, at string) {
 	t.Helper()
-	switch typ.Kind() {
-	case reflect.Pointer:
+	if typ.Kind() == reflect.Pointer {
 		assertProperties(t, typ.Elem(), s, at)
+		return
+	}
+	assertType(t, typ.Kind(), s, at)
+	switch typ.Kind() {
+	case reflect.Map:
+		var values schema
+		require.NoError(t, json.Unmarshal(s.AdditionalProperties, &values), at)
+		assertType(t, typ.Elem().Kind(), &values, at+".*")
 	case reflect.Slice:
 		require.NotNil(t, s.Items, at)
 		assertProperties(t, typ.Elem(), s.Items, at)
@@ -230,6 +263,32 @@ func assertProperties(t *testing.T, typ reflect.Type, s *schema, at string) {
 	}
 }
 
+// assertRequired checks that leaving a field out of mapping, a part of doc, is
+// an error exactly when s requires it. It descends into each mapping s names the
+// fields of, and into the first item of each list of them.
+func assertRequired(t *testing.T, kind string, doc, mapping map[string]any, s *schema, at string) {
+	t.Helper()
+	for _, field := range slices.Sorted(maps.Keys(mapping)) {
+		// marshal writes the kind, so it cannot be left out.
+		if field == "kind" {
+			continue
+		}
+		value, at := mapping[field], at+"."+field
+		delete(mapping, field)
+		_, err := parse(t, marshal(t, kind, doc))
+		assert.Equal(t, slices.Contains(s.Required, field), err != nil, "%s: %v", at, err)
+		mapping[field] = value
+
+		child := s.Properties[field]
+		if list, ok := value.([]any); ok {
+			value, child = list[0], child.Items
+		}
+		if nested, ok := value.(map[string]any); ok && child.Properties != nil {
+			assertRequired(t, kind, doc, nested, child, at)
+		}
+	}
+}
+
 func TestSchemasMatchTypes(t *testing.T) {
 	types := map[string]any{
 		KindCluster: Cluster{}, KindNamespace: Namespace{}, KindPostgres: Postgres{},
@@ -242,13 +301,8 @@ func TestSchemasMatchTypes(t *testing.T) {
 		require.NoError(t, json.Unmarshal(b, &s))
 		assertProperties(t, reflect.TypeOf(value), &s, kind)
 
-		// A field is required by the schema exactly when leaving it out is an error.
-		for field := range documents(t)[kind] {
-			doc := documents(t)[kind]
-			delete(doc, field)
-			_, err := parse(t, marshal(t, kind, doc))
-			assert.Equal(t, slices.Contains(s.Required, field), err != nil, "%s.%s: %v", kind, field, err)
-		}
+		doc := documents(t)[kind]
+		assertRequired(t, kind, doc, doc, &s, kind)
 	}
 }
 

@@ -73,19 +73,37 @@ func writeNew(root *os.Root, name string, content []byte, mode fs.FileMode) erro
 }
 
 // openFolder opens the folder of the manifest at file for writing. It refuses a
-// symlink anywhere in a relative path, which a checkout can contain. Of an absolute
-// path it checks the last folder only, because a system can have symlinks above it,
+// symlink anywhere in a relative path, which a checkout can contain. An absolute
+// path below the working directory is checked from there down. Any other is
+// checked in its last folder only, because a system can have symlinks above it,
 // such as /tmp on macOS.
 func openFolder(file string) (*os.Root, error) {
 	dir := filepath.Dir(file)
 	check := noSymlink
 	if filepath.IsAbs(dir) {
-		check = notSymlink
+		check = checkAbsolute
 	}
 	if err := check(os.Lstat, dir); err != nil {
 		return nil, err
 	}
 	return os.OpenRoot(dir)
+}
+
+// checkAbsolute is the check openFolder makes of the absolute folder dir.
+func checkAbsolute(lstat lstatFunc, dir string) error {
+	// The last folder comes first, so that its error names the absolute path.
+	if err := notSymlink(lstat, dir); err != nil {
+		return err
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	// Rel fails when no relative path leads to dir, which is then not below cwd.
+	if rel, err := filepath.Rel(cwd, dir); err == nil && filepath.IsLocal(rel) {
+		return noSymlink(lstat, rel)
+	}
+	return nil
 }
 
 // lstatFunc is os.Lstat or the Lstat of an os.Root.
