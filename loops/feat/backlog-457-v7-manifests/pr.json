@@ -4418,9 +4418,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:trust-boundary",
+      "check_reason": "could not tell that it is the accepted risk: secret.go changed since it was accepted",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "overturn",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:103"
@@ -4452,7 +4453,7 @@
       "not_worth_because": null,
       "not_worth_fixing": false,
       "origin": "introduced",
-      "outcome": "dismissed",
+      "outcome": "unfixed",
       "pass": 8,
       "path": "docs/THREAT_MODEL.md",
       "reachable_by": null,
@@ -4520,9 +4521,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model",
+      "check_reason": "confirmed against the code",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/internal/secretstore/age.go:117",
@@ -4569,9 +4571,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:secret-in-logs",
+      "check_reason": "confirmed against the code",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/internal/yamldoc/errors.go:38-43",
@@ -4999,13 +5002,7 @@
     }
   ],
   "max": 9,
-  "open": {
-    "head": "f63e4008f4e8f05c01bf4c3092cecea7dd79ec2b",
-    "pass": 9,
-    "review_base": null,
-    "started": "2027-01-02T02:55:40Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "2083bcbc182c85bb91eb84c8283c35fecd19d68e",
   "phase": "pr",
   "questions": [
@@ -5508,6 +5505,23 @@
       "recorded": "2027-01-02T02:55:28Z",
       "step": "pass",
       "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "24c7d120026c",
+        "712ac536d167",
+        "addfba44205d"
+      ],
+      "head_after": "f63e4008f4e8f05c01bf4c3092cecea7dd79ec2b",
+      "head_before": "f63e4008f4e8f05c01bf4c3092cecea7dd79ec2b",
+      "pass": 9,
+      "recorded": "2027-01-02T02:56:45Z",
+      "step": "check",
+      "unfixed": [
+        "addfba44205d"
+      ],
       "warnings": []
     }
   ],
