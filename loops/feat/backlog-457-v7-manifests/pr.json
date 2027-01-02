@@ -3525,16 +3525,560 @@
       "severity": "AMBER",
       "test": "none: documentation",
       "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:99"
+      ],
+      "finding": {
+        "category": "security",
+        "failure_scenario": "A contributor changes `recipient:` in vault-shop.yaml to their own age key and the change gets onto a checkout. `validate` passes because it cannot tell whose key it is. An operator runs `vpg-infra secret set shop PAYMENT_API_KEY < key` there. secret.go encrypts to `v.Recipient` as written in the file, and with piped input nothing pauses between printing the key and writing the value. Once the vault is committed, the contributor decrypts the new value with their own private key.\n\nHave the owner explicitly confirm the widened risk. If it is not accepted, give `secret set` a way to pin the expected key from outside the checkout, such as an `--expect-recipient` flag or a user-side record of known recipients, and refuse a mismatch.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "0d0571839ec9",
+        "issue": "The change widens an accepted risk, which review-notes/threat-model.md says is a finding for the owner to confirm. The base model accepts that a committer to a consumer repository \"can replace a secret, though not read one\". The new row also accepts that whoever changes a vault's `recipient` can read every value set from then on. That turns an overwrite risk into disclosure of secrets to someone who could not read them. The condition now also depends on each user checking the printed key, and `--quiet` hides that key.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
+        "roots": [
+          5120014059
+        ],
+        "severity": "RED",
+        "start_line": 99
+      },
+      "fingerprint": "0d0571839ec9",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 99,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 7,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "the same risk the owner accepted; that row has not changed since",
+      "risk": null,
+      "same_as": "39ba0884f415",
+      "severity": "RED",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:100"
+      ],
+      "finding": {
+        "category": "security",
+        "failure_scenario": "Once this merges, a later finding that a cluster administrator can read the secrets of every namespace is settled as accepted and no longer filed, although the base threat model does not list that risk. If the owner meant to isolate namespaces from some administrators, this row removes that question from review.\n\nHave the owner confirm the new accepted risk.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "a6396d14d485",
+        "issue": "The change adds a new accepted risk, which review-notes/threat-model.md asks to be filed so the owner confirms it: cluster administrators and root on the node can read every secret a manifest puts on the cluster. Those people already hold full control of the cluster the services run on, so the risk gives them nothing beyond that access. The same consequence is stated in ADR 0048.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
+        "roots": [
+          5120014077
+        ],
+        "severity": "AMBER",
+        "start_line": 100
+      },
+      "fingerprint": "a6396d14d485",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 100,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 7,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "the same risk the owner accepted; that row has not changed since",
+      "risk": null,
+      "same_as": "0e37cba5cffa",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "website/docs/commands/secret.md:34-36",
+        "website/docs/getting-started/pull-requests.md:20-23",
+        "source/infra/cmd/vpg-infra/secret.go:119-120"
+      ],
+      "finding": {
+        "category": "security",
+        "failure_scenario": "An operator runs `vpg-infra secret init shop` as a CI step. initVault writes the identity with `inv.Data(\"%s\\n\", identity)` and nothing checks where the standard output goes, so the job log keeps the key. Everyone who can read the log can then decrypt the vault from the repository.\n\nHave the owner confirm the exception.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "3425f25c9464",
+        "issue": "The change loosens the output rule of the threat model, which review-notes/threat-model.md asks to be filed for the owner to confirm. The base section \"Logs, errors and output\" says credentials are never logged and has no exception. The new line makes an exception for a vault's private key, which decrypts every value of a namespace. The person running `secret init` is the key's owner and gains nothing from it, but the ban on running it in CI exists only as text.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
+        "roots": [
+          5120014063
+        ],
+        "severity": "AMBER",
+        "start_line": 83
+      },
+      "fingerprint": "3425f25c9464",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 83,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "no workflow, script or action runs secret init; its page says to keep the key out of CI logs",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 7,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "printing the new key once is the command's purpose",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:logging-rule-loosened",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "website/docs/commands/secret.md:34-36",
+        "website/docs/getting-started/pull-requests.md:20-23",
+        "source/infra/cmd/vpg-infra/secret.go:119-120"
+      ],
+      "finding": {
+        "category": "security:logging-rule-loosened",
+        "failure_scenario": "An operator runs `vpg-infra secret init shop` in a CI step, or in any session whose output is recorded, and commits the resulting vault. `err = inv.Data(\"%s\\n\", identity)` in source/infra/cmd/vpg-infra/secret.go puts AGE-SECRET-KEY-... in the log. GitHub does not mask it, because it is not a registered secret. Everyone who can read the log, which is the public for a public repository, can decrypt every secret later committed to that vault.\n\nHave the owner confirm the exception. To back the documented rule, have `secret init` refuse when it detects CI (for example `CI=true`) unless a flag explicitly allows it, before the vault file is created.\n\n<sub>reported by security</sub>",
+        "fingerprint": "70103a03bf71",
+        "issue": "The change adds an exception to the base rule \"Never logged: credentials\", which review-notes/threat-model.md says the owner must confirm. `secret init` prints the vault's private key to the standard output. The document says never to run it in CI, but nothing in the command enforces or warns about that. initVault writes the key whatever the standard output is, so anyone who can read a captured log gets the key that decrypts every value of the namespace.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
+        "roots": [
+          5120014067
+        ],
+        "severity": "AMBER",
+        "start_line": 83
+      },
+      "fingerprint": "70103a03bf71",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 83,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "no workflow, script or action runs secret init; its page says to keep the key out of CI logs",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 7,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "printing the new key once is the command's purpose",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:accepted-risk-widened",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:99"
+      ],
+      "finding": {
+        "category": "security:accepted-risk-widened",
+        "failure_scenario": "A pull request author replaces `recipient` in vault-shop.yaml with their own age key. A maintainer checks out the branch to add the secret the feature needs, runs `vpg-infra secret set shop PAYMENT_API_KEY < key.txt`, and pushes to the branch. findVault accepts any well-formed age1 key, and the value is encrypted to the author's key with no prompt. The author decrypts the committed entry and has the live credential. `validate` passes, because it cannot tell which key an entry is encrypted to.\n\nHave the owner explicitly confirm this wider risk. If it is not accepted, pin the expected recipient outside the repository, for example an operator-supplied expected recipient or a per-user record of the key last used for a manifest id and namespace, and have `secret set` refuse when the key differs.\n\n<sub>reported by security</sub>",
+        "fingerprint": "de8f0f45ccb9",
+        "issue": "The change rewrites an accepted risk to a looser one, which review-notes/threat-model.md says the owner must confirm. The base accepts that a committer \"can replace a secret, though not read one\". The new row accepts that whoever changes a vault's `recipient` can read every value set from then on. That gives a committer, or the author of a pull request someone runs `secret set` on, plaintext they could not read before. The only control in the code is an informational line on the standard error: `secret set` asks for no confirmation, `--quiet` hides the line, and with a piped value the command goes straight on to encrypt.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
+        "roots": [
+          5120014073
+        ],
+        "severity": "AMBER",
+        "start_line": 99
+      },
+      "fingerprint": "de8f0f45ccb9",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": "vipengele/infra#464",
+      "line": 99,
+      "loses": "nothing new: the owner deferred it",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "2katwqg4z2v2",
+        "url": "https://github.com/vipengele/infra/pull/461#discussion_r5119946102"
+      },
+      "pass": 7,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": "docs/THREAT_MODEL.md:99",
+      "reason": "the owner answered agtk: defer on this finding",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security",
+      "commit": null,
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/files.go:93-106"
+      ],
+      "finding": {
+        "category": "security",
+        "failure_scenario": "On macOS the shell is in /tmp/repo (PWD=/tmp/repo, physically /private/tmp/repo), and the checkout contains a committed symlink `up -> ../other`. The user runs `vpg-infra init -f \"$(git rev-parse --show-toplevel)/up/sub/vpg-infra.yaml\"`, which expands to /private/tmp/repo/up/sub/.... The last folder `sub` is a real directory, and Rel(\"/tmp/repo\", \"/private/tmp/repo/up/sub\") is not local, so `up` is never examined. The file is created in ../other/sub, outside the checkout. `secret set` and `secret rm` go through the same openFolder.\n\nFind the working directory by identity instead of text: walk up from `dir`, compare each ancestor with os.Stat(\".\") using os.SameFile, and check every component below the match with Lstat.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "071ef5ccf4b5",
+        "issue": "`checkAbsolute` decides whether a folder is below the working directory by comparing text with `os.Getwd()`. Getwd returns $PWD when that is valid, so it can be a path through a symlink. If the user passes the physical path, or the reverse, `filepath.Rel` gives a `../..` path, IsLocal is false, and only the last folder is checked. A symlinked parent folder committed in the checkout is then followed for writes. This contradicts the documented rule that an absolute path below the current directory is checked from there down. The author of an unreviewed checkout can write the symlink. They gain a redirect of the user's write out of the checkout, limited to creating or rewriting manifest files.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/files.go",
+        "reviewed_head": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
+        "roots": [
+          5120014080
+        ],
+        "severity": "AMBER",
+        "start_line": 105
+      },
+      "fingerprint": "071ef5ccf4b5",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "ee899258305fd5d059200fa8abe90768cfc70421",
+        "fingerprints": [
+          "f1ee77dbcb8d",
+          "7e18bca0cd6a",
+          "57de893ad6fc",
+          "1a61eb5ad858"
+        ]
+      },
+      "line": 105,
+      "loses": "a symlinked parent redirects a write",
+      "needs": [
+        {
+          "condition": "$PWD is not the physical path",
+          "line": "source/infra/cmd/vpg-infra/files.go:98"
+        },
+        {
+          "condition": "--file is the physical absolute path",
+          "line": "source/infra/cmd/vpg-infra/files.go:103"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "asked",
+      "pass": 7,
+      "path": "source/infra/cmd/vpg-infra/files.go",
+      "reachable_by": "website/docs/commands/secret.md:20",
+      "reason": "a redesign of the symlink check did not close it",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:symlink-traversal",
+      "commit": null,
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/cmd/vpg-infra/files.go:93-106"
+      ],
+      "finding": {
+        "category": "security:symlink-traversal",
+        "failure_scenario": "A pull request commits `up -> ../prod-infra`, a sibling checkout on the maintainer's machine that holds `sub/vpg-infra.yaml`. On macOS the maintainer is in /tmp/checkout, so os.Getwd() returns the logical $PWD `/tmp/checkout`. They run `vpg-infra secret rm shop A -f \"$(git rev-parse --show-toplevel)/up/sub/vpg-infra.yaml\"`, and git prints the physical path `/private/tmp/checkout`. filepath.Rel gives `../../private/tmp/checkout/up/sub`, IsLocal is false, and checkAbsolute returns nil after checking only `sub`. os.OpenRoot follows `up`, and the vault in prod-infra is rewritten without the entry. Running from any directory outside the checkout with an absolute -f gives the same result. The value enters at the --file flag (source/infra/cmd/vpg-infra/validate.go, fileFlag), and the symlink comes from the checkout.\n\nResolve both cwd and the absolute folder's trusted prefix physically before comparing them. For absolute paths outside cwd, walk every component and refuse a symlink unless it is a known system one (for example, one owned by root in a root-owned directory). Otherwise refuse when filepath.EvalSymlinks(dir) differs from dir beyond that system prefix. If the gap is to stay, state the exception in docs/THREAT_MODEL.md so the owner accepts it.\n\n<sub>reported by security</sub>",
+        "fingerprint": "fa7d580b67ca",
+        "issue": "For an absolute --file path that is not lexically below os.Getwd(), openFolder checks only the last folder for symlinks. A symlink committed higher up in an untrusted checkout is then followed, and `init`, `secret set`, `secret rm` and `secret init` write outside the checkout. The containment test compares path text, so it also fails when the user is inside the checkout but reached it through a symlinked path. This contradicts the rule the change adds to docs/THREAT_MODEL.md: \"The commands write only inside the manifest's folder and not through a symlink\". The symlink is written by a pull request author, who has no write access to the maintainer's other directories. The harm is a modified or created file in a directory the user did not name. website/docs/commands/secret.md documents the gap, but the threat model does not list it as an accepted risk.",
+        "origin": "introduced",
+        "path": "source/infra/cmd/vpg-infra/files.go",
+        "reviewed_head": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
+        "roots": [
+          5120014084
+        ],
+        "severity": "AMBER",
+        "start_line": 106
+      },
+      "fingerprint": "fa7d580b67ca",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "ee899258305fd5d059200fa8abe90768cfc70421",
+        "fingerprints": [
+          "f1ee77dbcb8d",
+          "7e18bca0cd6a",
+          "57de893ad6fc",
+          "1a61eb5ad858"
+        ]
+      },
+      "line": 106,
+      "loses": "a symlinked parent redirects a write",
+      "needs": [
+        {
+          "condition": "the symlink's target holds a usable folder",
+          "line": "source/infra/cmd/vpg-infra/files.go:89"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "asked",
+      "pass": 7,
+      "path": "source/infra/cmd/vpg-infra/files.go",
+      "reachable_by": "website/docs/commands/secret.md:20",
+      "reason": "a redesign of the symlink check did not close it",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "a805392883a98515ff707d8ca5cf0901bd176238",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/internal/manifest/manifest.go:246"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "A user runs `vpg-infra init -f \"my infra.yaml\"` (init.go writes `filepath.Base(path)` unchecked) and it reports success. Then `vpg-infra secret init shop -f \"my infra.yaml\"` or `validate -f \"my infra.yaml\"` expands `*.yaml`, matches `my infra.yaml`, and fails with \"include matches a name holding characters other than letters, digits...\". Every later command fails the same way, although the entry file is already read and its name came from the user, not from the manifest.\n\nSkip the entry file in `expand` before the name check, by comparing the directory entry's info with l.entryInfo. Alternatively, have `init` refuse a base name that yamldoc.PlainName does not accept.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "edcb16f49974",
+        "issue": "`expand` refuses a globbed name that is not plain before `include` reaches its `os.SameFile(info, l.entryInfo)` exemption for the entry file. `init` accepts any entry file name and writes `include: [\"*.yaml\"]`, which matches the entry file itself. An entry file with a space or another non-plain character in its name therefore gives a manifest that can never load, and the error does not say which file is at fault.",
+        "origin": "introduced",
+        "path": "source/infra/internal/manifest/manifest.go",
+        "reviewed_head": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
+        "roots": [
+          5120014086
+        ],
+        "severity": "AMBER",
+        "start_line": 249
+      },
+      "fingerprint": "edcb16f49974",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 249,
+      "loses": "init reports success on a manifest no command can load",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 7,
+      "path": "source/infra/internal/manifest/manifest.go",
+      "reachable_by": "website/docs/commands/init.md:16",
+      "reason": "fails as the finding says",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "TestLoadGlobCoversAnEntryFileWhoseNameIsNotPlain",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/internal/yamldoc/edit.go:34",
+        "source/infra/internal/validate/validate.go:399-401"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "A vault file is committed with `secrets:` holding the unquoted line `NULL: my-plaintext-password`. `vpg-infra validate` decodes `raw.Secrets` without that key, so `armored` never runs on it. It prints \"the manifest is valid\" with no warning about an unread entry, and `secret ls` does not list the name either. A service with `environment: {NULL: x}` likewise passes while the variable is dropped.\n\nWalk the mapping's key nodes and fail on any key whose tag is not `!!str`, for example \"want a name; quote it\". Do this for `secrets`, `environment` and `outputs`.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "638833f94e14",
+        "issue": "A mapping key that YAML reads as null (`NULL`, `Null`, `null`, `~`) is skipped without an error when yaml.v3 decodes into map[string]string or map[string]any. Both the typed decode and the raw re-decode lose the entry, so no check sees it. An unquoted `NULL:` in `secrets`, `environment` or a grant's `outputs` disappears silently. In a vault this means a plaintext value is not reported, although `validate` promises to check that every entry is an armored age file.",
+        "origin": "introduced",
+        "path": "source/infra/internal/resource/kinds.go",
+        "reviewed_head": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
+        "roots": [
+          5120014089
+        ],
+        "severity": "AMBER",
+        "start_line": 189
+      },
+      "fingerprint": "638833f94e14",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 189,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "no example, page or script has such a key; secret set quotes it; a dropped entry reaches no service",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 7,
+      "path": "source/infra/internal/resource/kinds.go",
+      "reachable_by": null,
+      "reason": "it needs a secret or variable literally named null, unquoted by hand",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/infra/internal/resource/kinds.go:248-252",
+        "source/infra/internal/resource/resource.go:193-199"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "An operator runs `vpg-infra validate` (cmd/vpg-infra/validate.go) on a service whose `rate_limits` list starts with an empty `-` item, followed by `{path: /v1/**, requests_per_second: 1, burst: 1.5}`. DecodeStrict drops the null item, so RateLimits[0] is the second item, with burst truncated to 1. `c.whole(\"rate_limits.0.burst\")` calls Doc.At on node 0, the null item, finds nothing and returns true. 1 >= 1 passes, so 1.5 is accepted as 1. In the same way, `public_paths: [/v1/**, ~]` passes with the empty item silently ignored.\n\nReport null list items as errors before the typed checks run, for example with one checker helper that walks the sequence nodes of the list fields and fails on any `!!null` item. Typed and node indexes then always agree. Add a test with a null first item.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "0fc2f3d39879",
+        "issue": "yaml.v3 drops null items when it decodes a list into []string or []struct, so a typed slice's index can differ from the index in the YAML node tree. Every list check passes the typed index to LineOf/At, which walk the node tree. An empty list item is therefore accepted without an error, and every item after it is checked against the wrong node. `whole` then misses a fractional number, and other errors name the wrong line. `validate` passes a manifest that breaks its documented rule that these values are whole numbers.",
+        "origin": "introduced",
+        "path": "source/infra/internal/resource/kinds.go",
+        "reviewed_head": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
+        "roots": [
+          5120014093
+        ],
+        "severity": "AMBER",
+        "start_line": 252
+      },
+      "fingerprint": "0fc2f3d39879",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 252,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "a list holds an empty item before the checked one",
+          "line": "source/infra/internal/resource/kinds.go:248"
+        },
+        {
+          "condition": "a later item holds a fraction",
+          "line": "source/infra/internal/resource/resource.go:194"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "an empty item alone is ignored, leaving the list the author meant",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 7,
+      "path": "source/infra/internal/resource/kinds.go",
+      "reachable_by": null,
+      "reason": "it needs an empty list item before a fractional limit",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "security:unpinned-action",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "c7281d963861",
+      "fix_files": [],
+      "line": 22,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 7,
+      "path": "website/docs/getting-started/pull-requests.md",
+      "reason": "",
+      "severity": "GREEN"
     }
   ],
   "max": 7,
-  "open": {
-    "head": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
-    "pass": 7,
-    "review_base": "4a760cde38ea646e2214c963e94591554f4ad1ae",
-    "started": "2027-01-02T01:39:16Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "2083bcbc182c85bb91eb84c8283c35fecd19d68e",
   "phase": "pr",
   "questions": [
@@ -3882,6 +4426,30 @@
       "warnings": [
         "e31127de514d: fixed by 294fc44bf2c6, which touches none of source/infra/internal/validate/validate.go"
       ]
+    },
+    {
+      "commits": [
+        "a805392883a98515ff707d8ca5cf0901bd176238"
+      ],
+      "fingerprints": [
+        "071ef5ccf4b5",
+        "0d0571839ec9",
+        "0fc2f3d39879",
+        "3425f25c9464",
+        "638833f94e14",
+        "70103a03bf71",
+        "a6396d14d485",
+        "de8f0f45ccb9",
+        "edcb16f49974",
+        "fa7d580b67ca"
+      ],
+      "head_after": "a805392883a98515ff707d8ca5cf0901bd176238",
+      "head_before": "294fc44bf2c63bf802d1a7b7c041e5674ca49bfc",
+      "pass": 7,
+      "recorded": "2027-01-02T01:47:03Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
     }
   ],
   "unreliable": null,
