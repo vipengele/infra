@@ -178,17 +178,29 @@ func TestDeployRefusesBeforeItConnects(t *testing.T) {
 		require.NoError(t, os.Rename(filepath.Dir(entry), folder))
 		entry = filepath.Join(folder, filepath.Base(entry))
 		marker := filepath.Join(t.TempDir(), "ran")
+		config := "[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n"
 		for name, content := range map[string]string{
-			"HEAD":         "ref: refs/heads/main\n",
-			"objects/keep": "",
-			"refs/keep":    "",
-			"config":       "[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n\tfsmonitor = \"touch '" + marker + "'; false\"\n",
+			"HEAD":           "ref: refs/heads/main\n",
+			"objects/keep":   "",
+			"refs/keep":      "",
+			"config":         config,
+			".gitattributes": "* filter=x\n",
 		} {
 			require.NoError(t, os.MkdirAll(filepath.Dir(filepath.Join(folder, name)), 0o700))
 			change(t, entry, name, content)
 		}
+		// git runs a clean filter on a file in the index whose stat data differs.
+		out, err := exec.Command("git", "--git-dir="+folder, "--work-tree="+folder, "add", filepath.Base(entry)).CombinedOutput()
+		require.NoError(t, err, "%s", out)
+		change(t, entry, "config", config+"[filter \"x\"]\n\tclean = \"touch '"+marker+"'; cat\"\n")
 		gitCommit(t, checkout)
-		refused(t, entry, "not in a git checkout")
+		require.NoError(t, os.Chtimes(entry, time.Unix(0, 0), time.Unix(0, 0)))
+		out, err = exec.Command("git", "-C", checkout, "log", "-1", "--format=%ct").Output()
+		require.NoError(t, err)
+
+		got, err := commitTime(context.Background(), entry, nil)
+		assert.NoError(t, err)
+		assert.Equal(t, strings.TrimSpace(string(out)), strconv.FormatInt(got.Unix(), 10))
 		assert.NoFileExists(t, marker)
 	})
 }

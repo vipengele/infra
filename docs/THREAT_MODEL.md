@@ -81,9 +81,9 @@ an attacker.
   check of the server's certificate is refused.
 - `deploy` and `vault key set` act with the manifest as it is on disk and with the user's administrator
   access: run them only on a reviewed checkout of the cloud manifest.
-- `deploy` runs `git` in the manifest's folder. `git` honours the user's own configuration and that of their
-  clone's `.git`, which no commit can change. A repository formed by tracked files, whose configuration could
-  name programs to run, is refused.
+- `deploy` runs `git` in the nearest folder, at or above the manifest's, that holds `.git`. `git` honours the
+  user's own configuration and that of their clone's `.git`, which no commit can change. A repository formed
+  by tracked files, whose configuration could name programs to run, is never used.
 - `vault key set` reads the private key from the standard input or a hidden prompt, and stores it in a
   Secret of the namespace. Before it reads the key, it shows on the standard error the host the manifest
   names, where the key will be stored, unless `--quiet` is given. No message quotes the key or an argument

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
@@ -33,10 +34,28 @@ func commitTime(ctx context.Context, entry string, files []string) (time.Time, e
 	if err != nil {
 		return time.Time{}, err
 	}
-	if out, err := git(ctx, real, "rev-parse", "--is-inside-work-tree"); err != nil || out != "true\n" {
-		return time.Time{}, errors.Join(errors.New("the manifest is not in a git checkout: deploy from one, which tells which commit is deployed"), err)
+	notInCheckout := errors.New("the manifest is not in a git checkout: deploy from one, which tells which commit is deployed")
+	// git runs only in the folder that holds .git. Left to discover a repository from
+	// the manifest's folder, it can take one that tracked files form.
+	root := real
+	for {
+		// .git is a file in a worktree.
+		if _, err := os.Lstat(filepath.Join(root, ".git")); err == nil {
+			break
+		}
+		if root == filepath.Dir(root) {
+			return time.Time{}, notInCheckout
+		}
+		root = filepath.Dir(root)
 	}
-	changed, err := git(ctx, real, "status", "--porcelain", "--untracked-files=all", "--", ".")
+	if out, err := git(ctx, root, "rev-parse", "--is-inside-work-tree"); err != nil || out != "true\n" {
+		return time.Time{}, errors.Join(notInCheckout, err)
+	}
+	folder, err := filepath.Rel(root, real)
+	if err != nil {
+		return time.Time{}, err
+	}
+	changed, err := git(ctx, root, "status", "--porcelain", "--untracked-files=all", "--", folder)
 	if err != nil {
 		return time.Time{}, err
 	}
@@ -53,15 +72,15 @@ func commitTime(ctx context.Context, entry string, files []string) (time.Time, e
 		if err != nil {
 			return time.Time{}, err
 		}
-		if name, err = filepath.Rel(real, target); err != nil {
+		if name, err = filepath.Rel(root, target); err != nil {
 			return time.Time{}, err
 		}
 		args = append(args, name)
 	}
-	if _, err := git(ctx, real, args...); err != nil {
+	if _, err := git(ctx, root, args...); err != nil {
 		return time.Time{}, fmt.Errorf("a file of the manifest is not committed: %w", err)
 	}
-	out, err := git(ctx, real, "log", "--no-show-signature", "-1", "--format=%ct", "HEAD")
+	out, err := git(ctx, root, "log", "--no-show-signature", "-1", "--format=%ct", "HEAD")
 	if err != nil {
 		return time.Time{}, fmt.Errorf("read the commit of the manifest: %w", err)
 	}
@@ -77,9 +96,10 @@ func commitTime(ctx context.Context, entry string, files []string) (time.Time, e
 	return committed, nil
 }
 
-// git runs git in dir and returns its output. It writes nothing to the checkout.
-// Tracked files can form a bare repository whose config names programs to run, so
-// git must not discover one, nor run a file system monitor.
+// git runs git in dir, which holds .git, and returns its output. It writes nothing
+// to the checkout. Tracked files can form a bare repository whose config names
+// programs to run: no commit can contain .git, so git never uses one from dir. It
+// runs no file system monitor either.
 func git(ctx context.Context, dir string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, "git", append([]string{
 		"-C", dir, "--no-optional-locks", "--literal-pathspecs",
