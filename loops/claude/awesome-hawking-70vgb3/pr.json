@@ -1,0 +1,17 @@
+{
+  "branch": "claude/awesome-hawking-70vgb3",
+  "created": "2027-01-02T13:39:52Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "8962ca99e7012acd025af916b47d4496ecc426a8",
+    "pass": 1,
+    "review_base": null,
+    "started": "2027-01-02T13:39:52Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
