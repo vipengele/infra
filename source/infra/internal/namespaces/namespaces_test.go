@@ -49,7 +49,7 @@ func TestRender(t *testing.T) {
 		Domains:         []string{"shop.example.com", "example.org"},
 		MaxRateLimit:    &resource.RateLimit{RequestsPerSecond: 100, Burst: 200},
 	}))
-	assert.Len(t, objects, 25)
+	assert.Len(t, objects, 26)
 
 	assert.Equal(t, "restricted", objects["Namespace//global"].GetLabels()[podSecurityLabel])
 	assert.Contains(t, objects, "Namespace//vpg-infra")
@@ -78,6 +78,16 @@ func TestRender(t *testing.T) {
 	assert.Equal(t, "20Gi", hard["limits.ephemeral-storage"])
 	assert.Equal(t, "0", hard["persistentvolumeclaims"])
 	assert.Equal(t, "20", hard["count/certificates.cert-manager.io"])
+
+	affinity := objects["ResourceQuota/shop/"+affinityQuotaName]
+	require.NotNil(t, affinity)
+	assert.Equal(t, map[string]any{
+		"hard": map[string]any{"pods": "0"},
+		"scopeSelector": map[string]any{"matchExpressions": []any{map[string]any{
+			"scopeName": "CrossNamespacePodAffinity",
+			"operator":  "Exists",
+		}}},
+	}, affinity.Object["spec"])
 
 	defaults := objects["LimitRange/shop/vpg-infra"]
 	require.NotNil(t, defaults)

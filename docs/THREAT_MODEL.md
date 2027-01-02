@@ -87,7 +87,9 @@ network policies, shortly after the pod starts.
 
 In a declared namespace:
 
-- **Pods**: one that does not meet the Pod Security `restricted` level, or names a priority class.
+- **Pods**: one that does not meet the Pod Security `restricted` level, or names a priority class, and one with a pod affinity
+  or anti-affinity term that sets `namespaces` or `namespaceSelector`, which could keep another namespace's pods
+  from being scheduled.
 - **Quota**: more than the namespace's `memory` and `cpu` in limits, 20Gi of ephemeral storage in limits, more
   objects of a kind than the quota counts, or any volume claim. A container without limits gets default ones.
 - **Services**: any type but `ClusterIP`, `externalIPs` and `externalName`.

@@ -86,6 +86,8 @@ in the Linkerd mesh, and its proxy's 64Mi and 100m count against `memory` and `c
 - A pod that does not meet the Pod Security
   [`restricted`](https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted) level, or
   names a priority class.
+- A pod with a pod affinity or anti-affinity term that sets `namespaces` or `namespaceSelector`, even one that
+  selects only its own namespace. A term without either applies to the namespace's own pods and is allowed.
 - A Service of a type other than `ClusterIP`, or with `externalIPs` or `externalName`.
 - An `IngressRoute`, unless all of this holds:
   - Its only entry point is `websecure`, and `tls` sets `secretName` only.

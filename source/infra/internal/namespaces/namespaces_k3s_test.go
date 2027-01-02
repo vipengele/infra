@@ -162,6 +162,22 @@ func TestDeclaredNamespaceIsLimited(t *testing.T) {
 		assert.ErrorContains(t, err, "exceeded quota")
 	})
 
+	t.Run("anti-affinity across namespaces", func(t *testing.T) {
+		o := pod(t, "repelling")
+		require.NoError(t, unstructured.SetNestedSlice(o.Object,
+			[]any{map[string]any{
+				"topologyKey":       "kubernetes.io/hostname",
+				"labelSelector":     map[string]any{},
+				"namespaceSelector": map[string]any{},
+			}},
+			"spec", "affinity", "podAntiAffinity", "requiredDuringSchedulingIgnoredDuringExecution"))
+
+		require.EventuallyWithT(t, func(c *assert.CollectT) {
+			_, err := shop.Create(t.Context(), o, dryRun)
+			assert.ErrorContains(c, err, "exceeded quota: "+affinityQuotaName)
+		}, time.Minute, 200*time.Millisecond)
+	})
+
 	t.Run("privileged", func(t *testing.T) {
 		o := pod(t, "privileged")
 		containers, _, err := unstructured.NestedSlice(o.Object, "spec", "containers")

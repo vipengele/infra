@@ -29,6 +29,12 @@ const (
 // declared namespace.
 const limitsName = "vpg-infra"
 
+// affinityQuotaName is the name of the ResourceQuota that admits no pod whose
+// affinity or anti-affinity names namespaces. The scheduler holds a required
+// anti-affinity term against the pods it selects, so a term that selects another
+// namespace's pods keeps them Pending.
+const affinityQuotaName = "vpg-infra-cross-namespace-affinity"
+
 // The limits of a declared namespace that no manifest sets, and those of a
 // container that declares none. The CPU limit of such a container is
 // kube.DefaultServiceCPU.
@@ -55,7 +61,7 @@ var objectCounts = map[string]string{
 }
 
 // declared is the namespace n, whose callers may ask for at most limit, with its
-// quota and the defaults of its containers.
+// quotas and the defaults of its containers.
 func declared(n resource.Namespace, limit resource.RateLimit, manifestID string) []kube.Object {
 	namespace := object(namespaceKind, n.Name, manifestID)
 	namespace.SetLabels(map[string]string{
@@ -88,6 +94,18 @@ func declared(n resource.Namespace, limit resource.RateLimit, manifestID string)
 	quota.SetNamespace(n.Name)
 	quota.Object["spec"] = map[string]any{"hard": hard}
 
+	// A term with namespaces or namespaceSelector puts a pod in this scope, even
+	// one that selects only the pod's own namespace.
+	affinity := object(resourceQuotaKind, affinityQuotaName, manifestID)
+	affinity.SetNamespace(n.Name)
+	affinity.Object["spec"] = map[string]any{
+		"hard": map[string]any{"pods": "0"},
+		"scopeSelector": map[string]any{"matchExpressions": []any{map[string]any{
+			"scopeName": "CrossNamespacePodAffinity",
+			"operator":  "Exists",
+		}}},
+	}
+
 	// A quota on a limit refuses a container that does not set it.
 	defaults := object(limitRangeKind, limitsName, manifestID)
 	defaults.SetNamespace(n.Name)
@@ -100,5 +118,5 @@ func declared(n resource.Namespace, limit resource.RateLimit, manifestID string)
 		},
 	}}}
 
-	return []kube.Object{namespace, quota, defaults}
+	return []kube.Object{namespace, quota, affinity, defaults}
 }
