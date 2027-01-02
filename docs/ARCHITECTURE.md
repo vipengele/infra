@@ -101,7 +101,7 @@ refuse is in the [threat model](THREAT_MODEL.md#the-cluster).
 | A ClusterIssuer named `letsencrypt`, whose HTTP-01 solver, if it has one, sets `serviceType: ClusterIP`; a DNS-01 solver needs no Service | no certificate is issued: the policies refuse the `NodePort` Service a solver creates by default |
 | The database pods of `global` outside the mesh | a meshed pod is reached on the port of its proxy, which the network policies refuse |
 | Each node reporting its public IP address | the pods of a declared namespace can reach the node at that address |
-| On each node, an always-on firewall rule, set by server setup and not by this tool, that stops pods reaching the cloud metadata service (169.254.0.0/16) and the processes of the nodes that pods have no reason to call | a new pod reaches them before its network policies apply |
+| On each node, an always-on firewall rule, set by server setup and not by this tool, that stops pods reaching the cloud metadata service (169.254.0.0/16), the processes of the nodes that pods have no reason to call, and private addresses outside the cluster's own pod and service ranges, except those a system pod needs, such as the DNS resolver that cluster DNS forwards to. The rule cannot tell pods apart, so each exception applies to every pod | a new pod reaches them before its network policies apply |
 | Permission to list nodes for whoever deploys the cloud manifest | the namespaces cannot be rendered |
 | No PriorityClass with `globalDefault: true` | the API server gives every pod that class, and the priority-class policy refuses every pod of the declared namespaces |
 

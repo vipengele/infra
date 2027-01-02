@@ -129,9 +129,10 @@ so a domain that points at a node is not reachable from a pod. These refusals st
 pod's network rules, which is shortly after the pod starts.
 
 Three gaps remain. Until its rules apply, a new pod's traffic is unrestricted, and a connection it opens then
-stays open. The [node firewall rule](#what-the-cluster-needs) keeps it from the cloud's metadata service and
-the processes of the nodes, but not from private addresses or from pods that have no ingress policy of their
-own, such as system services like Traefik, cert-manager, CloudNativePG and those in `kube-system`. k3s always
+stays open. The [node firewall rule](#what-the-cluster-needs) keeps it from the cloud's metadata service, the
+processes of the nodes and private addresses outside the cluster's own pod and service ranges, but not from the
+addresses the rule excepts for system pods, or from pods that have no ingress policy of their own, such as
+system services like Traefik, cert-manager, CloudNativePG and those in `kube-system`. k3s always
 lets pods reach the processes of a node on ports 30000 to 32767. A node added to the cluster is reachable from
 the pods until the cloud manifest is deployed with it.
 
@@ -145,8 +146,10 @@ the pods until the cloud manifest is deployed with it.
 - PostgreSQL pods in `global` outside the mesh.
 - Each node reporting its public IP address.
 - On each node, an always-on firewall rule that stops pods reaching the cloud's metadata service
-  (169.254.0.0/16) and the processes of the nodes that pods have no reason to call. Server setup adds it; this
-  tool does not. Without it, a new pod reaches them before its network rules apply.
+  (169.254.0.0/16), the processes of the nodes that pods have no reason to call, and private addresses outside
+  the cluster's own pod and service ranges, except those a system pod needs, such as the DNS resolver that
+  cluster DNS forwards to. The rule cannot tell pods apart, so each exception applies to every pod. Server setup
+  adds it; this tool does not. Without it, a new pod reaches them before its network rules apply.
 - Permission to list nodes for whoever deploys the cloud manifest.
 - No PriorityClass with `globalDefault: true`. With one, the API server gives every pod that class, and the
   priority-class policy refuses every pod of the declared namespaces.

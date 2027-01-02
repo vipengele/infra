@@ -119,9 +119,10 @@ unless [Accepted risks](#accepted-risks) lists it.
 - k3s applies a pod's network policies only after the pod has started, and until then its traffic is
   unrestricted. A connection opened in that time stays open. The node firewall rule the
   [architecture](ARCHITECTURE.md#what-the-cluster-must-have) requires keeps a new pod from the cloud metadata
-  service and the processes of the nodes. It cannot tell pods apart, so a new pod also reaches private
-  addresses and the pods that have no ingress policy of their own, such as those of Traefik, cert-manager,
-  CloudNativePG and `kube-system`.
+  service, the processes of the nodes and private addresses outside the cluster's own pod and service ranges.
+  It cannot tell pods apart, so a new pod also reaches every address the rule excepts for a system pod, and the
+  pods that have no ingress policy of their own, such as those of Traefik, cert-manager, CloudNativePG and
+  `kube-system`.
 - k3s always admits pod traffic to the processes of a node on ports 30000 to 32767.
 - Only the addresses and pod ranges that nodes report are closed. A node added to the cluster is open to the
   pods until the cloud manifest is deployed with it, and so is a public pod range that no node holds in
