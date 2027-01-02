@@ -20,6 +20,13 @@
       "pass": 3,
       "step": "pass",
       "time": "2027-01-02T01:00:56Z"
+    },
+    {
+      "fingerprint": "81de0ada3ae3",
+      "head": "199eba5c66a7045fc762a19fcafecb27328019b5",
+      "pass": 8,
+      "step": "pass",
+      "time": "2027-01-02T02:43:00Z"
     }
   ],
   "answers": [
