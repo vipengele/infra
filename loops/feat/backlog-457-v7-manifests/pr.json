@@ -5121,9 +5121,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-loosened",
+      "check_reason": "confirmed against the code",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/infra/internal/yamldoc/errors.go:38-43",
@@ -5218,9 +5219,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:secret-exposure",
+      "check_reason": "confirmed against the code",
       "commit": null,
       "decision": "escalate",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": "no-repro",
       "evidence": [
         "source/infra/cmd/vpg-infra/secret.go:576-577"
@@ -5333,13 +5335,7 @@
     }
   ],
   "max": 10,
-  "open": {
-    "head": "661c6965d5328286dbf2cbc41cf813aaad4a1a84",
-    "pass": 10,
-    "review_base": null,
-    "started": "2027-01-02T03:37:26Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "2083bcbc182c85bb91eb84c8283c35fecd19d68e",
   "phase": "pr",
   "questions": [
@@ -5904,6 +5900,20 @@
       "pass": 10,
       "recorded": "2027-01-02T03:37:17Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "46c933b813b6",
+        "93243d5eb8f0"
+      ],
+      "head_after": "661c6965d5328286dbf2cbc41cf813aaad4a1a84",
+      "head_before": "661c6965d5328286dbf2cbc41cf813aaad4a1a84",
+      "pass": 10,
+      "recorded": "2027-01-02T03:38:38Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
