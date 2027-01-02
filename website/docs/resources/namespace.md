@@ -43,3 +43,6 @@ cloud manifest and holds the shared services.
 `validate` reads one manifest at a time, so it does not check an infra manifest against the namespace
 that names it: not its id, its memory or CPU, its domains, its shared services or its rate limits. It
 does not compare any rate limit with `max_rate_limit`.
+
+Two namespaces may list the same domain. `validate` does not compare the public paths of services in
+different manifests, so their owners keep them apart.

@@ -74,7 +74,7 @@ rejected.
 
 - `internal_paths` needs `allowed_services`, and `allowed_services` needs `internal_paths`.
 - An internal path does not overlap a public path of the same service.
-- Two services that share a domain have no overlapping public paths, so that a request has one
+- Two services of one manifest that share a domain have no overlapping public paths, so that a request has one
   destination.
 - `allowed_services` names services of the same namespace, declared in this manifest.
 
