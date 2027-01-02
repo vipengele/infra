@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -35,9 +36,10 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// fakeSSH records its arguments in $FAKE/args and its process id in $FAKE/pid. It
-// fails like ssh with the text of $FAKE/ssh-error when there is one. Otherwise it
-// forwards the address of -L to $FAKE_API and runs the remote command here.
+// fakeSSH records its arguments in $FAKE/args and its process id in $FAKE/pid. A
+// SIGTERM makes it create $FAKE/sigterm and exit. It fails like ssh with the text
+// of $FAKE/ssh-error when there is one. Otherwise it forwards the address of -L to
+// $FAKE_API and runs the remote command here.
 func fakeSSH(args []string) {
 	dir := os.Getenv("FAKE")
 	check := func(err error) {
@@ -45,6 +47,14 @@ func fakeSSH(args []string) {
 			panic(err)
 		}
 	}
+	// The handler is in place before the pid file says that this process runs.
+	terminated := make(chan os.Signal, 1)
+	signal.Notify(terminated, syscall.SIGTERM)
+	go func() {
+		<-terminated
+		check(os.WriteFile(filepath.Join(dir, "sigterm"), nil, 0o600))
+		os.Exit(255)
+	}()
 	check(os.WriteFile(filepath.Join(dir, "args"), []byte(strings.Join(args, "\n")), 0o600))
 	check(os.WriteFile(filepath.Join(dir, "pid"), []byte(strconv.Itoa(os.Getpid())), 0o600))
 	if message, err := os.ReadFile(filepath.Join(dir, "ssh-error")); err == nil {
@@ -256,6 +266,27 @@ func TestOpenStopsWithTheContext(t *testing.T) {
 	_, err := Open(ctx, testCluster)
 
 	assert.ErrorIs(t, err, context.DeadlineExceeded)
+}
+
+// ssh turns the terminal's echo back on only if it can handle the signal that
+// ends it.
+func TestOpenTerminatesSSHWhenTheContextEnds(t *testing.T) {
+	dir := node(t, "", true, false)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "cat"), []byte("#!/bin/sh\nexec sleep 2\n"), 0o700))
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	go func() {
+		defer cancel()
+		assert.Eventually(t, func() bool {
+			_, err := os.Stat(filepath.Join(dir, "pid"))
+			return err == nil
+		}, 10*time.Second, 10*time.Millisecond)
+	}()
+
+	_, err := Open(ctx, testCluster)
+
+	require.ErrorIs(t, err, context.Canceled)
+	assert.FileExists(t, filepath.Join(dir, "sigterm"))
 }
 
 func TestOpenExplainsAFailure(t *testing.T) {

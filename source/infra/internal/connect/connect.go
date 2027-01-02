@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"k8s.io/client-go/rest"
@@ -79,6 +80,9 @@ func Open(ctx context.Context, cluster resource.Cluster) (*Connection, error) {
 	detach := context.AfterFunc(ctx, cancel)
 	defer detach()
 	cmd := exec.CommandContext(tunnel, "sh", append([]string{"-c", localCommand, "sh"}, sshArgs(host, address)...)...)
+	// SIGTERM lets ssh turn the terminal's echo back on when it is asking for a
+	// passphrase, which SIGKILL does not.
+	cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
 	// A program ssh started, such as a ProxyCommand, can hold stderr open after ssh
 	// is gone.
 	cmd.WaitDelay = time.Second
