@@ -45,7 +45,7 @@ uncommitted or untracked files, and a manifest with a file that git does not tra
 
 - The manifest passes [`validate`](validate.md).
 - The cluster has cert-manager, trust-manager, Linkerd and Traefik. `deploy` does not install them.
-- Every vault that has entries has its key in the cluster. Store it with
+- Every vault that has entries has the private key of its recipient in the cluster. Store it with
   [`vault key set`](vault.md).
 - `vpg-infra` is not older than the cluster's [`min_version`](../resources/cluster.md), nor than the
   version that last deployed the manifest. A build without a release version is refused where there is a

@@ -2,9 +2,12 @@ package deploy
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
+	"strings"
 
+	"filippo.io/age"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -30,7 +33,8 @@ var secretKind = schema.GroupVersionKind{Version: "v1", Kind: "Secret"}
 
 // Check changes nothing, and names everything the cluster lacks to deploy set:
 // each prerequisite that is not installed, and each vault with entries whose key
-// is not stored.
+// is not stored, or whose stored key is not the one of its recipient. No error
+// holds a stored key.
 func (c *Cluster) Check(ctx context.Context, set resource.Set) error {
 	var missing []error
 	for _, p := range prerequisites {
@@ -47,15 +51,30 @@ func (c *Cluster) Check(ctx context.Context, set resource.Set) error {
 			continue
 		}
 		// The error of a Get holds no part of the Secret.
-		_, err := c.Get(ctx, secretKind, v.Namespace, kube.VaultKeyName)
+		secret, err := c.Get(ctx, secretKind, v.Namespace, kube.VaultKeyName)
 		switch {
 		case apierrors.IsNotFound(err):
 			missing = append(missing, fmt.Errorf("the cluster has no vault key for the namespace %s: store it with `vpg-infra vault key set %s`", v.Namespace, v.Namespace))
 		case err != nil:
 			return fmt.Errorf("look for the vault key of the namespace %s: %w", v.Namespace, err)
+		case !isKeyOf(secret, v.Recipient):
+			missing = append(missing, fmt.Errorf("the key stored for the namespace %s is not the one of the vault's recipient: store it with `vpg-infra vault key set %s`", v.Namespace, v.Namespace))
 		}
 	}
 	return errors.Join(missing...)
+}
+
+// isKeyOf reports whether secret holds the private key of recipient.
+func isKeyOf(secret kube.Object, recipient string) bool {
+	// An absent entry reads as empty, which is no key. The decode and parse errors
+	// are dropped: they may quote the key.
+	encoded, _, _ := unstructured.NestedString(secret.Object, "data", vaultKeyEntry)
+	value, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return false
+	}
+	key, err := age.ParseX25519Identity(strings.TrimSpace(string(value))) //nolint:staticcheck // SA1019: vaults use X25519 keys
+	return err == nil && key.Recipient().String() == strings.TrimSpace(recipient)
 }
 
 // SetVaultKey stores the private key of the vault of namespace, creating the
