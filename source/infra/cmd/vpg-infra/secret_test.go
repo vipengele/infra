@@ -428,17 +428,20 @@ func TestWritesRefuseASymlinkedManifestFolder(t *testing.T) {
 		"secret init": {"secret", "init", "other"},
 		"init":        {"init"},
 	} {
-		for kind, tc := range map[string]struct{ folder, link string }{
-			"relative":            {"link", "link"},
-			"relative parent":     {"up/sub", "up"},
-			"relative with ..":    {"../work/link", "../work/link"},
-			"absolute, last part": {"ABS/link", "ABS/link"},
-			"absolute parent":     {"ABS/up/sub", "up"},
+		for kind, tc := range map[string]struct{ cwd, folder, link string }{
+			"relative":                  {"", "link", "link"},
+			"relative parent":           {"", "up/sub", "up"},
+			"relative with ..":          {"", "../work/link", "../work/link"},
+			"absolute, last part":       {"", "ABS/link", "ABS/link"},
+			"absolute parent":           {"", "ABS/up/sub", "ABS/up"},
+			"absolute, from elsewhere":  {"..", "ABS/up/sub", "ABS/up"},
+			"entered through a symlink": {"link", ".", "link"},
+			"entered below a symlink":   {"up/sub", ".", "up"},
 		} {
 			t.Run(name+" "+kind, func(t *testing.T) {
 				base := t.TempDir()
 				work, target := filepath.Join(base, "work"), filepath.Join(base, "target", "sub")
-				require.NoError(t, os.Mkdir(work, 0o700))
+				require.NoError(t, os.MkdirAll(filepath.Join(work, ".git"), 0o700))
 				require.NoError(t, os.MkdirAll(target, 0o700))
 				require.NoError(t, os.Symlink(target, filepath.Join(work, "link")))
 				require.NoError(t, os.Symlink(filepath.Dir(target), filepath.Join(work, "up")))
@@ -449,7 +452,7 @@ func TestWritesRefuseASymlinkedManifestFolder(t *testing.T) {
 					require.NoError(t, os.WriteFile(filepath.Join(target, "v.yaml"), []byte(content), 0o600))
 					want = []string{"v.yaml", "vpg-infra.yaml"}
 				}
-				t.Chdir(work)
+				t.Chdir(filepath.Join(work, tc.cwd))
 				folder := strings.Replace(tc.folder, "ABS", work, 1)
 				link := strings.Replace(tc.link, "ABS", work, 1)
 
@@ -457,7 +460,7 @@ func TestWritesRefuseASymlinkedManifestFolder(t *testing.T) {
 
 				assert.NotZero(t, code)
 				assert.Empty(t, stdout)
-				assert.Contains(t, stderr, link+" is a symlink, which is not written through")
+				assert.Contains(t, stderr, "vpg-infra: "+link+" is a symlink, which is not written through")
 				assert.ElementsMatch(t, want, names(t, target))
 				if name != "init" {
 					assert.Equal(t, content, read(t, filepath.Join(target, "v.yaml")))
@@ -467,24 +470,97 @@ func TestWritesRefuseASymlinkedManifestFolder(t *testing.T) {
 	}
 }
 
-func TestOpenFolderAcceptsAFolderThatIsNoSymlink(t *testing.T) {
-	base := t.TempDir()
-	require.NoError(t, os.MkdirAll(filepath.Join(base, "real", "sub"), 0o700))
-	require.NoError(t, os.Symlink("real", filepath.Join(base, "link")))
-	t.Chdir(filepath.Join(base, "real", "sub"))
-
-	for _, file := range []string{
-		"m.yaml",
-		"../m.yaml",
-		"../../real/sub/m.yaml",
-		"../sub/../m.yaml",
-		"/m.yaml",
-		filepath.Join(base, "link", "sub", "m.yaml"), // a symlink above the last folder
-	} {
-		root, err := openFolder(file)
-		require.NoError(t, err, file)
-		assert.NoError(t, root.Close())
+// newTree makes, in a new folder whose path holds no symlink, the folders and then
+// the symlinks given, each a name and its target, and returns the folder.
+func newTree(t *testing.T, folders []string, links ...[2]string) string {
+	t.Helper()
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	for _, folder := range folders {
+		require.NoError(t, os.MkdirAll(filepath.Join(base, folder), 0o700))
 	}
+	for _, link := range links {
+		require.NoError(t, os.Symlink(link[1], filepath.Join(base, link[0])))
+	}
+	return base
+}
+
+func TestOpenFolderChecksTheCheckout(t *testing.T) {
+	// "repo" is a checkout, "worktree" one whose .git is a file, and "plain" none.
+	// "nested" is a checkout outside the others.
+	folders := []string{"repo/.git", "repo/real/sub", "worktree/real", "nested/.git", "nested/sub", "plain/real/sub", "else"}
+	links := [][2]string{
+		{"repo/link", "real"},
+		{"repo/out", "../nested"},
+		{"worktree/link", "real"},
+		{"plain/link", "real"},
+		{"above", "."},
+		{"entry", "repo"},
+	}
+	const crossed = "leaves the current folder through a symlink"
+	for name, tc := range map[string]struct{ cwd, file, want string }{
+		"real folder":                       {"repo", "real/sub/m.yaml", ""},
+		"checkout itself":                   {"repo", "m.yaml", ""},
+		"up and down again":                 {"repo/real/sub", "../../real/sub/m.yaml", ""},
+		"root folder":                       {"repo", "/m.yaml", ""},
+		"missing folder":                    {"repo", "none/m.yaml", "open none: "},
+		"absolute, from elsewhere":          {"else", "BASE/repo/link/sub/m.yaml", "BASE/repo/link is a symlink"},
+		"relative, from elsewhere":          {"else", "../repo/link/sub/m.yaml", "../repo/link is a symlink"},
+		"to another checkout":               {"repo", "out/sub/m.yaml", "out is a symlink"},
+		"to another checkout's top":         {"else", "BASE/repo/out/m.yaml", "BASE/repo/out is a symlink"},
+		"worktree":                          {"else", "../worktree/link/m.yaml", "../worktree/link is a symlink"},
+		"entered through a symlink":         {"repo/link", "m.yaml", "link is a symlink"},
+		"entered below a symlink":           {"repo/link/sub", "m.yaml", "link is a symlink"},
+		"entered through one, then up":      {"repo/out", "../real/m.yaml", "open ../real: "},
+		"entered through one, other place":  {"repo/out", "../else/m.yaml", crossed},
+		"symlink above the checkout":        {"else", "BASE/above/repo/real/m.yaml", ""},
+		"entered through one above":         {"above/repo/real", "../m.yaml", ""},
+		"symlink to the checkout":           {"else", "../entry/real/m.yaml", ""},
+		"both above and in the checkout":    {"else", "BASE/above/repo/link/m.yaml", "BASE/above/repo/link is a symlink"},
+		"no checkout, last folder":          {"else", "../plain/link/m.yaml", "../plain/link is a symlink"},
+		"no checkout, entered by a symlink": {"plain/link", "m.yaml", "link is a symlink"},
+		"no checkout, folder above":         {"plain", "link/sub/m.yaml", ""},
+		".. after a symlink":                {"repo", "out/../real/m.yaml", ""},
+		".. to a symlink":                   {"repo", "real/../link/m.yaml", "link is a symlink"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			base := newTree(t, folders, links...)
+			require.NoError(t, os.WriteFile(filepath.Join(base, "worktree", ".git"), []byte("gitdir: x\n"), 0o600))
+			t.Chdir(filepath.Join(base, tc.cwd))
+
+			root, err := openFolder(strings.Replace(tc.file, "BASE", base, 1))
+
+			if tc.want == "" {
+				require.NoError(t, err)
+				assert.NoError(t, root.Close())
+				return
+			}
+			require.Error(t, err)
+			assert.Nil(t, root)
+			want := strings.Replace(tc.want, "BASE", base, 1)
+			if tc.want == crossed {
+				assert.Contains(t, err.Error(), want)
+			} else {
+				assert.True(t, strings.HasPrefix(err.Error(), want), err)
+			}
+			if !strings.Contains(tc.file, "BASE") {
+				assert.NotContains(t, err.Error(), base, "the error adds no path")
+			}
+		})
+	}
+}
+
+// The system follows a symlink before the ".." after it. The file is written in the
+// folder the path names without the two, which is the one checked.
+func TestInitWritesWhereAPathWithDotsWasChecked(t *testing.T) {
+	base := newTree(t, []string{"repo/.git", "other/sub"}, [2]string{"repo/link", "../other/sub"})
+	t.Chdir(filepath.Join(base, "repo"))
+
+	code, _, stderr := run(t, "init", "-f", "link/../vpg-infra.yaml")
+
+	require.Zero(t, code, stderr)
+	assert.FileExists(t, filepath.Join(base, "repo", "vpg-infra.yaml"))
+	assert.Equal(t, []string{"sub"}, names(t, filepath.Join(base, "other")))
 }
 
 func TestReplaceFile(t *testing.T) {
