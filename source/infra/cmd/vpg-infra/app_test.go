@@ -22,12 +22,18 @@ func run(t *testing.T, args ...string) (code int, stdout, stderr string) {
 // runWith is run with text on the standard input.
 func runWith(t *testing.T, stdin string, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
-	app := newApp(buildInfo{Version: "7.0.0", Commit: "abc123"}, appOptions{
+	return runApp(t, appOptions{
 		Update: func(c *update.Config) {
 			c.StateDir = t.TempDir()
 			c.IsTerminal = func() bool { return false }
 		},
-	})
+	}, stdin, args...)
+}
+
+// runApp is runWith for the App that opts adjusts.
+func runApp(t *testing.T, opts appOptions, stdin string, args ...string) (code int, stdout, stderr string) {
+	t.Helper()
+	app := newApp(buildInfo{Version: "7.0.0", Commit: "abc123"}, opts)
 	var out, errOut bytes.Buffer
 	code = app.ExecuteArgs(&spec.Env{Stdin: strings.NewReader(stdin), Stdout: &out, Stderr: &errOut}, args)
 	return code, out.String(), errOut.String()

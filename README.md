@@ -14,8 +14,11 @@ k3s cluster and the services and databases of its namespaces:
 | `vpg-infra init` | Create a manifest's entry file with a new id |
 | `vpg-infra validate` | Check a manifest and the files it includes |
 | `vpg-infra secret` | Manage the encrypted vaults of a manifest |
+| `vpg-infra deploy` | Make the cluster match the cloud manifest, over your SSH access |
+| `vpg-infra vault key set` | Store a vault's private key in the cluster |
 
-It also has `version`, `update` and `completion`. No command deploys a manifest.
+It also has `version`, `update` and `completion`. `deploy` creates only the namespaces `global` and
+`vpg-infra`, and no command deploys an infra manifest.
 [Example manifests](source/infra/examples) show what one holds.
 
 📖 **Full documentation:** [vipengele.github.io/infra](https://vipengele.github.io/infra/)

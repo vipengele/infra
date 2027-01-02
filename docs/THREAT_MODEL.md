@@ -10,8 +10,10 @@ Paths under `internal/` and `cmd/` are in `source/infra/`. ADRs are in
 ## What this is and where it runs
 
 `vpg-infra` is a command-line tool a user runs on their own machine or in their own CI. It creates and
-checks manifests (ADR 0048), manages their vaults, reports its version, prints shell completion and
-replaces itself with a release of this repository. It listens on no network and connects to no cluster.
+checks manifests (ADR 0048), manages their vaults, deploys the cloud manifest, reports its version, prints
+shell completion and replaces itself with a release of this repository. Only `deploy` and `vault key set`
+connect to a cluster, over the user's SSH access. While they run, `ssh` listens on a loopback port that
+tunnels to the cluster's API; otherwise nothing listens.
 `scripts/install.sh` and `action.yml` install it.
 
 ## What we protect
@@ -20,6 +22,7 @@ replaces itself with a release of this repository. It listens on no network and 
 2. The machine or CI job that installs and runs the binary.
 3. The private key of each vault, an age key that decrypts every value of one namespace.
 4. The secret values themselves.
+5. Administrator access to the cluster.
 
 ## Who is trusted
 
@@ -35,7 +38,9 @@ wrote it.
 |---|---|---|
 | This project's own release binaries | `scripts/install.sh`, `internal/selfupdate` | the release's minisign signature, then the checksum |
 | A pull request, a fork or an issue | CI | it runs without stored secrets, as the next section says |
-| A manifest and the files it includes | `internal/manifest`, `internal/resource`, `internal/validate`, the `secret` commands | as the next section says |
+| A manifest and the files it includes | `internal/manifest`, `internal/resource`, `internal/validate`, the `secret` commands | as "Untrusted manifests" says |
+| The cloud manifest that names a cluster | `deploy`, `vault key set` | read as "Untrusted manifests" says, then acted on as "Reaching and changing a cluster" says |
+| The node's kubeconfig | `internal/connect` | `ssh` checks the host key, and decoding refuses any field but the expected ones |
 | The minisign download | `action.yml`, `.github/workflows/toleo-ship.yml` | a SHA-256 pinned in this repository |
 
 ## Untrusted manifests
@@ -45,7 +50,8 @@ an attacker.
 
 - Only files inside the entry file's folder are read, through `os.Root`, so neither a path nor a symlink
   leaves it. Only regular files are opened.
-- Nothing is executed, no `env:` or `vault:` value is resolved, and no network connection or key is needed.
+- Nothing is executed and no `env:` or `vault:` value is resolved. `validate` needs no network connection and
+  no key.
 - A message does not quote a value from a file, so a secret pasted where it does not belong stays out of the
   CI log. Names of files and of unknown fields do appear.
 - A file built to be large or slow to check costs the time of its own CI job.
@@ -66,6 +72,26 @@ an attacker.
   absolute path that holds `.git`, so a symlink committed to a checkout cannot redirect a write. Outside a git
   checkout, such as in an unpacked archive, only the manifest's own folder is checked: a symlink above it is
   followed.
+
+## Reaching and changing a cluster
+
+- `ssh` is the system's, so the user's configuration, keys, agent and known hosts apply, except that the
+  host key must already be known and no shared connection is reused. The host is the cluster's name under
+  its `base_domain`, passed after `--`.
+- The node's administrator kubeconfig is read over that session, held in memory, never written to disk and
+  quoted in no error. A kubeconfig that would run a program, read a local file, name a proxy or turn off the
+  check of the server's certificate is refused.
+- `deploy` and `vault key set` act with the manifest as it is on disk and with the user's administrator
+  access: run them only on a reviewed checkout of the cloud manifest.
+- `deploy` runs `git` in the nearest folder, at or above the manifest's, that holds `.git`. `git` honours the
+  user's own configuration and that of their clone's `.git`, which no commit can change. A repository formed
+  by tracked files, whose configuration could name programs to run, is never used.
+- `vault key set` reads the private key from the standard input or a hidden prompt, and stores it in a
+  Secret of the namespace. Before it reads the key, it shows on the standard error the host the manifest
+  names, where the key will be stored, unless `--quiet` is given. No message quotes the key or an argument
+  that is not valid. It compares the key with the `recipient` of the namespace's vault in the cloud manifest
+  or, when it holds none, refuses a key that matches another vault's there. It is compared with no vault
+  outside the cloud manifest.
 
 ## Secrets in CI
 
@@ -102,6 +128,7 @@ an attacker.
 |---|---|---|
 | Anyone who can commit to a consumer repository can replace a secret or a vault's `recipient`. Whoever changes the `recipient` can read the values set from then on, but not those already stored | encrypting needs only the public key | changes to vaults are reviewed before they merge, and `secret set` runs only on a checkout whose `recipient` was reviewed or checked (the command prints it) |
 | Anyone with administrator rights on a cluster, or root on its node, can read every secret a manifest puts there (ADR 0048) | the cluster holds the secrets its services run with; encryption at rest protects a copy of the datastore only | those rights are held only by people trusted with every secret |
+| Whoever can change the cloud manifest's `name` or `base_domain` chooses the host that receives a vault key and the administrator writes of `deploy` and `vault key set` | the manifest is what names the cluster, and `ssh` refuses a host whose key is not already known | both commands run only on a reviewed checkout, and `ssh` trusts only host keys the user checked |
 | CI runs the owner's own tools, such as `gt` and `toleo`, at moving versions | their owner is this repository's owner | every third-party action or download is pinned |
 | Dependabot's minor and patch updates merge without being read | the waiting period gives a bad release time to surface | the waiting period and passing checks stay, and a person merges a major version |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |

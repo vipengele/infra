@@ -1,9 +1,9 @@
 # vpg-infra — agent guide
 
 This repository builds one statically-linked binary, `vpg-infra`, a command-line tool whose commands are
-`init`, `validate`, `secret`, `version`, `update` and `completion`. It creates and checks manifests, the
-YAML files that declare a k3s cluster and what runs on it, and manages their vaults. No command connects
-to a cluster.
+`init`, `validate`, `secret`, `deploy`, `vault`, `version`, `update` and `completion`. It creates and checks
+manifests, the YAML files that declare a k3s cluster and what runs on it, manages their vaults and deploys
+the cloud manifest. Only `deploy` and `vault key set` connect to a cluster, over SSH.
 
 ## Layout
 

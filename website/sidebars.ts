@@ -39,7 +39,13 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'Commands',
-      items: ['commands/init', 'commands/validate', 'commands/secret'],
+      items: [
+        'commands/init',
+        'commands/validate',
+        'commands/secret',
+        'commands/deploy',
+        'commands/vault',
+      ],
     },
   ],
 };

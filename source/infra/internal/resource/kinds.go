@@ -41,6 +41,7 @@ type Cluster struct {
 	Kind       string  `yaml:"kind"`
 	Name       string  `yaml:"name"`
 	BaseDomain string  `yaml:"base_domain"`
+	MinVersion string  `yaml:"min_version"` // the oldest vpg-infra meant to deploy the cluster, or empty
 	Backups    Backups `yaml:"backups"`
 	// DefaultRateLimit is never nil after Parse.
 	DefaultRateLimit *RateLimit `yaml:"default_rate_limit"`
@@ -55,11 +56,17 @@ type Backups struct {
 	SecretAccessKey string `yaml:"secret_access_key"`
 }
 
+// Host is the name at which the cluster's node answers.
+func (r *Cluster) Host() string { return r.Name + "." + r.BaseDomain }
+
 func (r *Cluster) id() string { return id("", KindCluster, r.Name) }
 
 func (r *Cluster) check(c *checker) {
 	c.name("name", r.Name)
 	c.match("base_domain", r.BaseDomain, domainPattern, wantDomain)
+	if _, ok := c.src.Doc.LineOf("min_version"); ok {
+		c.match("min_version", r.MinVersion, versionPattern, "a version as vX.Y.Z")
+	}
 	c.required("backups.endpoint", r.Backups.Endpoint)
 	c.required("backups.bucket", r.Backups.Bucket)
 	for _, key := range []struct{ field, value string }{
