@@ -216,6 +216,19 @@ func TestLoadRefusesAnEntryFileOutsideItsFolder(t *testing.T) {
 	assert.ErrorContains(t, err, file+":1:")
 }
 
+func TestLoadGlobCoversAnEntryFileWhoseNameIsNotPlain(t *testing.T) {
+	dir := write(t, map[string]string{
+		"my infra.yaml": entry + "  - '*.yaml'\n",
+		"a.yaml":        "kind: vault\n",
+	})
+
+	m, err := Load(filepath.Join(dir, "my infra.yaml"))
+
+	require.NoError(t, err)
+	require.Len(t, m.Resources, 1)
+	assert.Equal(t, "vault", m.Resources[0].Kind)
+}
+
 func TestLoadRefusesNamesThatAreNotPlain(t *testing.T) {
 	const (
 		control = "a\n::error file=x"

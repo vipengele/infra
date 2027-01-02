@@ -244,7 +244,10 @@ func (l *loader) expand(pattern string, line int) []string {
 				}
 				if ok, _ := path.Match(segment, e.Name()); ok {
 					if unprintable(e.Name()) {
-						l.refuseName(line)
+						// The entry file is already read, so its name is never printed from here.
+						if info, err := l.root.Stat(path.Join(dir, e.Name())); err != nil || !os.SameFile(info, l.entryInfo) {
+							l.refuseName(line)
+						}
 						continue
 					}
 					next = append(next, path.Join(dir, e.Name()))
