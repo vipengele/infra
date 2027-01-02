@@ -1,0 +1,38 @@
+{
+  "branch": "feat/backlog-473-close-namespaces",
+  "carried_in": [
+    {
+      "finding": {
+        "category": "security:network-isolation",
+        "confidence": "medium",
+        "corroboration": 1,
+        "end_line": 21,
+        "evidence": "// networkPolicyName is the name of the NetworkPolicy that selects every pod of\n// its namespace. Once a policy selects a pod, what no policy permits is refused.\nconst networkPolicyName = \"vpg-infra\"",
+        "failure_scenario": "Somebody with deploy rights in `shop` only creates a Job whose container's first action is a tight loop requesting `http://169.254.169.254/` or a pod address in `vpg-infra`. The pod gets its address and starts before the policy controller has synced rules for it, so the first requests are forwarded. The container sends the answer to a public address, which is allowed even after the rules apply. Up to 20 Jobs and 10 CronJobs can repeat this. If the node's metadata or user data holds a join token or cloud credential, the namespace owner gets access to the node or the cloud account.",
+        "fingerprint": "a44be801b867",
+        "id": "f8",
+        "issue": "The isolation of a declared namespace rests only on NetworkPolicy, which k3s's controller applies to a pod some time after the pod starts. The change's own test says so (network_k3s_test.go, probeScript: \"A new pod's rules take a moment to apply\") and retries for up to two minutes, so it cannot tell whether traffic was open before that. If it is open in that window, a pod reaches the cloud metadata service, node addresses and unprotected namespaces. docs/THREAT_MODEL.md and the website state those are refused, and the window is not in 'What this does not cover'. The unconfirmed step is that the window is open rather than closed: I believe kube-router accepts traffic of a pod it has no chain for yet, but did not run it.",
+        "origin": "introduced",
+        "path": "source/infra/internal/namespaces/network.go",
+        "reviewed_head": "9ed1a7a09e64303cbb78d88cc342b75c680dad4a",
+        "reviewer": "security",
+        "severity": "AMBER",
+        "start_line": 19,
+        "suggestion": "Add a k3s test whose pod makes one connection attempt as its very first action and never retries, to measure the window. If it is open, list it in the threat model and require a host firewall rule on each node that drops forwarded pod traffic to 169.254.0.0/16, since that does not depend on per-pod rules.",
+        "unverified": false
+      },
+      "fingerprint": "a44be801b867",
+      "outcome": "unfixed",
+      "reason": "Reproduced with k3s's policy controller. The rendered policies cannot close it. The node firewall is documented as a requirement and filed as pedromvgomes/private-cloud#11; pods without an ingress policy stay reachable. The owner has not accepted it.",
+      "tried": []
+    }
+  ],
+  "created": "2027-01-02T13:48:29Z",
+  "entries": [],
+  "max": 5,
+  "open": null,
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
